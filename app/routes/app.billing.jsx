@@ -28,7 +28,6 @@ import { BRAND } from "../utils/brand";
 
 import { confirmDialog } from "../utils/dialogs";
 
-import { isBlackFridaySale, BLACK_FRIDAY } from "../utils/blackFriday";
 
 
 
@@ -90,9 +89,7 @@ export const loader = async ({ request }) => {
 
   const activePlan = await syncSubscriptionStatus(admin, session.shop);
 
-  const blackFriday = isBlackFridaySale();
-
-  return { plan: activePlan, isDevStore: dev, blackFriday };
+  return { plan: activePlan, isDevStore: dev };
 
 };
 
@@ -230,7 +227,7 @@ const C = {
 
 export default function BillingPage() {
 
-  const { plan, isDevStore: devStore, blackFriday } = useLoaderData();
+  const { plan, isDevStore: devStore } = useLoaderData();
 
   const fetcher = useFetcher();
 
@@ -502,48 +499,6 @@ export default function BillingPage() {
 
   >
 
-    {blackFriday && (
-
-      <div
-
-        style={{
-
-          background: "linear-gradient(135deg, #1a0a00 0%, #3d1400 40%, #7c2900 100%)",
-
-          borderRadius: 14,
-
-          padding: "16px 24px",
-
-          marginBottom: 22,
-
-          textAlign: "center",
-
-          boxShadow: "0 8px 32px rgba(0,0,0,.35), 0 0 0 1px rgba(255,180,0,.18)",
-
-          position: "relative",
-
-          overflow: "hidden",
-
-        }}
-
-        className="tr-app-routes-app-billing-bf-banner"
-
-      >
-
-        <div style={{ position: "absolute", inset: 0, background: "radial-gradient(ellipse at 50% 0%, rgba(255,180,0,.12), transparent 70%)", pointerEvents: "none" }} />
-
-        <div style={{ fontSize: 22, fontWeight: 900, color: "#FFD700", letterSpacing: "0.08em", marginBottom: 4 }}> BLACK FRIDAY SALE </div>
-
-        <div style={{ fontSize: 14, color: "#FFE4B5", fontWeight: 600 }}>Limited time offer — Advanced plan for only <span style={{ color: "#FFD700", fontWeight: 800 }}>$4.99/month</span>! (normally $9.99)</div>
-
-        <div style={{ fontSize: 12, color: "rgba(255,228,181,.65)", marginTop: 4 }}>Offer ends November 30th</div>
-
-      </div>
-
-    )}
-
-
-
     <h1
 
       style={{
@@ -568,7 +523,7 @@ export default function BillingPage() {
 
     >
 
-      {blackFriday ? "Black Friday Pricing" : "Pricing"}
+      Pricing
 
     </h1>
 
@@ -810,9 +765,9 @@ export default function BillingPage() {
 
         name="Advanced"
 
-        price={blackFriday ? BLACK_FRIDAY.salePrice : BLACK_FRIDAY.originalPrice}
+        price={9.99}
 
-        originalPrice={blackFriday ? BLACK_FRIDAY.originalPrice : null}
+        originalPrice={null}
 
         features={[
 
@@ -836,7 +791,7 @@ export default function BillingPage() {
 
         isCurrent={isAdvanced}
 
-        badge={devStore ? "FREE FOR DEV STORES" : blackFriday ? BLACK_FRIDAY.badge : null}
+        badge={devStore ? "FREE FOR DEV STORES" : null}
 
         action={
 
@@ -848,7 +803,7 @@ export default function BillingPage() {
 
             ? {
 
-                label: blackFriday ? "Get Black Friday Deal" : "Upgrade to Advanced",
+                label: "Upgrade to Advanced",
 
                 onClick: handleSubscribe,
 
@@ -862,7 +817,7 @@ export default function BillingPage() {
 
         isLoading={isLoading}
 
-        footer={blackFriday ? "50% off — ends Nov 30 · 10-day free trial" : "10-day free trial"}
+        footer="10-day free trial"
 
       />
 
