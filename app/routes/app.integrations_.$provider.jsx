@@ -1,5 +1,5 @@
 // app/routes/app.integrations_.$provider.jsx
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { useLoaderData, useFetcher, redirect, Link } from "react-router";
 import { authenticate } from "../shopify.server";
 import db from "../db.server";
@@ -10,8 +10,10 @@ import { generateFeedToken, buildFeedUrl } from "../utils/google-feed.server";
 import { hasAdvancedAccess } from "../utils/planGuard.server";
 import AdvancedPaywall from "../components/AdvancedPaywall";
 import { BRAND } from "../utils/brand";
-import { confirmDialog } from "../utils/dialogs";
+import { confirmDialog, notify } from "../utils/dialogs";
 import ResultBanner from "../components/ResultBanner";
+import { useActionFeedback } from "../utils/useActionFeedback";
+import SaveBar from "../components/SaveBar";
 
 function maskKey(key) {
   if (!key || key.length <= 10) return "••••••••";
@@ -180,8 +182,8 @@ export const action = async ({ request, params }) => {
 };
 
 const C = {
-  bg: "#f6f6f8", surface: "#ffffff", border: "#e5e4ec",
-  text: BRAND.navy, muted: "#6b6b78", accent: BRAND.blue,
+  bg: "#F1F1F1", surface: "#ffffff", border: "#e5e4ec",
+  text: BRAND.navy, muted: "#5C5F62", accent: BRAND.blue,
   green: "#1f7a4d", greenLt: "#e7f4ec",
   red: "#a5423b", redLt: "#f7eae8",
   teal: "#0f766e", tealLt: "#e3f3f0",
@@ -218,7 +220,7 @@ function FlowPage({ provider, connected, lastCheckedAt, fetcher, shop, adminBase
         <div style={{ display: "flex", gap: 8, flexWrap: "wrap" }} className="tr-app-routes-app-integrations-provider-div-7">
           {connected ? (
             <button onClick={() => submit("disable")} disabled={busy}
-              style={{ border: `1px solid ${C.border}`, borderRadius: 8, padding: "8px 16px", fontSize: 13, fontWeight: 600, background: "#fff", color: C.red, cursor: "pointer" }} className="tr-app-routes-app-integrations-provider-button-8">
+              style={{ border: "1px solid #8A8A8A", borderRadius: 8, padding: "8px 16px", fontSize: 13, fontWeight: 600, background: "#fff", color: C.red, cursor: "pointer" }} className="tr-app-routes-app-integrations-provider-button-8">
               Disable Flow Triggers
             </button>
           ) : (
@@ -238,8 +240,8 @@ function FlowPage({ provider, connected, lastCheckedAt, fetcher, shop, adminBase
           const isTesting = pendingAction === "test_trigger" && pendingHandle === t.handle;
           return (
             <div key={t.handle} style={{ background: C.surface, borderRadius: 12, border: `1px solid ${C.border}`, padding: "14px 16px" }} className="tr-app-routes-app-integrations-provider-div-13">
-              <div style={{ display: "flex", alignItems: "flex-start", justifyContent: "space-between", gap: 12 }} className="tr-app-routes-app-integrations-provider-div-14">
-                <div className="tr-app-routes-app-integrations-provider-div-15">
+              <div style={{ display: "flex", alignItems: "flex-start", justifyContent: "space-between", flexWrap: "wrap", gap: 12 }} className="tr-app-routes-app-integrations-provider-div-14">
+                <div style={{ flex: "1 1 200px", minWidth: 0 }} className="tr-app-routes-app-integrations-provider-div-15">
                   <div style={{ display: "flex", alignItems: "center", gap: 8, marginBottom: 4 }} className="tr-app-routes-app-integrations-provider-div-16">
                     <span style={{ fontSize: 11, fontWeight: 600, background: C.tealLt, color: C.teal, borderRadius: 20, padding: "2px 8px", whiteSpace: "nowrap" }} className="tr-app-routes-app-integrations-provider-span-17">{t.handle}</span>
                     <strong style={{ fontSize: 13 }} className="tr-app-routes-app-integrations-provider-strong-18">{t.label}</strong>
@@ -397,17 +399,26 @@ function ApiKeyPage({ provider, providerKey, hasKey, maskedKey, listId: savedLis
   const pendingAction = fetcher.formData?.get("actionType");
   const result = fetcher.data;
 
-  useEffect(() => { if (result?.ok && pendingAction === "save") setApiKey(""); }, [result, pendingAction]);
+  // Contextual Save Bar: shown while a new key is typed or the audience / ID differs from the saved one.
+  const dirty = apiKey.trim() !== "" || listId !== (savedListId || "");
+  const savingRef = useRef(false);
+  useEffect(() => {
+    if (!result || !savingRef.current) return;
+    savingRef.current = false;
+    if (result.ok) setApiKey("");
+  }, [result]);
+  const discard = () => { setApiKey(""); setListId(savedListId || ""); };
 
   const submit = (actionType) => {
     const fd = new FormData();
     fd.set("actionType", actionType);
-    if (actionType === "save") { fd.set("apiKey", apiKey); fd.set("listId", listId); }
+    if (actionType === "save") { fd.set("apiKey", apiKey); fd.set("listId", listId); savingRef.current = true; }
     fetcher.submit(fd, { method: "post" });
   };
 
   return (
     <div style={{ background: C.surface, borderRadius: 14, border: `1px solid ${C.border}`, padding: 20, maxWidth: 520 }} className="tr-app-routes-app-integrations-provider-div-54">
+      <SaveBar id="integration-save-bar" dirty={dirty} saving={busy && pendingAction === "save"} onSave={() => (apiKey.trim() ? submit("save") : notify("Enter your API key to save these changes.", { isError: true }))} onDiscard={discard} saveLabel="Save" discardLabel="Discard" />
       <div style={{ display: "flex", alignItems: "center", gap: 8, marginBottom: 16 }} className="tr-app-routes-app-integrations-provider-div-55">
         <StatusDot connected={connected} />
         <strong style={{ fontSize: 13 }} className="tr-app-routes-app-integrations-provider-strong-56">{connected ? "Connected" : "Not connected"}</strong>
@@ -475,12 +486,8 @@ function ApiKeyPage({ provider, providerKey, hasKey, maskedKey, listId: savedLis
       )}
 
       <div style={{ display: "flex", gap: 8, flexWrap: "wrap" }} className="tr-app-routes-app-integrations-provider-div-75">
-        <button onClick={() => submit("save")} disabled={busy || !apiKey.trim()}
-          style={{ border: "none", borderRadius: 8, padding: "8px 16px", fontSize: 13, fontWeight: 600, cursor: busy || !apiKey.trim() ? "default" : "pointer", background: C.accent, color: C.onAccent, opacity: !apiKey.trim() ? 0.5 : 1 }} className="tr-app-routes-app-integrations-provider-button-76">
-          {busy && pendingAction === "save" ? "Saving…" : "Save Settings"}
-        </button>
         <button onClick={() => submit("test")} disabled={busy || !hasKey}
-          style={{ border: `1px solid ${C.border}`, borderRadius: 8, padding: "8px 16px", fontSize: 13, fontWeight: 600, cursor: busy || !hasKey ? "default" : "pointer", background: "#fff", color: C.text, opacity: !hasKey ? 0.5 : 1 }} className="tr-app-routes-app-integrations-provider-button-77">
+          style={{ border: "1px solid #8A8A8A", borderRadius: 8, padding: "8px 16px", fontSize: 13, fontWeight: 600, cursor: busy || !hasKey ? "default" : "pointer", background: "#fff", color: C.text, opacity: !hasKey ? 0.5 : 1 }} className="tr-app-routes-app-integrations-provider-button-77">
           {busy && pendingAction === "test" ? "Testing…" : "Test Connection"}
         </button>
         {providerKey === "google_merchant" && connected && (
@@ -544,6 +551,8 @@ function ApiKeyPage({ provider, providerKey, hasKey, maskedKey, listId: savedLis
 export default function IntegrationSettingsPage() {
   const { providerKey, provider, isPro, shop, adminBase, hasKey, maskedKey, listId, connected, lastError, lastCheckedAt, mailchimpLists, googleServiceAccountEmail, feedUrl } = useLoaderData();
   const fetcher = useFetcher();
+  // Success -> toast. Failures already show as the red banner on the page itself.
+  useActionFeedback(fetcher.data, { silent: (r) => r.ok === false });
 
   if (!isPro) {
     return (
@@ -557,7 +566,7 @@ export default function IntegrationSettingsPage() {
             "Azure Translator",
             "Everything else in Advanced",
           ]}
-          accentColor="#4C6FFF"
+          accentColor="#303030"
         />
       </div>
     );

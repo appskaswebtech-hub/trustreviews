@@ -44,7 +44,7 @@ export default function CustomerAccountsStubPage() {
   style={{
     minHeight: "100vh",
     background:
-      "radial-gradient(circle at 0% 0%, rgba(42,116,201,.14), transparent 28%), radial-gradient(circle at 100% 8%, rgba(213,230,251,.5), transparent 32%), #EAF3FE",
+      "#F1F1F1",
     fontFamily: "var(--app-font-family)",
     color: "#10224A",
     fontSize: 14,
@@ -402,7 +402,7 @@ export default function CustomerAccountsStubPage() {
                 borderRadius: 999,
                 background: "#EDF5FF",
                 border: "1px solid #D5E6FB",
-                color: "#5B6B85",
+                color: "#5C5F62",
                 fontSize: 10,
                 fontWeight: 800,
                 textTransform: "uppercase",
@@ -479,7 +479,7 @@ export default function CustomerAccountsStubPage() {
           borderRadius: 14,
           padding: "15px 16px",
           fontSize: 13,
-          color: "#5B6B85",
+          color: "#5C5F62",
           lineHeight: 1.65,
           display: "flex",
           alignItems: "flex-start",

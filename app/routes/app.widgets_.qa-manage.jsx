@@ -1,9 +1,10 @@
-import { Link, useLoaderData, useSubmit, useSearchParams } from "react-router";
+import { Link, useLoaderData, useSubmit, useSearchParams, useActionData } from "react-router";
 import { authenticate } from "../shopify.server";
 import db from "../db.server";
 import { useState } from "react";
 import { notifyIntegrations } from "../utils/events.server";
 import { BRAND } from "../utils/brand";
+import { useActionFeedback } from "../utils/useActionFeedback";
 
 export const loader = async ({ request }) => {
   const { admin, session } = await authenticate.admin(request);
@@ -148,32 +149,37 @@ export const action = async ({ request }) => {
 
   const store = await db.store.findUnique({ where: { shop: session.shop }, select: { id: true } });
 
-  if (actionType === "answer" && store) {
+  if (!store) return { ok: false, message: "Store not found." };
+
+  if (actionType === "answer") {
+    const text = String(answer || "").trim();
+    if (!text) return { ok: false, message: "Write an answer before publishing." };
     await db.question.updateMany({
       where: { id, storeId: store.id },
-      data: { answer: String(answer || "").trim(), status: "answered", answeredAt: new Date() },
+      data: { answer: text, status: "answered", answeredAt: new Date() },
     });
 
     await notifyQuestionAnswered(admin, session.shop, id);
+    return { ok: true, message: "Answer published" };
   }
-  if (actionType === "reject" && store) {
+  if (actionType === "reject") {
     await db.question.updateMany({ where: { id, storeId: store.id }, data: { status: "rejected" } });
+    return { ok: true, message: "Question rejected" };
   }
-  if (actionType === "delete" && store) {
+  if (actionType === "delete") {
     await db.question.deleteMany({ where: { id, storeId: store.id } });
+    return { ok: true, message: "Question deleted" };
   }
 
-  const url = new URL(request.url);
-  const tab = url.searchParams.get("tab") || "all";
-  return new Response(null, { status: 302, headers: { Location: `/app/widgets/qa-manage?tab=${tab}` } });
+  return { ok: false, message: "Unknown action." };
 };
 
 const C = {
-  bg: "#f6f6f8", surface: "#ffffff", border: "#e5e4ec",
-  text: BRAND.navy, muted: "#6b6b78",
+  bg: "#F1F1F1", surface: "#ffffff", border: "#e5e4ec",
+  text: BRAND.navy, muted: "#5C5F62",
   accent: BRAND.blue, accentLt: BRAND.blueLight,
   green: "#1f7a4d", greenLt: "#e7f4ec",
-  amber: "#a3690f", amberLt: "#f7f0e2",
+  amber: "#8A5A00", amberLt: "#f7f0e2",
   red:   "#a5423b", redLt:   "#f7eae8",
   onAccent: BRAND.onBlue, accentText: BRAND.blueText,
 };
@@ -272,6 +278,8 @@ function ProductGroup({ group, onAction }) {
 export default function QaManagePage() {
   const { grouped, allCount, pendingCount, answeredCount, rejectedCount, tab } = useLoaderData();
   const submit = useSubmit();
+  const actionData = useActionData();
+  useActionFeedback(actionData);
   const [, setSearchParams] = useSearchParams();
 
   const handleAction = (actionType, question, answer = null) => {
@@ -299,7 +307,7 @@ export default function QaManagePage() {
         </div>
       </div>
 
-      <div style={{ background: C.surface, borderRadius: 14, border: `1px solid ${C.border}`, padding: "12px 18px", marginBottom: 18, display: "flex", gap: 4 }} className="tr-app-routes-app-widgets-qa-manage-div-26">
+      <div style={{ background: C.surface, borderRadius: 14, border: `1px solid ${C.border}`, padding: "12px 18px", marginBottom: 18, display: "flex", gap: 4, overflowX: "auto", maxWidth: "100%", boxSizing: "border-box" }} className="tr-app-routes-app-widgets-qa-manage-div-26">
         {TABS.map(({ key, label, count }) => (
           <button
             key={key}

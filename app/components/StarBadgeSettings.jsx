@@ -1,14 +1,16 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { useFetcher } from "react-router";
 import WidgetCustomizeShell, {
   InstallSection, ColorField, SelectField, RangeField, ToggleField, TextFieldInput, SHELL_C,
 } from "./WidgetCustomizeShell";
 import { useAdminT } from "../utils/adminTranslations";
+import { useActionFeedback } from "../utils/useActionFeedback";
+import SaveBar from "./SaveBar";
 
 // Star Rating Badge settings — shown as the "Settings" tab on the Custom Code
 // page (app.custom-code.jsx), which also handles the save action.
 export const DEFAULT_BADGE_SETTINGS = {
-  starColor: "#F59E0B", starSize: 15, countColor: "#6B7280", countFontSize: 12,
+  starColor: "#F59E0B", starSize: 15, countColor: "#5C5F62", countFontSize: 12,
   showEmpty: false, borderRadius: 4, background: "#FFFFFF", widgetStyle: "compact",
   secondaryStat: "",
 };
@@ -87,9 +89,9 @@ function BadgePreview({ cfg, style, average = 4.7, count = 13 }) {
 function ProductCardMockup({ cfg, widgetStyle }) {
   return (
     <div style={{ border: "1px solid #E5E7EB", borderRadius: 8, overflow: "hidden", width: 240, background: "#fff", fontFamily: "var(--app-font-family)", fontSize: 12 }} className="tr-app-routes-app-widget-settings-div-18">
-      <div style={{ height: 120, background: "linear-gradient(135deg, #F3F4F6 0%, #E5E7EB 100%)", display: "flex", alignItems: "center", justifyContent: "center", color: "#9CA3AF", fontSize: 11 }} className="tr-app-routes-app-widget-settings-div-19">Product photo</div>
+      <div style={{ height: 120, background: "linear-gradient(135deg, #F3F4F6 0%, #E5E7EB 100%)", display: "flex", alignItems: "center", justifyContent: "center", color: "#5C5F62", fontSize: 11 }} className="tr-app-routes-app-widget-settings-div-19">Product photo</div>
       <div style={{ padding: 10 }} className="tr-app-routes-app-widget-settings-div-20">
-        <div style={{ color: "#6B7280", fontSize: 10, marginBottom: 2 }} className="tr-app-routes-app-widget-settings-div-21">Brand</div>
+        <div style={{ color: "#5C5F62", fontSize: 10, marginBottom: 2 }} className="tr-app-routes-app-widget-settings-div-21">Brand</div>
         <div style={{ fontWeight: 600, color: "#111827", marginBottom: 2, fontSize: 13 }} className="tr-app-routes-app-widget-settings-div-22">Product Name</div>
         <div style={{ marginTop: 6 }} className="tr-app-routes-app-widget-settings-div-23"><BadgePreview cfg={cfg} style={widgetStyle} /></div>
       </div>
@@ -100,7 +102,7 @@ function ProductCardMockup({ cfg, widgetStyle }) {
 export default function StarBadgeSettings({ settings }) {
   const fetcher = useFetcher();
   const t = useAdminT();
-  const [saved, setSaved] = useState(false);
+  useActionFeedback(fetcher.data, { success: "Star badge settings saved" });
 
   const [widgetStyle, setWidgetStyle]   = useState(settings.widgetStyle || "compact");
   const [starColor, setStarColor]       = useState(settings.starColor);
@@ -114,50 +116,40 @@ export default function StarBadgeSettings({ settings }) {
 
   const cfg = { starColor, starSize, countColor, countFontSize, background, borderRadius, secondaryStat };
 
+  // Contextual Save Bar: shown while the settings differ from what was last saved.
+  const current = { widgetStyle, starColor, starSize, countColor, countFontSize, background, borderRadius, showEmpty, secondaryStat };
+  const [baseJson, setBaseJson] = useState(() => JSON.stringify(current));
+  const dirty = JSON.stringify(current) !== baseJson;
+  useEffect(() => {
+    if (fetcher.data?.success === true) setBaseJson(JSON.stringify(current));
+  }, [fetcher.data]); // eslint-disable-line react-hooks/exhaustive-deps
+  const discard = () => {
+    const b = JSON.parse(baseJson);
+    setWidgetStyle(b.widgetStyle); setStarColor(b.starColor); setStarSize(b.starSize); setCountColor(b.countColor);
+    setCountFontSize(b.countFontSize); setBackground(b.background); setBorderRadius(b.borderRadius);
+    setShowEmpty(b.showEmpty); setSecondaryStat(b.secondaryStat);
+  };
+
   const handleSave = () => {
     fetcher.submit({
       actionType: "badge-settings",
       widgetStyle, starColor, starSize, countColor, countFontSize, background, borderRadius, showEmpty,
       secondaryStat,
     }, { method: "POST", encType: "application/json" });
-    setSaved(true);
-    setTimeout(() => setSaved(false), 3000);
   };
 
   return (
     <div>
+      <SaveBar id="star-badge-save-bar" dirty={dirty} saving={fetcher.state !== "idle"} onSave={handleSave} onDiscard={discard} saveLabel="Save" discardLabel="Discard" />
       <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", gap: 12, marginBottom: 14 }}>
         <h2 style={{ fontSize: 22, fontWeight: 750, color: "#10224A", margin: 0, letterSpacing: "-.02em" }}>
           {t.settingsTitle}
         </h2>
-        <div style={{ display: "flex", alignItems: "center", gap: 10 }}>
-          {saved && (
-            <span style={{
-              display: "inline-flex", alignItems: "center", gap: 5, fontSize: 11.5, fontWeight: 700,
-              color: "#10224A", background: "#D5E6FB", padding: "5px 11px", borderRadius: 20,
-              border: "1px solid rgba(42,116,201,.45)",
-            }}>
-              ✓ Saved
-            </span>
-          )}
-          <button
-            onClick={handleSave}
-            style={{
-              border: "none", borderRadius: 9, padding: "9px 18px",
-              background: "linear-gradient(135deg,#2A74C9,#1F62B0)", color: "#fff",
-              fontWeight: 700, fontSize: 12.5, cursor: "pointer",
-              boxShadow: "0 6px 16px rgba(16,34,74,.17)",
-            }}
-          >
-            Save Changes
-          </button>
-        </div>
       </div>
 
       <WidgetCustomizeShell
         embedded
         title={t.settingsTitle}
-        saved={saved}
         onSave={handleSave}
         installSection={
           <InstallSection
@@ -241,7 +233,7 @@ export default function StarBadgeSettings({ settings }) {
                     background: widgetStyle === s ? starColor + "0A" : "#FAFAFA",
                   }}
                  className="tr-app-routes-app-widget-settings-div-32">
-                  <div style={{ fontSize: 14, color: "#9CA3AF", marginBottom: 6, textTransform: "uppercase", letterSpacing: ".05em" }} className="tr-app-routes-app-widget-settings-div-33">
+                  <div style={{ fontSize: 14, color: "#5C5F62", marginBottom: 6, textTransform: "uppercase", letterSpacing: ".05em" }} className="tr-app-routes-app-widget-settings-div-33">
                     {s} {widgetStyle === s && "✓"}
                   </div>
                   <BadgePreview cfg={cfg} style={s} />

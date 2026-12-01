@@ -23,7 +23,7 @@ export default function AdvancedPaywall({
     //   </div>
     //   <div style={{ fontSize: 22, fontWeight: 600, color: "#17171c", marginBottom: 8 }} className="tr-app-components-advancedpaywall-div-3">{title}</div>
     //   {description && (
-    //     <div style={{ fontSize: 13.5, color: "#6b6b78", lineHeight: 1.75, marginBottom: 28 }} className="tr-app-components-advancedpaywall-div-4">
+    //     <div style={{ fontSize: 13.5, color: "#5C5F62", lineHeight: 1.75, marginBottom: 28 }} className="tr-app-components-advancedpaywall-div-4">
     //       {description}
     //     </div>
     //   )}
@@ -48,7 +48,7 @@ export default function AdvancedPaywall({
     //   >
     //     Upgrade to Advanced — $9.99/mo
     //   </Link>
-    //   <div style={{ fontSize: 11.5, color: "#6b6b78", marginTop: 12 }} className="tr-app-components-advancedpaywall-div-8">10-day free trial · Cancel anytime</div>
+    //   <div style={{ fontSize: 11.5, color: "#5C5F62", marginTop: 12 }} className="tr-app-components-advancedpaywall-div-8">10-day free trial · Cancel anytime</div>
     // </div>
 
     <div
@@ -104,7 +104,7 @@ export default function AdvancedPaywall({
       className="tr-app-components-advancedpaywall-div-4"
       style={{
         fontSize: 14,
-        color: "#5B6B85",
+        color: "#5C5F62",
         lineHeight: 1.7,
         marginBottom: 22,
         maxWidth: 470,
@@ -179,7 +179,7 @@ export default function AdvancedPaywall({
       borderRadius: 10,
       fontSize: 16,
       fontWeight: 700,
-      background: `linear-gradient(135deg, ${accentColor} 0%, #1F62B0 100%)`,
+      background: `linear-gradient(135deg, ${accentColor} 0%, #1a1a1a 100%)`,
       color: "#FFFFFF",
       textDecoration: "none",
       boxShadow: "0 8px 20px rgba(16,34,74,.18)",

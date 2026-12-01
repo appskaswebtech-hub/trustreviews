@@ -13,7 +13,9 @@ import { STEPS, flatStepFor, OnboardingCard } from "./onboardingWizardUI";
 
 const ACTION_URL = "/app/onboarding-embed";
 
-export default function EmbeddedOnboardingModal({ initial, initialStep, isDevStore: devStore }) {
+// persistDismiss=false is for when the merchant opened it themselves from the
+// "Finish setup" banner: closing then just closes it, and the banner stays.
+export default function EmbeddedOnboardingModal({ initial, initialStep, isDevStore: devStore, persistDismiss = true, onClose }) {
   const [dismissed, setDismissed] = useState(false);
   const fetcher = useFetcher();
   const progressFetcher = useFetcher();
@@ -96,6 +98,8 @@ export default function EmbeddedOnboardingModal({ initial, initialStep, isDevSto
   // false and the popup comes right back.
   const dismiss = () => {
     setDismissed(true);
+    onClose?.();
+    if (!persistDismiss) return;
     const fd = new FormData();
     fd.append("actionType", "dismissPopup");
     progressFetcher.submit(fd, { method: "post", action: ACTION_URL });
@@ -491,7 +495,7 @@ export default function EmbeddedOnboardingModal({ initial, initialStep, isDevSto
 
                 fontWeight: 700,
 
-                color: "#5B6B85",
+                color: "#5C5F62",
 
                 whiteSpace: "nowrap",
               }}
@@ -518,7 +522,7 @@ export default function EmbeddedOnboardingModal({ initial, initialStep, isDevSto
 
               background: "#FFFFFF",
 
-              color: "#5B6B85",
+              color: "#5C5F62",
 
               fontSize: 13,
 

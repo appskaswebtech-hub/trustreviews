@@ -3,8 +3,8 @@
 
 
 import { useLoaderData, useNavigation, useFetcher } from "react-router";
+import { useEffect } from "react";
 
-import { redirect } from "react-router";
 
 import { authenticate } from "../shopify.server";
 
@@ -27,6 +27,7 @@ import {
 import { BRAND } from "../utils/brand";
 
 import { confirmDialog } from "../utils/dialogs";
+import { useActionFeedback } from "../utils/useActionFeedback";
 
 
 
@@ -197,7 +198,7 @@ export const action = async ({ request }) => {
 
     });
 
-    return redirect("/app/billing");
+    return { ok: true, message: "You're now on the Free plan" };
 
   }
 
@@ -213,9 +214,9 @@ export const action = async ({ request }) => {
 
 const C = {
 
-  bg: "#f6f6f8", surface: "#ffffff", border: "#e5e4ec",
+  bg: "#F1F1F1", surface: "#ffffff", border: "#e5e4ec",
 
-  text: BRAND.navy, muted: "#6b6b78", accent: BRAND.blue,
+  text: BRAND.navy, muted: "#5C5F62", accent: BRAND.blue,
 
   onAccent: BRAND.onBlue, accentText: BRAND.blueText,
 
@@ -231,6 +232,10 @@ export default function BillingPage() {
 
   const fetcher = useFetcher();
 
+  // Subscribing hands off to Shopify's approval screen, so only the cancel
+  // result (or an error) needs feedback here.
+  useActionFeedback(fetcher.data, { silent: (r) => Boolean(r.confirmationUrl) });
+
   const navigation = useNavigation();
 
   const isLoading = navigation.state !== "idle" || fetcher.state !== "idle";
@@ -239,11 +244,13 @@ export default function BillingPage() {
 
 
 
-  if (fetcher.data?.confirmationUrl) {
-
-    window.top.location.href = fetcher.data.confirmationUrl;
-
-  }
+  // Send the merchant to Shopify's charge approval page. A raw
+  // window.top.location write throws SecurityError inside the admin iframe;
+  // window.open(url, "_top") is allowed once App Bridge has loaded.
+  const confirmationUrl = fetcher.data?.confirmationUrl;
+  useEffect(() => {
+    if (confirmationUrl) window.open(confirmationUrl, "_top");
+  }, [confirmationUrl]);
 
 
 
@@ -461,7 +468,7 @@ export default function BillingPage() {
 
     background:
 
-      "radial-gradient(circle at 8% 0%, rgba(42,116,201,.20), transparent 28%), radial-gradient(circle at 92% 5%, rgba(213,230,251,.55), transparent 30%), #EAF3FE",
+      "#F1F1F1",
 
     minHeight: "100vh",
 
@@ -535,7 +542,7 @@ export default function BillingPage() {
 
         fontSize: 14,
 
-        color: "#5B6B85",
+        color: "#5C5F62",
 
         margin: "0 0 30px",
 
@@ -831,7 +838,7 @@ export default function BillingPage() {
 
         fontSize: 14,
 
-        color: "#5B6B85",
+        color: "#5C5F62",
 
         margin: 0,
 
@@ -925,7 +932,7 @@ function PlanCard({ name, price, originalPrice, features, isCurrent, badge, acti
 
 
 
-      <div style={{ fontSize: 14, color: "#6b7280", marginBottom: 4 }} className="tr-app-routes-app-billing-div-17">{name}</div>
+      <div style={{ fontSize: 14, color: "#5C5F62", marginBottom: 4 }} className="tr-app-routes-app-billing-div-17">{name}</div>
 
       <div style={{ fontSize: 36, fontWeight: 600, color: "#17171c", marginBottom: 24, lineHeight: 1.1 }} className="tr-app-routes-app-billing-div-18">
 
@@ -935,7 +942,7 @@ function PlanCard({ name, price, originalPrice, features, isCurrent, badge, acti
 
             {originalPrice && (
 
-              <span style={{ fontSize: 20, fontWeight: 600, color: "#9ca3af", textDecoration: "line-through", marginRight: 8 }}>
+              <span style={{ fontSize: 20, fontWeight: 600, color: "#5C5F62", textDecoration: "line-through", marginRight: 8 }}>
 
                 ${originalPrice.toFixed(2)}
 
@@ -945,7 +952,7 @@ function PlanCard({ name, price, originalPrice, features, isCurrent, badge, acti
 
             <span style={{ color: originalPrice ? "#16a34a" : "#17171c" }}>${price.toFixed(2)}</span>
 
-            <span style={{ fontSize: 14, fontWeight: 500, color: "#6b7280" }} className="tr-app-routes-app-billing-span-19"> / month</span>
+            <span style={{ fontSize: 14, fontWeight: 500, color: "#5C5F62" }} className="tr-app-routes-app-billing-span-19"> / month</span>
 
           </>
 
@@ -1003,7 +1010,7 @@ function PlanCard({ name, price, originalPrice, features, isCurrent, badge, acti
 
              background:
 
-                "linear-gradient(135deg,#2A74C9 0%,#1F62B0 100%)",
+                "#303030",
 
             color: action.variant === "primary" ? "#fff" : "#fff",
 
@@ -1029,7 +1036,7 @@ function PlanCard({ name, price, originalPrice, features, isCurrent, badge, acti
 
           padding: "12px 24px", background: "#f8f9fc", borderTop: "1px solid #e8e8e4",
 
-          fontSize: 13, color: "#6b7280", borderBottomLeftRadius: 13, borderBottomRightRadius: 13,
+          fontSize: 13, color: "#5C5F62", borderBottomLeftRadius: 13, borderBottomRightRadius: 13,
 
         }} className="tr-app-routes-app-billing-div-25">
 

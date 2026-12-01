@@ -1,0 +1,12 @@
+api_version = "2026-01"
+
+[[extensions]]
+name = "Customer reviews"
+handle = "customer-reviews"
+uid = "3da5f728-520a-de66-9452-dfbd9b732ec89533f7cf"
+type = "ui_extension"
+description = "Shows the product reviews a customer has submitted, on the customer's details page in Shopify admin."
+
+  [[extensions.targeting]]
+  module = "./src/BlockExtension.jsx"
+  target = "admin.customer-details.block.render"

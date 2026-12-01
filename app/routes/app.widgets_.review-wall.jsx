@@ -30,10 +30,10 @@ const C = {
   accent: BRAND.blue,
   accentL: BRAND.blueLight,
   text: BRAND.navy,
-  muted: "#6b6b78",
+  muted: "#5C5F62",
   border: "#e5e4ec",
   surface: "#ffffff",
-  bg: "#f6f6f8",
+  bg: "#F1F1F1",
   onAccent: BRAND.onBlue, accentText: BRAND.blueText,
 };
 
@@ -167,7 +167,7 @@ export default function ReviewWallPage() {
   style={{
     minHeight: "100vh",
     background:
-      "radial-gradient(circle at 0% 0%, rgba(42,116,201,.16), transparent 28%), radial-gradient(circle at 100% 8%, rgba(213,230,251,.42), transparent 28%), #EAF3FE",
+      "#F1F1F1",
     padding: "clamp(20px, 4vw, 42px) clamp(14px, 3vw, 28px)",
     fontFamily: "inherit",
     boxSizing: "border-box",
@@ -239,7 +239,7 @@ export default function ReviewWallPage() {
           style={{
             fontSize: 10.5,
             fontWeight: 800,
-            background: "linear-gradient(135deg,#2A74C9,#1F62B0)",
+            background: "#303030",
             color: "#fff",
             padding: "5px 10px",
             borderRadius: 20,
@@ -256,7 +256,7 @@ export default function ReviewWallPage() {
         style={{
           margin: 0,
           fontSize: "clamp(13px, 1.8vw, 14px)",
-          color: "#5B6B85",
+          color: "#5C5F62",
           lineHeight: 1.7,
           maxWidth: 760,
         }}
@@ -313,7 +313,7 @@ export default function ReviewWallPage() {
           <div
             style={{
               fontSize: 12.5,
-              color: "#5B6B85",
+              color: "#5C5F62",
               marginTop: 6,
               fontWeight: 550,
               lineHeight: 1.4,
@@ -381,7 +381,7 @@ export default function ReviewWallPage() {
                 height: "clamp(32px, 5vw, 36px)",
                 borderRadius: 10,
                 background:
-                  "linear-gradient(135deg,#2A74C9 0%,#1F62B0 100%)",
+                  "#303030",
                 color: "#fff",
                 display: "flex",
                 alignItems: "center",
@@ -419,7 +419,7 @@ export default function ReviewWallPage() {
               <div
                 style={{
                   fontSize: "clamp(12px, 1.6vw, 13px)",
-                  color: "#5B6B85",
+                  color: "#5C5F62",
                   lineHeight: 1.65,
                 }}
                 className="tr-app-routes-app-widgets-review-wall-div-19"
@@ -505,7 +505,7 @@ export default function ReviewWallPage() {
             <div
               style={{
                 fontSize: "clamp(11.5px, 1.5vw, 12.2px)",
-                color: "#5B6B85",
+                color: "#5C5F62",
                 lineHeight: 1.55,
               }}
               className="tr-app-routes-app-widgets-review-wall-div-25"

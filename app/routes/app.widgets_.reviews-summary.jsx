@@ -25,7 +25,7 @@ export default function ReviewsSummarySettingsPage() {
     //     padding: 32, maxWidth: 520, textAlign: "center", marginTop: 60,
     //   }} className="tr-app-routes-app-widgets-reviews-summary-div-2">
     //     <h1 style={{ fontSize: 18, fontWeight: 600, margin: "0 0 8px", color: "#17171c" }} className="tr-app-routes-app-widgets-reviews-summary-h1-3">Reviews Summary</h1>
-    //     <p style={{ fontSize: 13, color: "#6b6b78", lineHeight: 1.6, margin: "0 0 20px" }} className="tr-app-routes-app-widgets-reviews-summary-p-4">
+    //     <p style={{ fontSize: 13, color: "#5C5F62", lineHeight: 1.6, margin: "0 0 20px" }} className="tr-app-routes-app-widgets-reviews-summary-p-4">
     //       This widget — heading, rating breakdown, "Write a Review" button, trust badges, and sort —
     //       is fully customized inside the Theme Editor with a live preview. Add the block to your
     //       product page, then click it in the editor to edit its settings (heading text, toggles,
@@ -38,7 +38,7 @@ export default function ReviewsSummarySettingsPage() {
     //       Open Theme Editor ↗
     //     </a>
     //     <div style={{ marginTop: 18 }} className="tr-app-routes-app-widgets-reviews-summary-div-6">
-    //       <Link to="/app/widgets" style={{ fontSize: 12.5, color: "#6b6b78" }}>← Back to Widgets</Link>
+    //       <Link to="/app/widgets" style={{ fontSize: 12.5, color: "#5C5F62" }}>← Back to Widgets</Link>
     //     </div>
     //   </div>
     // </div>
@@ -46,7 +46,7 @@ export default function ReviewsSummarySettingsPage() {
   style={{
     fontFamily: "var(--app-font-family)",
     background:
-      "radial-gradient(circle at 0% 0%, rgba(42,116,201,.15), transparent 28%), radial-gradient(circle at 100% 8%, rgba(213,230,251,.5), transparent 30%), #EAF3FE",
+      "#F1F1F1",
     minHeight: "100vh",
     padding: "clamp(18px, 4vw, 34px)",
     display: "flex",
@@ -271,7 +271,7 @@ export default function ReviewsSummarySettingsPage() {
     <p
       style={{
         fontSize: 14,
-        color: "#5B6B85",
+        color: "#5C5F62",
         lineHeight: 1.75,
         margin: "0 auto 22px",
         maxWidth: 520,
@@ -332,7 +332,7 @@ export default function ReviewsSummarySettingsPage() {
         justifyContent: "center",
         gap: 8,
         background:
-          "linear-gradient(135deg,#2A74C9 0%,#1F62B0 100%)",
+          "#303030",
         color: "#fff",
         fontWeight: 750,
         fontSize: 13.5,
@@ -398,7 +398,7 @@ export default function ReviewsSummarySettingsPage() {
           gap: 6,
           fontSize: 12.5,
           fontWeight: 650,
-          color: "#5B6B85",
+          color: "#5C5F62",
           textDecoration: "none",
           padding: "7px 10px",
           borderRadius: 8,

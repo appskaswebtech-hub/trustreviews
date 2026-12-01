@@ -1,8 +1,9 @@
 import { redirect, useLoaderData, useSubmit, useActionData, Link } from "react-router";
-import { useState } from "react";
+import { useState, useEffect } from "react";
 import { authenticate } from "../shopify.server";
 import db from "../db.server";
 import { BRAND } from "../utils/brand";
+import { useActionFeedback } from "../utils/useActionFeedback";
 
 // ─── Constants ────────────────────────────────────────────────────────────────
 const LAYOUTS = [
@@ -91,7 +92,7 @@ const DS = {
   fontFamily: "inherit",
   nameSize: 14, nameWeight: "700", nameColor: "#1a1a1a",
   bodySize: 14, bodyColor: "#333333", bodyLineHeight: 1.65, bodyMaxLines: 5,
-  dateSize: 11, dateColor: "#6b7280", dateFormat: "relative",
+  dateSize: 11, dateColor: "#5C5F62", dateFormat: "relative",
 
   starColor: "#f59e0b", starEmptyColor: "#e0e0e0", starSize: 15, starStyle: "filled",
 
@@ -105,7 +106,7 @@ const DS = {
   showFilter: true, showSort: true, defaultSort: "newest",
 
   pageBg: "#f9fafb", accentColor: "#6B1A2C",
-  textColor: "#1a1a1a", mutedColor: "#6b7280",
+  textColor: "#1a1a1a", mutedColor: "#5C5F62",
   headingText: "Customer Reviews", headingSize: 28,
   headingColor: "#1a1a1a", headingAlign: "left",
 
@@ -125,7 +126,7 @@ const SAMPLES = [
   { id: 9, name: "Chloe F.", initials: "CF", rating: 5, title: "Five stars all the way",  text: "From ordering to delivery this was flawless. The product is beautiful and I could not be happier.", date: "2 months ago", abs: "Oct 5, 2024", verified: true,  helpful: 29, hasMedia: true, hasReply: false, tags: ["Great experience"] },
 ];
 
-const C = { accent: BRAND.blue, accentL: BRAND.blueLight, surface: "#fff", border: "#e5e4ec", text: BRAND.navy, muted: "#6b6b78", onAccent: BRAND.onBlue, accentText: BRAND.blueText };
+const C = { accent: BRAND.blue, accentL: BRAND.blueLight, surface: "#fff", border: "#e5e4ec", text: BRAND.navy, muted: "#5C5F62", onAccent: BRAND.onBlue, accentText: BRAND.blueText };
 
 // ─── Loader / Action ──────────────────────────────────────────────────────────
 export async function loader({ request, params }) {
@@ -154,7 +155,7 @@ export async function action({ request, params }) {
     } catch {
       return { ok: false, error: "Database not ready. Run: npx prisma db push" };
     }
-    return { ok: true };
+    return { ok: true, message: "Template saved" };
   }
   return null;
 }
@@ -730,6 +731,8 @@ export default function TemplateBuilder() {
     return { ...DS };
   });
   const [saved, setSaved] = useState(false);
+  useActionFeedback(actionData);
+  useEffect(() => { if (actionData?.ok) setSaved(true); }, [actionData]);
   const [activeTab, setActiveTab] = useState("preview");
 
   function handleSave() {
@@ -738,11 +741,10 @@ export default function TemplateBuilder() {
     fd.append("name", tplName);
     fd.append("settings", JSON.stringify(settings));
     submit(fd, { method: "post" });
-    setSaved(true);
   }
 
   return (
-    <div style={{ display: "flex", flexDirection: "column", height: "100vh", background: "#f3f4f6", overflow: "hidden" }} className="tr-app-routes-app-customize-id-div-112">
+    <div style={{ display: "flex", flexDirection: "column", height: "100vh", background: "#F1F1F1", overflow: "hidden" }} className="tr-app-routes-app-customize-id-div-112">
 
       {/* DB error banner */}
       {actionData?.error && (

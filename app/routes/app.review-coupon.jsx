@@ -1,10 +1,13 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { Link, useFetcher, useLoaderData } from "react-router";
 import { authenticate } from "../shopify.server";
 import prisma from "../db.server";
 import { SHELL_C, ToggleField, TextFieldInput, Field } from "../components/WidgetCustomizeShell";
 import { hasAdvancedAccess } from "../utils/planGuard.server";
 import AdvancedPaywall from "../components/AdvancedPaywall";
+import { useActionFeedback } from "../utils/useActionFeedback";
+import { notify } from "../utils/dialogs";
+import SaveBar from "../components/SaveBar";
 
 const DEFAULT_MESSAGE = "Thanks for your review! Use the code below to save on your next order.";
 
@@ -86,7 +89,21 @@ export default function ReviewCouponSettings() {
   const [enabled, setEnabled] = useState(initial.enabled);
   const [code, setCode]       = useState(initial.code);
   const [message, setMessage] = useState(initial.message);
-  const [saved, setSaved]     = useState(false);
+
+  useActionFeedback(fetcher.data, { success: "Review coupon saved" });
+
+  // Contextual Save Bar: shown while the fields differ from what was last saved.
+  const [base, setBase] = useState({ enabled: initial.enabled, code: initial.code, message: initial.message });
+  const dirty = enabled !== base.enabled || code !== base.code || message !== base.message;
+  const saving = fetcher.state !== "idle";
+  useEffect(() => {
+    if (fetcher.data?.success === true) {
+      const next = { enabled: Boolean(fetcher.data.enabled), code: code.trim(), message };
+      setBase(next);
+      setEnabled(next.enabled);
+      setCode(next.code);
+    }
+  }, [fetcher.data]); // eslint-disable-line react-hooks/exhaustive-deps
 
   if (!initial.isPro) {
     return (
@@ -106,17 +123,22 @@ export default function ReviewCouponSettings() {
     );
   }
 
+  const discard = () => { setEnabled(base.enabled); setCode(base.code); setMessage(base.message); };
+
   const save = () => {
+    if (enabled && !code.trim()) {
+      notify("Enter a discount code first, or turn the coupon off.", { isError: true });
+      return;
+    }
     fetcher.submit(
       { enabled, code, message },
       { method: "POST", encType: "application/json" },
     );
-    setSaved(true);
-    setTimeout(() => setSaved(false), 3000);
   };
 
   return (
     <div style={{ minHeight: "100vh", background: SHELL_C.bg, fontFamily: "var(--app-font-family)" }} className="tr-app-routes-app-review-coupon-div-8">
+      <SaveBar id="review-coupon-save-bar" dirty={dirty} saving={saving} onSave={save} onDiscard={discard} saveLabel="Save" discardLabel="Discard" />
       {/* ── Topbar ── */}
       <div style={{
         display: "flex", alignItems: "center", justifyContent: "space-between",
@@ -138,29 +160,6 @@ export default function ReviewCouponSettings() {
           </div>
         </div>
 
-        <div style={{ display: "flex", alignItems: "center", gap: 12 }} className="tr-app-routes-app-review-coupon-div-14">
-          {saved && (
-            <span style={{
-              display: "inline-flex", alignItems: "center", gap: 5,
-              fontSize: 12, fontWeight: 600, color: SHELL_C.green,
-              background: SHELL_C.greenLt, padding: "4px 12px", borderRadius: 20,
-            }} className="tr-app-routes-app-review-coupon-span-15">
-              Saved
-            </span>
-          )}
-          <button
-            onClick={save}
-            disabled={enabled && !code.trim()}
-            style={{
-              border: "none", borderRadius: 8, padding: "8px 20px",
-              background: SHELL_C.accent, color: SHELL_C.onAccent,
-              fontWeight: 600, fontSize: 13, cursor: enabled && !code.trim() ? "default" : "pointer",
-              opacity: enabled && !code.trim() ? 0.5 : 1,
-            }}
-           className="tr-app-routes-app-review-coupon-button-16">
-            Save
-          </button>
-        </div>
       </div>
 
       {/* ── Content ── */}
@@ -197,7 +196,7 @@ export default function ReviewCouponSettings() {
               onChange={(e) => setMessage(e.target.value)}
               rows={3}
               style={{
-                width: "100%", border: `1px solid ${SHELL_C.border}`, borderRadius: 8,
+                width: "100%", border: "1px solid #8A8A8A", borderRadius: 8,
                 padding: "9px 11px", fontSize: 13, fontFamily: "inherit", color: SHELL_C.text,
                 resize: "vertical", boxSizing: "border-box",
               }}

@@ -5,7 +5,8 @@ import db from "../db.server";
 import { useAdminT } from "../utils/adminTranslations";
 import { hasAdvancedAccess } from "../utils/planGuard.server";
 import { BRAND } from "../utils/brand";
-import { confirmDialog } from "../utils/dialogs";
+import { confirmDialog, notify } from "../utils/dialogs";
+import { useActionFeedback } from "../utils/useActionFeedback";
 
 // Feeds this shop's real reviews/rating stats into BlockMockup, wherever it's
 // rendered (top-level canvas, column children, the Preview modal) — set via
@@ -69,18 +70,18 @@ export async function action({ request }) {
   const shop = session.shop;
   if (type === "delete") {
     await db.widgetTemplate.deleteMany({ where: { id: fd.get("id"), shop } });
-    return { deleted: true };
+    return { deleted: true, message: "Template deleted" };
   }
   if (type === "setDefault") {
     const id = fd.get("id");
     await db.widgetTemplate.updateMany({ where: { shop }, data: { isDefault: false } });
     await db.widgetTemplate.update({ where: { id }, data: { isDefault: true } });
     const tpl = await db.widgetTemplate.findUnique({ where: { id } });
-    return { activated: tpl?.name || "Template" };
+    return { activated: tpl?.name || "Template", message: `"${tpl?.name || "Template"}" is now active` };
   }
   if (type === "saveBuilder") {
     const isPro = await hasAdvancedAccess(shop);
-    if (!isPro) return { saveError: "The Page Builder requires the Advanced plan." };
+    if (!isPro) return { saveError: "The Page Builder requires the Advanced plan.", error: "The Page Builder requires the Advanced plan." };
 
     const name = fd.get("name") || "My Design";
     const blocks = JSON.parse(fd.get("blocks") || "[]");
@@ -92,32 +93,32 @@ export async function action({ request }) {
         // the save entirely — also scopes by shop so an id can never write into
         // another store's template.
         const result = await db.widgetTemplate.updateMany({ where: { id, shop }, data: { name, blocks } });
-        if (!result.count) return { saveError: "Could not find that design to update — it may have been deleted." };
+        if (!result.count) return { saveError: "Could not find that design to update — it may have been deleted.", error: "Could not find that design to update — it may have been deleted." };
       } else {
         await db.widgetTemplate.create({ data: { shop, name, blocks } });
       }
     } catch (err) {
-      return { saveError: "Could not save: " + (err?.message || "unknown error") };
+      return { saveError: "Could not save: " + (err?.message || "unknown error"), error: "Could not save: " + (err?.message || "unknown error") };
     }
-    return { savedBuilder: true };
+    return { savedBuilder: true, message: "Template saved" };
   }
   if (type === "saveCustomHtml") {
     const html = fd.get("customCardHTML") || "";
     const css  = fd.get("customCardCSS")  || "";
     try {
       await db.reviewListSettings.upsert({ where: { shop }, create: { shop, customCardHTML: html, customCardCSS: css }, update: { customCardHTML: html, customCardCSS: css } });
-    } catch { return { htmlError: "Database not ready." }; }
-    return { savedCustomHtml: true };
+    } catch { return { htmlError: "Database not ready.", error: "Could not save — database not ready." }; }
+    return { savedCustomHtml: true, message: "Custom card design saved" };
   }
   if (type === "clearCustomHtml") {
     try { await db.reviewListSettings.upsert({ where: { shop }, create: { shop, customCardHTML: null, customCardCSS: null }, update: { customCardHTML: null, customCardCSS: null } }); } catch {}
-    return { clearedCustomHtml: true };
+    return { clearedCustomHtml: true, message: "Custom card design cleared" };
   }
   return null;
 }
 
 // ── Helpers ───────────────────────────────────────────────────────────────────
-const C = { accent: BRAND.blue, accentL: BRAND.blueLight, bg: "#f6f6f8", surface: "#fff", border: "#e5e4ec", text: BRAND.navy, muted: "#6b6b78", onAccent: BRAND.onBlue, accentText: BRAND.blueText };
+const C = { accent: BRAND.blue, accentL: BRAND.blueLight, bg: "#F1F1F1", surface: "#fff", border: "#e5e4ec", text: BRAND.navy, muted: "#5C5F62", onAccent: BRAND.onBlue, accentText: BRAND.blueText };
 let _uid = 0;
 function uid() { return "b" + (++_uid) + Math.random().toString(36).slice(2, 5); }
 
@@ -480,9 +481,11 @@ function ImageUploadField({ value, onChange }) {
       fd.append("file", file);
       const res = await fetch("/api/files", { method: "POST", body: fd });
       const data = await res.json();
-      if (data.success && data.url) onChange(data.url);
+      if (data.success && data.url) { onChange(data.url); notify("Image uploaded"); }
+      else notify(data.message || "Image upload failed. Try again or paste an image URL.", { isError: true });
     } catch {
       // Upload failed — the URL field below still works as a fallback.
+      notify("Image upload failed. Try again or paste an image URL.", { isError: true });
     } finally {
       setUploading(false);
     }
@@ -789,7 +792,7 @@ function BlockMockup({ block, compact = false, editable = false, onUpdateBlock }
           return <div style={{ display:"flex", flexDirection:"column", gap:3 }} className="tr-app-routes-app-customize-div-106">{items.map((r,i)=>(
             <div key={i} style={{ display:"flex", alignItems:"center", gap:5, padding:"3px 0", borderBottom:i<items.length-1?`1px solid ${st.cardBorder||"#e4e4e4"}`:"none" }} className="tr-app-routes-app-customize-div-107">
               <span style={{ fontSize:7, color:st.accentColor||"#6B1A2C", flexShrink:0, whiteSpace:"nowrap" }} className="tr-app-routes-app-customize-span-108">{"★".repeat(r.rating||5)}</span>
-              <span style={{ fontSize:6.5, color:"#6b7280", flex:1, overflow:"hidden", textOverflow:"ellipsis", whiteSpace:"nowrap" }} className="tr-app-routes-app-customize-span-109">{r.comment||"Great product…"}</span>
+              <span style={{ fontSize:6.5, color:"#5C5F62", flex:1, overflow:"hidden", textOverflow:"ellipsis", whiteSpace:"nowrap" }} className="tr-app-routes-app-customize-span-109">{r.comment||"Great product…"}</span>
               <span style={{ fontSize:6.5, fontWeight:600, flexShrink:0 }} className="tr-app-routes-app-customize-span-110">{r.customer||"Customer"}</span>
               {helpfulCompact}
             </div>
@@ -814,9 +817,9 @@ function BlockMockup({ block, compact = false, editable = false, onUpdateBlock }
           date: st.showDate!==false && r.createdAt && <div key="date" style={{ fontSize:6.5, color:"#9ca3af" }} className="tr-app-routes-app-customize-div-114">{new Date(r.createdAt).toLocaleDateString()}</div>,
           stars: <div key="stars" style={{ fontSize:8, color:st.accentColor||"#6B1A2C", marginBottom:2 }} className="tr-app-routes-app-customize-div-115">{"★".repeat(r.rating||5)}</div>,
           title: r.title && <div key="title" style={{ fontSize:7, fontWeight:700, marginBottom:2 }} className="tr-app-routes-app-customize-div-116">{r.title}</div>,
-          comment: <div key="comment" style={{ fontSize:7, color:"#6b7280" }} className="tr-app-routes-app-customize-div-117">{(r.comment||"Great product…").slice(0,40)}…</div>,
+          comment: <div key="comment" style={{ fontSize:7, color:"#5C5F62" }} className="tr-app-routes-app-customize-div-117">{(r.comment||"Great product…").slice(0,40)}…</div>,
           media: r.mediaUrl && <div key="media" style={{ width:"100%", height:14, borderRadius:3, background:"#e5e7eb", marginTop:2 }}  className="tr-app-routes-app-customize-div-118"/>,
-          reply: r.reply && <div key="reply" style={{ fontSize:6.5, color:"#6b7280", borderLeft:`2px solid ${st.accentColor||"#6B1A2C"}`, paddingLeft:4, marginTop:2 }} className="tr-app-routes-app-customize-div-119">{r.reply.slice(0,30)}</div>,
+          reply: r.reply && <div key="reply" style={{ fontSize:6.5, color:"#5C5F62", borderLeft:`2px solid ${st.accentColor||"#6B1A2C"}`, paddingLeft:4, marginTop:2 }} className="tr-app-routes-app-customize-div-119">{r.reply.slice(0,30)}</div>,
           helpful: helpfulRow,
         });
         const positions = st.elementPositions;
@@ -1365,7 +1368,7 @@ function Canvas({ blocks, selectedPath, onSelect, onReorder, onDelete, onDropNew
         borderRadius: 20,
         padding: "60px 24px",
         textAlign: "center",
-        color: "#5B6B85",
+        color: "#5C5F62",
         background:
           "linear-gradient(145deg,rgba(255,255,255,.98) 0%,rgba(247,251,253,.98) 100%)",
         boxShadow:
@@ -1696,7 +1699,7 @@ function Canvas({ blocks, selectedPath, onSelect, onReorder, onDelete, onDropNew
                         width: 5,
                         height: 5,
                         borderRadius: "50%",
-                        background: "#2A74C9",
+                        background: "#303030",
                       }}
                     />
 
@@ -2131,7 +2134,7 @@ function BlockPalette({ onAdd, colTarget, onClearColTarget, onAddToCol }) {
             style={{
               fontSize: 9.5,
               fontWeight: 750,
-              color: "#5B6B85",
+              color: "#5C5F62",
               textTransform: "uppercase",
               letterSpacing: ".06em",
               lineHeight: 1.2,
@@ -2173,7 +2176,7 @@ function BlockPalette({ onAdd, colTarget, onClearColTarget, onAddToCol }) {
           border: "none",
           borderRadius: 8,
           cursor: "pointer",
-          color: "#5B6B85",
+          color: "#5C5F62",
           padding: 0,
           transition: "background .15s ease",
         }}
@@ -2840,7 +2843,7 @@ function PageBuilder({ template, onSave, onBack, realReviews, realStats, saveErr
             alignItems: "center",
             justifyContent: "center",
             flexShrink: 0,
-            color: "#5B6B85",
+            color: "#5C5F62",
           }}
         >
           <svg
@@ -3574,7 +3577,7 @@ function PageBuilder({ template, onSave, onBack, realReviews, realStats, saveErr
             width: 5,
             height: 5,
             borderRadius: "50%",
-            background: "#2A74C9",
+            background: "#303030",
           }}
         />
 
@@ -3768,7 +3771,7 @@ function CustomHtmlEditor({ initialHtml, initialCss, onSave, onClear, justSaved,
 
   const previewSrc = renderSampleCard(html || DEFAULT_CARD_HTML, css || DEFAULT_CARD_CSS);
   const TA   = { width:"100%", fontFamily:"monospace", fontSize:12, lineHeight:1.6, border:"1.5px solid #e4e4e4", borderRadius:8, padding:"10px 12px", resize:"vertical", outline:"none", boxSizing:"border-box", background:"#1e293b", color:"#e2e8f0" };
-  const TH   = { background:"#f3f4f6", padding:"7px 10px", textAlign:"left", fontWeight:600, color:"#6b7280", fontSize:11, borderBottom:"1px solid #e4e4e4" };
+  const TH   = { background:"#f3f4f6", padding:"7px 10px", textAlign:"left", fontWeight:600, color:"#5C5F62", fontSize:11, borderBottom:"1px solid #e4e4e4" };
   const TD   = { padding:"7px 10px", borderBottom:"1px solid #f3f4f6", verticalAlign:"top" };
   const CODE = { fontFamily:"monospace", background:"#f3f4f6", padding:"1px 5px", borderRadius:4, fontSize:11 };
 
@@ -3785,7 +3788,7 @@ function CustomHtmlEditor({ initialHtml, initialCss, onSave, onClear, justSaved,
         <div style={{ fontSize:12.5, color:"#1e3a8a", lineHeight:1.6 }} className="tr-app-routes-app-customize-div-250">Write your own HTML layout using <code style={{ ...CODE, background:"#dbeafe" }} className="tr-app-routes-app-customize-code-251">{"{{placeholder}}"}</code> tags.</div>
       </div>
       {justSaved   && <div style={{ background:"#f0fdf4", border:"1.5px solid #bbf7d0", borderRadius:10, padding:"11px 16px", marginBottom:14, fontSize:13, fontWeight:600, color:"#166534" }} className="tr-app-routes-app-customize-div-252">✓ Template saved.</div>}
-      {justCleared && <div style={{ background:"#f9fafb", border:"1.5px solid #e4e4e4", borderRadius:10, padding:"11px 16px", marginBottom:14, fontSize:13, color:"#6b7280" }} className="tr-app-routes-app-customize-div-253">Cleared — reverted to default.</div>}
+      {justCleared && <div style={{ background:"#f9fafb", border:"1.5px solid #e4e4e4", borderRadius:10, padding:"11px 16px", marginBottom:14, fontSize:13, color:"#5C5F62" }} className="tr-app-routes-app-customize-div-253">Cleared — reverted to default.</div>}
       {saveError   && <div style={{ background:"#fff0f0", border:"1.5px solid #fecaca", borderRadius:10, padding:"11px 16px", marginBottom:14, fontSize:13, color:"#dc2626" }} className="tr-app-routes-app-customize-div-254">{saveError}</div>}
       <div style={{ display:"flex", gap:18, marginBottom:16, alignItems:"flex-start" }} className="tr-app-routes-app-customize-div-255">
         <div style={{ flex:"0 0 52%", minWidth:0, display:"flex", flexDirection:"column", gap:12 }} className="tr-app-routes-app-customize-div-256">
@@ -3835,6 +3838,7 @@ export default function CustomizePage() {
   const actionData = useActionData();
   const submit     = useSubmit();
   const t = useAdminT();
+  useActionFeedback(actionData);
 
   const [activeTab,       setActiveTab]       = useState("builder");
   const [builderOpen,     setBuilderOpen]     = useState(false);
@@ -3935,7 +3939,7 @@ export default function CustomizePage() {
     margin: "0 auto",
     padding: "clamp(18px, 3vw, 34px) clamp(14px, 3vw, 28px)",
     background:
-      "radial-gradient(circle at 0% 0%, rgba(42,116,201,.14), transparent 26%), radial-gradient(circle at 100% 5%, rgba(213,230,251,.5), transparent 28%), #EAF3FE",
+      "#F1F1F1",
     minHeight: "100vh",
     fontFamily: "inherit",
     boxSizing: "border-box",
@@ -4170,7 +4174,7 @@ export default function CustomizePage() {
           color:
             activeTab === key
               ? "#10224A"
-              : "#5B6B85",
+              : "#5C5F62",
           borderRadius: 9,
           boxShadow:
             activeTab === key
@@ -4466,7 +4470,7 @@ export default function CustomizePage() {
             <p
               style={{
                 fontSize: "clamp(12.5px,1.6vw,13.5px)",
-                color: "#5B6B85",
+                color: "#5C5F62",
                 margin: 0,
                 lineHeight: 1.65,
                 maxWidth: 660,
@@ -4486,7 +4490,7 @@ export default function CustomizePage() {
               fontSize: 13,
               fontWeight: 750,
               background:
-                "linear-gradient(135deg,#2A74C9,#1F62B0)",
+                "#303030",
               color: "#fff",
               border: "none",
               cursor: "pointer",
@@ -4591,7 +4595,7 @@ export default function CustomizePage() {
             <div
               style={{
                 fontSize: 13,
-                color: "#5B6B85",
+                color: "#5C5F62",
                 margin: "0 auto 22px",
                 lineHeight: 1.6,
                 maxWidth: 380,
@@ -4610,7 +4614,7 @@ export default function CustomizePage() {
                 fontSize: 13,
                 fontWeight: 750,
                 background:
-                  "linear-gradient(135deg,#2A74C9,#1F62B0)",
+                  "#303030",
                 color: "#FFFFFF",
                 border: "none",
                 cursor: "pointer",

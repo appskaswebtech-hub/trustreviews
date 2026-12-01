@@ -1,20 +1,24 @@
-import { useEffect, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { Link, useFetcher, useLoaderData, useNavigate, useRevalidator } from "react-router";
 import { authenticate } from "../shopify.server";
 import db from "../db.server";
 import { useAdminT } from "../utils/adminTranslations";
-import { WIDGETS, PURPOSES, editorTemplateFor, editorTargetFor } from "../utils/widgetCatalog";
+import { WIDGETS as ALL_WIDGETS, PURPOSES, editorTemplateFor, editorTargetFor } from "../utils/widgetCatalog";
 import { guideFor } from "../utils/widgetGuides";
 import { getThemeAppBlocks } from "../utils/themeInstalls.server";
+import { APP_SETTINGS, isSettingOn } from "../utils/appSettings.server";
 import InstallVideo from "./how-to-install-widgets/InstallVideo";
 import { WIDGETS as VIDEO_WIDGETS } from "./how-to-install-widgets/guideData";
 import { BRAND } from "../utils/brand";
 import AlertBanner from "../components/AlertBanner";
-import { notify } from "../utils/dialogs";
+import { useActionFeedback } from "../utils/useActionFeedback";
+
+const SOCIAL_WIDGET_KEYS = ["instagram_shopping", "instagram_feed", "instagram_stories"];
 
 export async function loader({ request }) {
   const { admin, session } = await authenticate.admin(request);
 
+  const socialOn = await isSettingOn(APP_SETTINGS.socialWidgets);
   const [storeRow, installs, themeBlocks] = await Promise.all([
     db.store.findUnique({ where: { shop: session.shop }, select: { widgetsEnabled: true } }).catch(() => null),
     db.widgetInstall.findMany({
@@ -22,7 +26,7 @@ export async function loader({ request }) {
       select: { widgetKey: true },
       orderBy: { installedAt: "desc" },
     }),
-    getThemeAppBlocks(admin, WIDGETS.flatMap((w) => [w.blockHandle, w.embedHandle]).filter(Boolean)),
+    getThemeAppBlocks(admin, ALL_WIDGETS.flatMap((w) => [w.blockHandle, w.embedHandle]).filter(Boolean)),
   ]);
   const clickedKeys = installs.map((i) => i.widgetKey);
 
@@ -30,6 +34,8 @@ export async function loader({ request }) {
     shop: session.shop,
     apiKey: process.env.SHOPIFY_API_KEY || "",
     widgetsEnabled: storeRow ? storeRow.widgetsEnabled !== false : true,
+    // Instagram / Facebook widgets are hidden unless AppSetting "widgets.instagram_facebook" is on.
+    hiddenKeys: socialOn ? [] : SOCIAL_WIDGET_KEYS,
     installedKeys: themeBlocks ? installedFromTheme(themeBlocks, clickedKeys) : clickedKeys,
   };
 }
@@ -41,7 +47,7 @@ export async function loader({ request }) {
 function installedFromTheme(themeBlocks, clickedKeys) {
   const keys = new Set();
   const latestShowcaseKey = clickedKeys.find((k) =>
-    WIDGETS.some((w) => w.key === k && w.blockHandle === "reviews-widget"));
+    ALL_WIDGETS.some((w) => w.key === k && w.blockHandle === "reviews-widget"));
 
   for (const { handle, settings } of themeBlocks) {
     if (handle === "reviews-widget") {
@@ -49,13 +55,13 @@ function installedFromTheme(themeBlocks, clickedKeys) {
       if (key) keys.add(key);
       continue;
     }
-    WIDGETS
+    ALL_WIDGETS
       .filter((w) => w.blockHandle === handle || w.embedHandle === handle)
       .forEach((w) => keys.add(w.key));
   }
 
   for (const k of clickedKeys) {
-    const w = WIDGETS.find((x) => x.key === k);
+    const w = ALL_WIDGETS.find((x) => x.key === k);
     if (w && !w.blockHandle && !w.embedHandle) keys.add(k);
   }
   return [...keys];
@@ -68,8 +74,17 @@ export async function action({ request }) {
   // Master switch: hides / shows every Trust Reviews block on the storefront.
   if (form.get("intent") === "toggleWidgets") {
     const enabled = form.get("enabled") === "true";
-    await db.store.updateMany({ where: { shop: session.shop }, data: { widgetsEnabled: enabled } });
-    return { ok: true, widgetsEnabled: enabled };
+    try {
+      await db.store.updateMany({ where: { shop: session.shop }, data: { widgetsEnabled: enabled } });
+    } catch (err) {
+      console.error("[widgets] toggleWidgets failed:", err.message);
+      return { ok: false, message: "Couldn't update the widgets switch. Please try again." };
+    }
+    return {
+      ok: true,
+      widgetsEnabled: enabled,
+      message: enabled ? "Widgets are showing on your store" : "Widgets are hidden on your store",
+    };
   }
 
   const widgetKey = form.get("widgetKey");
@@ -89,8 +104,8 @@ export async function action({ request }) {
    TOKENS
 ───────────────────────────────────────── */
 const C = {
-  bg: "#F6F7F9", surface: "#ffffff", border: "#E4E7EC",
-  text: BRAND.navy, body: "#344054", muted: "#667085",
+  bg: "#F1F1F1", surface: "#ffffff", border: "#E4E7EC",
+  text: BRAND.navy, body: "#344054", muted: "#5C5F62",
   accent: BRAND.blue, accentDk: BRAND.navy, accentLt: BRAND.blueLight,
   green: "#0B5448", greenLt: "#E6F4F1",
   amber: "#8A5A00", amberLt: "#FEF3DC",
@@ -103,7 +118,7 @@ const btn = {
   justifyContent: "center", textDecoration: "none", whiteSpace: "nowrap", boxSizing: "border-box",
 };
 const btnPrimary   = { ...btn, border: "none", background: C.accent, color: C.onAccent };
-const btnSecondary = { ...btn, border: "1px solid #D0D5DD", background: "#fff", color: C.text };
+const btnSecondary = { ...btn, border: "1px solid #8A8A8A", background: "#fff", color: C.text };
 
 const PAGE_SIZE = 9;
 
@@ -393,16 +408,18 @@ function WidgetGuideModal({ widget, shop, apiKey, installed, onInstallClick, onC
    PAGE
 ───────────────────────────────────────── */
 export default function WidgetsGalleryPage() {
-  const { shop, apiKey, installedKeys, widgetsEnabled } = useLoaderData();
+  const { shop, apiKey, installedKeys, widgetsEnabled, hiddenKeys } = useLoaderData();
+  // Shadows the module-level catalogue: the page only lists widgets that are switched on.
+  const WIDGETS = useMemo(() => ALL_WIDGETS.filter((w) => !hiddenKeys.includes(w.key)), [hiddenKeys]);
   const t = useAdminT();
   const switchFetcher = useFetcher();
   const switchPending = switchFetcher.state !== "idle";
+  useActionFeedback(switchFetcher.data);
   const widgetsOn = switchPending
     ? switchFetcher.formData?.get("enabled") === "true"
     : (switchFetcher.data?.widgetsEnabled ?? widgetsEnabled);
   const setWidgetsOn = (enabled) => {
     switchFetcher.submit({ intent: "toggleWidgets", enabled: String(enabled) }, { method: "post" });
-    notify(enabled ? "Widgets are showing on your store" : "Widgets are hidden on your store");
   };
   const [installed, setInstalled] = useState(new Set(installedKeys));
   const revalidator = useRevalidator();

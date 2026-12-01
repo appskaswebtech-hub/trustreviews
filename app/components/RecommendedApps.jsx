@@ -8,7 +8,7 @@ import { iconUrl, listingUrl, recommendedApps } from "../utils/kaswebtechApps";
 
 const C = {
   card: "#FFFFFF", border: "#E4E7EC",
-  text: BRAND.navy, muted: "#667085",
+  text: BRAND.navy, muted: "#5C5F62",
   accent: BRAND.blue, accentLt: BRAND.blueLight,
   accentText: BRAND.blueText,
   star: "#f0a21b",

@@ -12,10 +12,12 @@ import prisma from "../db.server";
 import { syncSubscriptionStatus, isDevStore, getShopPlan } from "../billing.server";
 import { signOnboardingToken } from "../utils/onboarding-token.server";
 import { hasAdvancedAccess } from "../utils/planGuard.server";
+import { APP_SETTINGS, isSettingOn } from "../utils/appSettings.server";
 import { connectSupportly, getSupportlyStatus } from "../supportly.server";
 import EmbeddedOnboardingModal from "../components/EmbeddedOnboardingModal";
 import FreePlanUpsellModal from "../components/FreePlanUpsellModal";
 import HelpButton from "../components/HelpButton";
+import SetupPrompts from "../components/SetupPrompts";
 import SupportlyChat from "../components/SupportlyChat";
 import "@shopify/polaris/build/esm/styles.css";
 
@@ -93,20 +95,31 @@ export const loader = async ({ request }) => {
   // means Free plan applies, same as never opening it.
   let onboardingUrl = null;
   let onboardingModalData = null;
+  let onboardingPrompt = null;
   if (!onboardingCompleted) {
-    if (!store?.onboardingStandaloneShown) {
+    // The standalone page lives on the app's own domain, outside the Shopify
+    // admin. It stays in the code but is switched off by default (AppSetting
+    // "onboarding.standalone"); with it off, onboarding runs as the embedded
+    // popup inside the admin instead.
+    const standaloneOnboarding = await isSettingOn(APP_SETTINGS.onboardingStandalone);
+    if (standaloneOnboarding && !store?.onboardingStandaloneShown) {
       const appUrl = (process.env.SHOPIFY_APP_URL || "").replace(/\/$/, "");
       const token = signOnboardingToken(session.shop);
       onboardingUrl = `${appUrl}/onboarding?token=${encodeURIComponent(token)}`;
     } else if (!store?.onboardingPopupDismissed) {
-      onboardingModalData = {
+      const wizardData = {
         isDevStore: devStore,
-        initialStep: store.onboardingStep || 0,
+        initialStep: store?.onboardingStep || 0,
         initial: {
-          businessType: store.businessType || "",
-          isDropshipper: store.isDropshipper || "",
+          businessType: store?.businessType || "",
+          isDropshipper: store?.isDropshipper || "",
         },
       };
+      // A popup that opens by itself is switched off by default (AppSetting
+      // "onboarding.popup"). Instead the dashboard shows a dismissible banner
+      // and the wizard only opens when the merchant clicks it.
+      if (await isSettingOn(APP_SETTINGS.onboardingPopup)) onboardingModalData = wizardData;
+      else onboardingPrompt = wizardData;
     }
   }
 
@@ -116,14 +129,23 @@ export const loader = async ({ request }) => {
   // "try Advanced" nudge on their next app open. Fires at most once ever,
   // tracked by its own flag so it never re-shows after being dismissed.
   let showFreeUpsell = false;
-  if (onboardingCompleted && !store?.freeUpsellShown) {
+  let upsellPrompt = false;
+  const showPromos = await isSettingOn(APP_SETTINGS.promos);
+  const upsellPopupOn = await isSettingOn(APP_SETTINGS.upsellPopup);
+  if ((showPromos || upsellPopupOn) && onboardingCompleted && !store?.freeUpsellShown) {
     const isPro = await hasAdvancedAccess(session.shop);
     if (!isPro) {
-      await prisma.store.update({
-        where: { shop: session.shop },
-        data: { freeUpsellShown: true },
-      });
-      showFreeUpsell = true;
+      if (upsellPopupOn) {
+        await prisma.store.update({
+          where: { shop: session.shop },
+          data: { freeUpsellShown: true },
+        });
+        showFreeUpsell = true;
+      } else {
+        // Popup off (AppSetting "upsell.popup"): offer it as a dismissible
+        // banner instead; freeUpsellShown is set when they dismiss it.
+        upsellPrompt = true;
+      }
     }
   }
 
@@ -142,13 +164,16 @@ export const loader = async ({ request }) => {
     lang: store?.language || "en",
     onboardingUrl,
     onboardingModalData,
+    onboardingPrompt,
+    upsellPrompt,
+    showPromos,
     showFreeUpsell,
     supportlyChat,
   };
 };
 
 export default function App() {
-  const { apiKey, onboardingUrl, onboardingModalData, showFreeUpsell, supportlyChat } = useLoaderData();
+  const { apiKey, onboardingUrl, onboardingModalData, onboardingPrompt, upsellPrompt, showPromos, showFreeUpsell, supportlyChat } = useLoaderData();
 
   // AppProvider stays mounted regardless — it's what loads the App Bridge
   // script, and App Bridge is *required* to break out of the Shopify admin
@@ -205,11 +230,14 @@ export default function App() {
               Billing
             </Link>
 
-            <Link to="/app/more-apps">
-              More Apps
-            </Link>
+            {showPromos && (
+              <Link to="/app/more-apps">
+                More Apps
+              </Link>
+            )}
           </NavMenu>
 
+          <SetupPrompts onboardingPrompt={onboardingPrompt} upsellPrompt={upsellPrompt} />
           <Outlet />
           <HelpButton />
           {supportlyChat && <SupportlyChat />}
@@ -246,7 +274,7 @@ function OnboardingBounce({ url }) {
         <div style={{ fontSize: 17, fontWeight: 600, color: "#17171c", marginBottom: 8 }} className="tr-app-routes-app-div-3">
           Let&apos;s get you set up
         </div>
-        <p style={{ fontSize: 13.5, color: "#6b6b78", lineHeight: 1.6, marginBottom: 20 }} className="tr-app-routes-app-p-4">
+        <p style={{ fontSize: 13.5, color: "#5C5F62", lineHeight: 1.6, marginBottom: 20 }} className="tr-app-routes-app-p-4">
           Redirecting you to a quick setup step…
         </p>
         <a

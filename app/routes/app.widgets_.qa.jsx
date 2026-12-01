@@ -1,10 +1,11 @@
 import { useState } from "react";
-import { Link, data, useLoaderData, useSubmit } from "react-router";
+import { Link, data, useLoaderData, useSubmit, useActionData } from "react-router";
 import { authenticate } from "../shopify.server";
 import db from "../db.server";
 import WidgetCustomizeShell, {
   InstallSection, ColorField, SelectField, SHELL_C,
 } from "../components/WidgetCustomizeShell";
+import { useActionFeedback } from "../utils/useActionFeedback";
 
 const WIDGET_KEY = "questions_answers";
 
@@ -61,25 +62,26 @@ function QaPreview({ settings }) {
       </div>
       <div style={{ paddingTop: 14, borderTop: "1px solid #eee" }} className="tr-app-routes-app-widgets-qa-div-5">
         <p style={{ fontSize: 14, fontWeight: 600, color: s.textColor, margin: "0 0 6px" }} className="tr-app-routes-app-widgets-qa-p-6">
-          <span style={{ color: "#888" }} className="tr-app-routes-app-widgets-qa-span-7">Q: </span>Is this moisturizer suitable for sensitive skin?
+          <span style={{ color: "#5C5F62" }} className="tr-app-routes-app-widgets-qa-span-7">Q: </span>Is this moisturizer suitable for sensitive skin?
         </p>
         <p style={{ fontSize: 13, color: s.textColor, margin: "0 0 6px", lineHeight: 1.5 }} className="tr-app-routes-app-widgets-qa-p-8">
           <span style={{ color: s.accentColor, fontWeight: 600 }} className="tr-app-routes-app-widgets-qa-span-9">A: </span>Yes, it's dermatologically tested and safe for sensitive skin.
         </p>
-        <div style={{ fontSize: 11, color: "#999" }} className="tr-app-routes-app-widgets-qa-div-10">Darlene Robertson · Jun 2, 2026</div>
+        <div style={{ fontSize: 11, color: "#5C5F62" }} className="tr-app-routes-app-widgets-qa-div-10">Darlene Robertson · Jun 2, 2026</div>
       </div>
     </div>
   );
 }
 
-export default function QaStylePage() {
+function QaStylePageInner({ onDiscard }) {
   const { settings, shop, apiKey } = useLoaderData();
   const submit = useSubmit();
+  const actionData = useActionData();
+  useActionFeedback(actionData, { success: "Settings saved" });
 
   const [accentColor, setAccentColor] = useState(settings.accentColor);
   const [textColor, setTextColor]     = useState(settings.textColor);
   const [fontFamily, setFontFamily]   = useState(settings.fontFamily);
-  const [saved, setSaved] = useState(false);
 
   const handleSave = () => {
     const fd = new FormData();
@@ -87,8 +89,6 @@ export default function QaStylePage() {
     fd.set("textColor", textColor);
     fd.set("fontFamily", fontFamily);
     submit(fd, { method: "post" });
-    setSaved(true);
-    setTimeout(() => setSaved(false), 3000);
   };
 
   const installUrl =
@@ -98,8 +98,8 @@ export default function QaStylePage() {
   return (
     <WidgetCustomizeShell
       title="Questions & Answers"
-      saved={saved}
       onSave={handleSave}
+      onDiscard={onDiscard}
       installSection={
         <InstallSection
           description="Let shoppers ask questions and get answers right on your product pages."
@@ -127,4 +127,10 @@ export default function QaStylePage() {
       preview={<QaPreview settings={{ accentColor, textColor, fontFamily }} />}
     />
   );
+}
+
+// Discard (from the save bar) remounts the page so every field goes back to the saved values.
+export default function QaStylePage() {
+  const [version, setVersion] = useState(0);
+  return <QaStylePageInner key={version} onDiscard={() => setVersion((v) => v + 1)} />;
 }

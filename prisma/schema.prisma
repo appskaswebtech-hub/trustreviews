@@ -41,6 +41,8 @@ model Store {
   // Master switch for every storefront widget (Widgets page). Defaults to true
   // so every store that existed before this column keeps its widgets live.
   widgetsEnabled Boolean      @default(true)
+  // The dashboard's "Get started" card was dismissed by the merchant.
+  getStartedDismissed Boolean @default(false)
   createdAt    DateTime       @default(now())
   products     Product[]
   reviews      Review[]
@@ -576,4 +578,13 @@ model Widget {
 
   @@unique([shop, widgetKey])
   @@map("Widget")
+}
+
+// Global (not per-shop) switches the app owner flips straight in the database
+// — e.g. ('onboarding.standalone', 'on'). A missing row, or a missing table,
+// means "use the default", so deploying the code alone never changes behaviour.
+model AppSetting {
+  key       String   @id
+  value     String
+  updatedAt DateTime @default(now()) @updatedAt
 }

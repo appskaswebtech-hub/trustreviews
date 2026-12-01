@@ -1,10 +1,12 @@
-import { useState, useCallback } from "react";
+import { useState, useCallback, useEffect } from "react";
 import { useLoaderData, useFetcher, Link } from "react-router";
 import { authenticate } from "../shopify.server";
 import db from "../db.server";
 import { LAYOUTS, PRO_LAYOUT_VALUES, DEFAULT_FREE_LAYOUT } from "../utils/homepageReviewLayouts";
 import { hasAdvancedAccess } from "../utils/planGuard.server";
 import { BRAND } from "../utils/brand";
+import { useActionFeedback } from "../utils/useActionFeedback";
+import SaveBar from "../components/SaveBar";
 
 // ── Loader ────────────────────────────────────────────────────────────────────
 export async function loader({ request }) {
@@ -94,8 +96,8 @@ const DS = {
 };
 
 const C = {
-  bg: "#f6f6f8", surface: "#fff", border: "#e5e4ec",
-  text: BRAND.navy, muted: "#6b6b78", accent: BRAND.blue,
+  bg: "#F1F1F1", surface: "#fff", border: "#e5e4ec",
+  text: BRAND.navy, muted: "#5C5F62", accent: BRAND.blue,
   green: "#1f7a4d", greenLt: "#e7f4ec",
   onAccent: BRAND.onBlue, accentText: BRAND.blueText,
 };
@@ -189,7 +191,7 @@ function PreviewSpotlight({ s }) {
           <div key={i} style={{ borderLeft: `3px solid ${s.accentColor}`, paddingLeft: 12 }} className="tr-app-routes-app-widgets-homepage-reviews-div-32">
             <div style={{ fontSize: 10, marginBottom: 3 }} className="tr-app-routes-app-widgets-homepage-reviews-div-33"><StarRow rating={r.rating} color={s.starColor} size={10} /></div>
             <div style={{ fontSize: 11, fontStyle: "italic", color: "#444", marginBottom: 4 }} className="tr-app-routes-app-widgets-homepage-reviews-div-34">"{r.text.slice(0, 60)}…"</div>
-            <div style={{ fontSize: 10, color: "#888" }} className="tr-app-routes-app-widgets-homepage-reviews-div-35"><strong className="tr-app-routes-app-widgets-homepage-reviews-strong-36">{r.name}</strong> · ✓ Verified</div>
+            <div style={{ fontSize: 10, color: "#5C5F62" }} className="tr-app-routes-app-widgets-homepage-reviews-div-35"><strong className="tr-app-routes-app-widgets-homepage-reviews-strong-36">{r.name}</strong> · ✓ Verified</div>
           </div>
         ))}
       </div>
@@ -305,7 +307,7 @@ function PreviewStatsDashboard({ s }) {
         {stats.map((st) => (
           <div key={st.label} style={{ background: s.cardBg, border: `1px solid ${s.cardBorder}`, borderRadius: s.cardRadius, padding: "12px 10px", textAlign: "center" }} className="tr-app-routes-app-widgets-homepage-reviews-div-68">
             <div style={{ fontSize: 20, fontWeight: 600, color: s.accentColor }} className="tr-app-routes-app-widgets-homepage-reviews-div-69">{st.value}</div>
-            <div style={{ fontSize: 10, color: "#888" }} className="tr-app-routes-app-widgets-homepage-reviews-div-70">{st.label}</div>
+            <div style={{ fontSize: 10, color: "#5C5F62" }} className="tr-app-routes-app-widgets-homepage-reviews-div-70">{st.label}</div>
           </div>
         ))}
       </div>
@@ -432,6 +434,7 @@ export default function HomepageReviewsSettings() {
   const { settings, isPro } = useLoaderData();
   const fetcher = useFetcher();
   const saved = fetcher.data?.saved;
+  useActionFeedback(fetcher.data, { success: "Homepage reviews settings saved" });
   const [showProUpsell, setShowProUpsell] = useState(false);
 
   const [s, setS] = useState({
@@ -460,6 +463,14 @@ export default function HomepageReviewsSettings() {
     panelBg:       settings.summaryPosition || DS.panelBg,
     panelText:     settings.textAlign      || DS.panelText,
   });
+
+  // Contextual Save Bar: shown while the settings differ from what was last saved.
+  const [baseJson, setBaseJson] = useState(() => JSON.stringify(s));
+  const dirty = JSON.stringify(s) !== baseJson;
+  useEffect(() => {
+    if (fetcher.data?.saved) setBaseJson(JSON.stringify(s));
+  }, [fetcher.data]); // eslint-disable-line react-hooks/exhaustive-deps
+  const discard = () => setS(JSON.parse(baseJson));
 
   const upd = useCallback((key, val) => setS(prev => ({ ...prev, [key]: val })), []);
 
@@ -683,12 +694,13 @@ export default function HomepageReviewsSettings() {
     <div
   style={{
     minHeight: "100vh",
-    background: "#EAF3FE",
+    background: "#F1F1F1",
     fontFamily: "var(--app-font-family)",
     color: "#10224A",
   }}
   className="tr-app-routes-app-widgets-homepage-reviews-div-97"
 >
+  <SaveBar id="homepage-reviews-save-bar" dirty={dirty} saving={fetcher.state !== "idle"} onSave={save} onDiscard={discard} saveLabel="Save" discardLabel="Discard" />
   <style>{`
     .tr-homepage-reviews-workspace{
       display:grid !important;
@@ -995,66 +1007,6 @@ export default function HomepageReviewsSettings() {
         </span>
       )}
 
-      <button
-        onClick={save}
-        disabled={fetcher.state !== "idle"}
-        style={{
-          minHeight: 40,
-          display: "inline-flex",
-          alignItems: "center",
-          justifyContent: "center",
-          gap: 7,
-          background:
-            fetcher.state !== "idle"
-              ? "#B8CBD9"
-              : "linear-gradient(135deg,#2A74C9 0%,#729AB9 100%)",
-          color: "#fff",
-          border: "none",
-          borderRadius: 10,
-          padding: "9px 18px",
-          fontWeight: 750,
-          fontSize: 12.5,
-          cursor:
-            fetcher.state !== "idle"
-              ? "default"
-              : "pointer",
-          boxShadow:
-            fetcher.state !== "idle"
-              ? "none"
-              : "0 6px 16px rgba(16,34,74,.18)",
-          transition: "all .18s ease",
-          whiteSpace: "nowrap",
-        }}
-        className="tr-app-routes-app-widgets-homepage-reviews-button-104 tr-homepage-reviews-save"
-      >
-        <svg
-          width="15"
-          height="15"
-          viewBox="0 0 24 24"
-          fill="none"
-        >
-          <path
-            d="M5 4H16L19 7V20H5V4Z"
-            stroke="currentColor"
-            strokeWidth="1.8"
-            strokeLinejoin="round"
-          />
-          <path
-            d="M8 4V9H16V4"
-            stroke="currentColor"
-            strokeWidth="1.8"
-            strokeLinejoin="round"
-          />
-          <path
-            d="M8 20V14H16V20"
-            stroke="currentColor"
-            strokeWidth="1.8"
-            strokeLinejoin="round"
-          />
-        </svg>
-
-        {fetcher.state !== "idle" ? "Saving…" : "Save changes"}
-      </button>
     </div>
   </div>
 
@@ -1274,7 +1226,7 @@ export default function HomepageReviewsSettings() {
                       display: "inline-flex",
                       alignItems: "center",
                       justifyContent: "center",
-                      background: "#2A74C9",
+                      background: "#303030",
                       color: "#FFFFFF",
                       flexShrink: 0,
                     }}
@@ -1864,7 +1816,7 @@ export default function HomepageReviewsSettings() {
             margin: 0,
             paddingLeft: 19,
             fontSize: 11.5,
-            color: "#5B6B85",
+            color: "#5C5F62",
             lineHeight: 1.85,
           }}
           className="tr-app-routes-app-widgets-homepage-reviews-ol-136"
@@ -1895,7 +1847,7 @@ export default function HomepageReviewsSettings() {
         overflowY: "auto",
         padding: "30px clamp(18px,3vw,34px)",
         background:
-          "radial-gradient(circle at 50% 0%, rgba(213,230,251,.58), transparent 34%), #EEF5FF",
+          "#F1F1F1",
         boxSizing: "border-box",
       }}
       className="tr-app-routes-app-widgets-homepage-reviews-div-141"

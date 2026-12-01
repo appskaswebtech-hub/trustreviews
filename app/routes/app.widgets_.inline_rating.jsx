@@ -8,8 +8,8 @@ export const loader = async ({ request }) => {
 };
 
 const C = {
-  bg: "#f6f6f8", surface: "#ffffff", border: "#e5e4ec",
-  text: BRAND.navy, muted: "#6b6b78", accent: BRAND.blue,
+  bg: "#F1F1F1", surface: "#ffffff", border: "#e5e4ec",
+  text: BRAND.navy, muted: "#5C5F62", accent: BRAND.blue,
   yellow: "#F59E0B", yellowLt: "#fffbe6",
   green: "#1f7a4d", greenLt: "#e7f4ec",
   onAccent: BRAND.onBlue, accentText: BRAND.blueText,
@@ -108,7 +108,7 @@ export default function InlineRatingInfoPage() {
   style={{
     fontFamily: "var(--app-font-family)",
     background:
-      "radial-gradient(circle at 0% 0%, rgba(42,116,201,.14), transparent 26%), radial-gradient(circle at 100% 5%, rgba(213,230,251,.45), transparent 28%), #EAF3FE",
+      "#F1F1F1",
     minHeight: "100vh",
     padding: "clamp(18px, 3vw, 32px)",
     boxSizing: "border-box",
@@ -303,7 +303,7 @@ export default function InlineRatingInfoPage() {
         <p
           style={{
             fontSize: 13.5,
-            color: "#5B6B85",
+            color: "#5C5F62",
             margin: "6px 0 0",
             lineHeight: 1.6,
           }}
@@ -368,7 +368,7 @@ export default function InlineRatingInfoPage() {
           style={{
             fontSize: 12,
             fontWeight: 800,
-            color: "#5B6B85",
+            color: "#5C5F62",
             textTransform: "uppercase",
             letterSpacing: ".07em",
             margin: 0,
@@ -464,7 +464,7 @@ export default function InlineRatingInfoPage() {
             height: 34,
             borderRadius: 10,
             background:
-              "linear-gradient(135deg,#2A74C9,#1F62B0)",
+              "#303030",
             color: "#FFFFFF",
             display: "flex",
             alignItems: "center",
@@ -495,7 +495,7 @@ export default function InlineRatingInfoPage() {
       <p
         style={{
           fontSize: 14,
-          color: "#5B6B85",
+          color: "#5C5F62",
           margin: "0 0 14px 44px",
           lineHeight: 1.7,
         }}
@@ -529,7 +529,7 @@ export default function InlineRatingInfoPage() {
           style={{
             fontSize: 12.5,
             fontWeight: 750,
-            color: "#5B6B85",
+            color: "#5C5F62",
             margin: "0 0 8px",
           }}
           className="tr-app-routes-app-widgets-inline-rating-p-18"
@@ -587,7 +587,7 @@ export default function InlineRatingInfoPage() {
             height: 34,
             borderRadius: 10,
             background:
-              "linear-gradient(135deg,#2A74C9,#1F62B0)",
+              "#303030",
             color: "#FFFFFF",
             display: "flex",
             alignItems: "center",
@@ -618,7 +618,7 @@ export default function InlineRatingInfoPage() {
       <p
         style={{
           fontSize: 14,
-          color: "#5B6B85",
+          color: "#5C5F62",
           margin: "0 0 14px 44px",
           lineHeight: 1.7,
         }}
@@ -671,7 +671,7 @@ export default function InlineRatingInfoPage() {
               borderRadius: 9,
               padding: "8px 14px",
               background:
-                "linear-gradient(135deg,#2A74C9,#1F62B0)",
+                "#303030",
               color: "#FFFFFF",
               fontSize: 12.5,
               fontWeight: 750,
@@ -715,7 +715,7 @@ export default function InlineRatingInfoPage() {
         <p
           style={{
             fontSize: 12.5,
-            color: "#5B6B85",
+            color: "#5C5F62",
             margin: "10px 0 0",
             lineHeight: 1.6,
           }}

@@ -23,6 +23,7 @@ import db from "../db.server";
 import { unauthenticated } from "../shopify.server";
 import { createSubscription, isDevStore, getShopPlan } from "../billing.server";
 import { verifyOnboardingToken } from "../utils/onboarding-token.server";
+import { APP_SETTINGS, isSettingOn } from "../utils/appSettings.server";
 import { C, STEPS, flatStepFor, OnboardingCard } from "../components/onboardingWizardUI";
 
 function buildAdminUrl(shop, suffix = "/app") {
@@ -36,6 +37,14 @@ export const loader = async ({ request }) => {
   const url = new URL(request.url);
   const token = url.searchParams.get("token");
   const shop = verifyOnboardingToken(token);
+
+  // Switched off by default (AppSetting "onboarding.standalone"): this page
+  // lives outside the Shopify admin, so it isn't served unless it's turned on.
+  // Anyone holding an old link is sent back into the admin instead.
+  if (!(await isSettingOn(APP_SETTINGS.onboardingStandalone))) {
+    if (shop) throw redirect(buildAdminUrl(shop));
+    throw new Response("Not found", { status: 404 });
+  }
 
   if (!shop) {
     return { expired: true };

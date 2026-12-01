@@ -33,6 +33,17 @@ export const action = async ({ request }) => {
     return { ok: true };
   }
 
+  // "Maybe later" on the Advanced-plan banner: it is a one-time offer, so
+  // remember it was shown and never put it back.
+  if (actionType === "dismissUpsell") {
+    await db.store.upsert({
+      where: { shop },
+      update: { freeUpsellShown: true },
+      create: { shop, freeUpsellShown: true },
+    });
+    return { ok: true };
+  }
+
   // Lightweight progress save fired after each step/sub-step — see
   // EmbeddedOnboardingModal's advance().
   if (actionType === "saveProgress") {

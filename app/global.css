@@ -5,8 +5,8 @@
 
   /* Brand colors (from the logo) — keep in sync with app/utils/brand.js */
   --tr-navy: #10224A;
-  --tr-blue: #2A74C9;
-  --tr-blue-hover: #1F62B0;
+  --tr-blue: #303030;
+  --tr-blue-hover: #1a1a1a;
   --tr-blue-light: #EAF3FE;
   --tr-on-blue: #FFFFFF;
 }

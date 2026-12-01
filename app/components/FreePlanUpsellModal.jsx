@@ -12,8 +12,9 @@ import { C, PlanStep } from "./onboardingWizardUI";
 
 const ACTION_URL = "/app/onboarding-embed";
 
-export default function FreePlanUpsellModal() {
-  const [dismissed, setDismissed] = useState(false);
+export default function FreePlanUpsellModal({ onClose }) {
+  const [dismissed, setDismissedRaw] = useState(false);
+  const setDismissed = (value) => { setDismissedRaw(value); if (value) onClose?.(); };
   const fetcher = useFetcher();
   const isSubmitting = fetcher.state !== "idle";
 

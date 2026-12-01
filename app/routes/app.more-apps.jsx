@@ -16,8 +16,8 @@ export async function loader({ request }) {
 }
 
 const C = {
-  bg: "#f6f6f8", surface: "#ffffff", border: "#e5e4ec",
-  text: BRAND.navy, muted: "#6b6b78",
+  bg: "#F1F1F1", surface: "#ffffff", border: "#e5e4ec",
+  text: BRAND.navy, muted: "#5C5F62",
   accent: BRAND.blue, accentHover: BRAND.blueHover, accentLt: BRAND.blueLight,
   onAccent: BRAND.onBlue,
   green: "#1f7a4d", greenLt: "#e7f4ec",

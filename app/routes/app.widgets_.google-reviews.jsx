@@ -1,5 +1,5 @@
 import { useState, useEffect } from "react";
-import { Link, useLoaderData, useSubmit, useFetcher } from "react-router";
+import { Link, useLoaderData, useSubmit, useFetcher, useActionData } from "react-router";
 import { authenticate } from "../shopify.server";
 import db from "../db.server";
 import { refreshGoogleReviewsCache, connectFromMapsUrl } from "../utils/google-places.server";
@@ -9,6 +9,7 @@ import WidgetCustomizeShell, {
 } from "../components/WidgetCustomizeShell";
 import GoogleReviewsPreview, { GOOGLE_REVIEWS_STYLE_OPTIONS } from "../components/GoogleReviewsPreview";
 import { hasAdvancedAccess } from "../utils/planGuard.server";
+import { useActionFeedback } from "../utils/useActionFeedback";
 
 export async function loader({ request }) {
   const { session } = await authenticate.admin(request);
@@ -396,7 +397,7 @@ function PaywallPage() {
   <div
     style={{
       fontSize: 14,
-      color: "#5B6B85",
+      color: "#5C5F62",
       lineHeight: 1.75,
       margin: "0 auto 24px",
       maxWidth: 520,
@@ -502,7 +503,7 @@ function PaywallPage() {
       fontSize: 14,
       fontWeight: 750,
       background:
-        "linear-gradient(135deg,#2A74C9 0%,#1F62B0 100%)",
+        "#303030",
       color: "#FFFFFF",
       textDecoration: "none",
       boxShadow:
@@ -536,7 +537,7 @@ function PaywallPage() {
       justifyContent: "center",
       gap: 6,
       fontSize: 11.5,
-      color: "#5B6B85",
+      color: "#5C5F62",
       marginTop: 11,
       lineHeight: 1.5,
       position: "relative",
@@ -573,12 +574,13 @@ function PaywallPage() {
   );
 }
 
-export default function GoogleReviewsWidgetPage() {
+function GoogleReviewsWidgetPageInner({ onDiscard }) {
   const { isPro, widget, installUrl, businessConnection, fullReviewCount } = useLoaderData();
   const submit = useSubmit();
   const refreshFetcher = useFetcher();
   const connectFetcher = useFetcher();
   const businessFetcher = useFetcher();
+  const actionData = useActionData();
 
   const [placeId, setPlaceId] = useState(widget.placeId || "");
   const [mapsUrl, setMapsUrl] = useState("");
@@ -604,8 +606,6 @@ export default function GoogleReviewsWidgetPage() {
   const [writeReviewButtonText, setWriteReviewButtonText] = useState(widget.writeReviewButtonText || "Write a review on Google");
   const [reviewsPerPage, setReviewsPerPage] = useState(widget.reviewsPerPage ?? 5);
 
-  const [saved, setSaved] = useState(false);
-
   const refreshing = refreshFetcher.state !== "idle";
   const refreshMsg = refreshFetcher.data;
   const connecting = connectFetcher.state !== "idle";
@@ -616,6 +616,14 @@ export default function GoogleReviewsWidgetPage() {
       setPlaceId(connectFetcher.data.placeId);
     }
   }, [connectFetcher.data]);
+
+  useActionFeedback(actionData, { success: "Settings saved" });
+  useActionFeedback(refreshFetcher.data, { success: "Reviews refreshed" });
+  useActionFeedback(connectFetcher.data, { success: "Business connected" });
+  useActionFeedback(businessFetcher.data, {
+    success: "Done",
+    silent: (r) => Boolean(r.locations), // just the location list, nothing was changed
+  });
 
   if (!isPro) {
     return (
@@ -650,8 +658,6 @@ export default function GoogleReviewsWidgetPage() {
     fd.set("writeReviewButtonText", writeReviewButtonText);
     fd.set("reviewsPerPage", String(reviewsPerPage));
     submit(fd, { method: "post" });
-    setSaved(true);
-    setTimeout(() => setSaved(false), 3000);
   };
 
   const handleRefresh = () => {
@@ -695,8 +701,8 @@ export default function GoogleReviewsWidgetPage() {
   return (
     <WidgetCustomizeShell
       title="Google Reviews"
-      saved={saved}
       onSave={handleSave}
+      onDiscard={onDiscard}
       installSection={
         <InstallSection
           description="Show your store's Google rating and reviews on the storefront."
@@ -730,9 +736,9 @@ export default function GoogleReviewsWidgetPage() {
                   {businessConnection?.refreshToken && (
                     <div style={{ marginTop: 10 }} className="tr-app-routes-app-widgets-google-reviews-div-12">
                       <button
-                        onClick={handleListLocations}
+                        onClick={handleListLocations} data-no-dirty="true"
                         disabled={businessBusy}
-                        style={{ border: `1px solid ${SHELL_C.border}`, borderRadius: 8, padding: "8px 16px", fontSize: 12.5, fontWeight: 600, background: "#fff", color: SHELL_C.text, cursor: businessBusy ? "default" : "pointer" }}
+                        style={{ border: "1px solid #8A8A8A", borderRadius: 8, padding: "8px 16px", fontSize: 12.5, fontWeight: 600, background: "#fff", color: SHELL_C.text, cursor: businessBusy ? "default" : "pointer" }}
                        className="tr-app-routes-app-widgets-google-reviews-button-13">
                         {businessBusy ? "Loading…" : "Load your business locations"}
                       </button>
@@ -741,9 +747,9 @@ export default function GoogleReviewsWidgetPage() {
                           {businessLocations.map((loc) => (
                             <button
                               key={loc.locationId}
-                              onClick={() => handlePickLocation(loc)}
+                              onClick={() => handlePickLocation(loc)} data-no-dirty="true"
                               disabled={businessBusy}
-                              style={{ textAlign: "left", border: `1px solid ${SHELL_C.border}`, borderRadius: 8, padding: "8px 12px", fontSize: 12.5, background: "#fff", cursor: "pointer" }}
+                              style={{ textAlign: "left", border: "1px solid #8A8A8A", borderRadius: 8, padding: "8px 12px", fontSize: 12.5, background: "#fff", cursor: "pointer" }}
                              className="tr-app-routes-app-widgets-google-reviews-button-15">
                               {loc.title}
                             </button>
@@ -763,7 +769,7 @@ export default function GoogleReviewsWidgetPage() {
                     {businessConnection.lastSyncedAt && ` · last synced ${new Date(businessConnection.lastSyncedAt).toLocaleString()}`}
                   </div>
                   <button
-                    onClick={handleSyncBusiness}
+                    onClick={handleSyncBusiness} data-no-dirty="true"
                     disabled={businessBusy}
                     style={{ border: "none", borderRadius: 8, padding: "8px 16px", fontSize: 12.5, fontWeight: 600, background: SHELL_C.accent, color: SHELL_C.onAccent, cursor: businessBusy ? "default" : "pointer" }}
                    className="tr-app-routes-app-widgets-google-reviews-button-19">
@@ -796,7 +802,7 @@ export default function GoogleReviewsWidgetPage() {
               />
               <div className="tr-app-routes-app-widgets-google-reviews-div-21">
                 <button
-                  onClick={handleConnectUrl}
+                  onClick={handleConnectUrl} data-no-dirty="true"
                   disabled={connecting || !mapsUrl}
                   style={{
                     border: "none", borderRadius: 8, padding: "8px 16px",
@@ -825,10 +831,10 @@ export default function GoogleReviewsWidgetPage() {
               />
               <div className="tr-app-routes-app-widgets-google-reviews-div-24">
                 <button
-                  onClick={handleRefresh}
+                  onClick={handleRefresh} data-no-dirty="true"
                   disabled={refreshing || !placeId}
                   style={{
-                    border: `1px solid ${SHELL_C.border}`, borderRadius: 8, padding: "8px 16px",
+                    border: "1px solid #8A8A8A", borderRadius: 8, padding: "8px 16px",
                     fontSize: 12.5, fontWeight: 600, cursor: refreshing || !placeId ? "default" : "pointer",
                     background: "#fff", color: SHELL_C.text, opacity: !placeId ? 0.5 : 1,
                   }}
@@ -919,4 +925,10 @@ export default function GoogleReviewsWidgetPage() {
       }
     />
   );
+}
+
+// Discard (from the save bar) remounts the page so every field goes back to the saved values.
+export default function GoogleReviewsWidgetPage() {
+  const [version, setVersion] = useState(0);
+  return <GoogleReviewsWidgetPageInner key={version} onDiscard={() => setVersion((v) => v + 1)} />;
 }

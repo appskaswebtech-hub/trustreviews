@@ -1,4 +1,5 @@
 import { connectWithCode, resolveState } from "../utils/social-video.server";
+import { APP_SETTINGS, isSettingOn } from "../utils/appSettings.server";
 
 const esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
 
@@ -16,6 +17,8 @@ function htmlResponse(message, ok) {
 // Public route — Instagram / Facebook redirect here with no Shopify admin
 // session. Opened in a separate tab by the Connect button on the Instagram & Facebook Videos page.
 export async function loader({ request }) {
+  // Part of the hidden Instagram / Facebook widgets: not served while they are off.
+  if (!(await isSettingOn(APP_SETTINGS.socialWidgets))) throw new Response("Not found", { status: 404 });
   const url = new URL(request.url);
   const code = url.searchParams.get("code");
   const state = url.searchParams.get("state");

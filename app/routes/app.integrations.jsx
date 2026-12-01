@@ -21,8 +21,8 @@ export async function loader({ request }) {
 }
 
 const C = {
-  bg: "#f6f6f8", surface: "#ffffff", border: "#e5e4ec",
-  text: BRAND.navy, muted: "#6b6b78",
+  bg: "#F1F1F1", surface: "#ffffff", border: "#e5e4ec",
+  text: BRAND.navy, muted: "#5C5F62",
   green: "#1f7a4d", greenLt: "#e7f4ec",
   onAccent: BRAND.onBlue, accentText: BRAND.blueText,
 };
@@ -68,8 +68,8 @@ function ProviderCard({ providerKey, provider, connected }) {
           to={`/app/integrations/${providerKey}`}
           onClick={(e) => e.stopPropagation()}
           style={{
-            fontSize: 12, fontWeight: 600, color: connected ? "#fff" : "#4C6FFF",
-            background: connected ? "#4C6FFF" : "transparent",
+            fontSize: 12, fontWeight: 600, color: connected ? "#fff" : "#303030",
+            background: connected ? "#303030" : "transparent",
             border: connected ? "none" : `1px solid ${C.border}`,
             borderRadius: 8, padding: "7px 14px", textDecoration: "none", alignSelf: "flex-start",
           }}
@@ -96,7 +96,7 @@ export default function IntegrationsGalleryPage() {
             "Azure Translator",
             "Everything else in Advanced",
           ]}
-          accentColor="#4C6FFF"
+          accentColor="#303030"
         />
       </div>
     );

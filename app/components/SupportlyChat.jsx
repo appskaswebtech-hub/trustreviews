@@ -305,12 +305,12 @@ button.tr-chat-btn svg {
           <div className="tr-chat-head">
             <div>
               <div style={{ fontSize: 14.5, fontWeight: 700, color: BRAND.navy }}>Support</div>
-              <div style={{ fontSize: 12, color: "#667085" }}>We reply here — usually within a few hours.</div>
+              <div style={{ fontSize: 12, color: "#5C5F62" }}>We reply here — usually within a few hours.</div>
             </div>
             <button
               onClick={() => setOpen(false)}
               aria-label="Close support chat"
-              style={{ border: "none", background: "none", cursor: "pointer", color: "#667085", fontSize: 18, lineHeight: 1 }}
+              style={{ border: "none", background: "none", cursor: "pointer", color: "#5C5F62", fontSize: 18, lineHeight: 1 }}
             >
               ×
             </button>
@@ -318,7 +318,7 @@ button.tr-chat-btn svg {
 
           <div className="tr-chat-list" ref={listRef}>
             {messages.length === 0 && !error && (
-              <div style={{ fontSize: 13, color: "#667085", margin: "auto 0", textAlign: "center" }}>
+              <div style={{ fontSize: 13, color: "#5C5F62", margin: "auto 0", textAlign: "center" }}>
                 {loadedOnce ? "Send us a message to start." : "Loading…"}
               </div>
             )}

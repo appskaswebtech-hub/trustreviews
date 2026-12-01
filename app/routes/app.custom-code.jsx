@@ -63,7 +63,7 @@ export async function action({ request }) {
   if (body.actionType === "badge-settings") {
     const data = {
       starColor: body.starColor || "#F59E0B", starSize: Number(body.starSize) || 15,
-      countColor: body.countColor || "#6B7280", countFontSize: Number(body.countFontSize) || 12,
+      countColor: body.countColor || "#5C5F62", countFontSize: Number(body.countFontSize) || 12,
       showEmpty: Boolean(body.showEmpty), borderRadius: Number(body.borderRadius) || 0,
       background: body.background || "#FFFFFF", widgetStyle: body.widgetStyle || "compact",
       secondaryStat: body.secondaryStat || "",
@@ -128,7 +128,7 @@ const SNIPPETS = [
     preview: (
       <div style={{ display: "inline-flex", alignItems: "center", gap: 6, padding: "8px 14px", background: "#eaf0ff", borderRadius: 10, border: "1px solid #c7c3fb" }} className="tr-app-routes-app-custom-code-div-4">
         <span style={{ fontSize: 13, fontWeight: 600, color: "#4C6FFF" }} className="tr-app-routes-app-custom-code-span-5">1,634</span>
-        <span style={{ fontSize: 13, color: "#6b7280" }} className="tr-app-routes-app-custom-code-span-6">reviews</span>
+        <span style={{ fontSize: 13, color: "#5C5F62" }} className="tr-app-routes-app-custom-code-span-6">reviews</span>
       </div>
     ),
   },
@@ -189,7 +189,7 @@ function ManualInstallGuide() {
                 onClick={copy}
                 style={{
                   border: "none", borderRadius: 7, padding: "6px 14px", cursor: "pointer",
-                  background: copied ? "#1f7a4d" : "#4C6FFF", color: "#fff", fontWeight: 600, fontSize: 13, flexShrink: 0,
+                  background: copied ? "#1f7a4d" : "#303030", color: "#fff", fontWeight: 600, fontSize: 13, flexShrink: 0,
                 }}
               >
                 {copied ? "✓ Copied!" : "Copy"}
@@ -271,7 +271,7 @@ function TabBar({ active, onChange }) {
           borderRadius: "9px 9px 0 0",
           fontSize: 14,
           fontWeight: isActive ? 700 : 550,
-          color: isActive ? "#10224A" : "#5B6B85",
+          color: isActive ? "#10224A" : "#5C5F62",
           background: isActive ? "#FFFFFF" : "transparent",
           borderBottom: isActive
             ? "3px solid #2A74C9"
@@ -345,15 +345,15 @@ function EngineScriptCard({ shop, apiKey }) {
         Snippets need this script on your store. Turn on the <strong>Trust Reviews Engine</strong> app embed and it
         loads automatically on every page. Open the Theme Editor, make sure the embed is on, then press Save.
       </p>
-      <a href={embedUrl} target="_top" style={{ display: "inline-block", padding: "9px 16px", borderRadius: 9, background: "#2A74C9", color: "#fff", fontWeight: 700, fontSize: 13, textDecoration: "none", marginBottom: 14 }}>
+      <a href={embedUrl} target="_top" style={{ display: "inline-block", padding: "9px 16px", borderRadius: 9, background: "#303030", color: "#fff", fontWeight: 700, fontSize: 13, textDecoration: "none", marginBottom: 14 }}>
         Turn on in Theme Editor
       </a>
-      <p style={{ margin: "0 0 6px", fontSize: 12.5, color: "#667085" }}>
+      <p style={{ margin: "0 0 6px", fontSize: 12.5, color: "#5C5F62" }}>
         Can't use app embeds? Paste this just before <code>&lt;/body&gt;</code> in <code>theme.liquid</code> instead:
       </p>
       <div style={{ display: "flex", gap: 8, alignItems: "stretch" }}>
         <code style={{ flex: 1, minWidth: 0, padding: "10px 12px", background: "#0F1B2D", color: "#E6EDF7", borderRadius: 8, fontSize: 12.5, overflowX: "auto", whiteSpace: "nowrap" }}>{ENGINE_SCRIPT}</code>
-        <button type="button" onClick={copy} style={{ padding: "0 14px", borderRadius: 8, border: "1px solid #c9cccf", background: "#fff", cursor: "pointer", fontWeight: 600, fontSize: 13 }}>
+        <button type="button" onClick={copy} style={{ padding: "0 14px", borderRadius: 8, border: "1px solid #8A8A8A", background: "#fff", cursor: "pointer", fontWeight: 600, fontSize: 13 }}>
           {copied ? "✓ Copied" : "Copy"}
         </button>
       </div>
@@ -766,7 +766,7 @@ export default function CustomCodePage() {
     <div
   style={{
     minHeight: "100vh",
-    background: "#EAF3FE",
+    background: "#F1F1F1",
     fontFamily: "var(--app-font-family)",
     maxWidth: "100%",
     overflowX: "clip",
@@ -853,7 +853,7 @@ export default function CustomCodePage() {
           to="/app"
           style={{
             fontSize: 14,
-            color: "#5B6B85",
+            color: "#5C5F62",
             textDecoration: "none",
           }}
         >
@@ -863,7 +863,7 @@ export default function CustomCodePage() {
         <span
           style={{
             fontSize: 14,
-            color: "#B3C3CF",
+            color: "#5C5F62",
           }}
           className="tr-app-routes-app-custom-code-span-33"
         >
@@ -950,7 +950,7 @@ export default function CustomCodePage() {
           <p
             style={{
               fontSize: 14,
-              color: "#5B6B85",
+              color: "#5C5F62",
               margin: 0,
               lineHeight: 1.65,
             }}
@@ -1054,7 +1054,7 @@ export default function CustomCodePage() {
                     width: 24,
                     height: 24,
                     borderRadius: "50%",
-                    background: "#2A74C9",
+                    background: "#303030",
                     color: "#FFFFFF",
                     display: "flex",
                     alignItems: "center",
@@ -1071,7 +1071,7 @@ export default function CustomCodePage() {
                 <span
                   style={{
                     fontSize: 14,
-                    color: "#5B6B85",
+                    color: "#5C5F62",
                     lineHeight: 1.6,
                   }}
                   className="tr-app-routes-app-custom-code-span-50"
@@ -1115,7 +1115,7 @@ export default function CustomCodePage() {
           <p
             style={{
               fontSize: 13,
-              color: "#5B6B85",
+              color: "#5C5F62",
               margin: 0,
               lineHeight: 1.65,
             }}
@@ -1171,7 +1171,7 @@ export default function CustomCodePage() {
                       ? "2px solid #2A74C9"
                       : "1px solid #D5E6FB",
                     background: active ? "#EAF3FE" : "#FFFFFF",
-                    color: active ? "#10224A" : "#5B6B85",
+                    color: active ? "#10224A" : "#5C5F62",
                     fontSize: 14,
                     fontWeight: active ? 700 : 500,
                     textAlign: "left",
@@ -1206,7 +1206,7 @@ export default function CustomCodePage() {
               style={{
                 marginTop: 12,
                 fontSize: 12,
-                color: "#5B6B85",
+                color: "#5C5F62",
               }}
               className="tr-app-routes-app-custom-code-div-60"
             >
@@ -1236,7 +1236,7 @@ export default function CustomCodePage() {
               borderRadius: 9,
               padding: "10px 12px",
               fontSize: 14,
-              color: "#5B6B85",
+              color: "#5C5F62",
               lineHeight: 1.55,
             }}
             className="tr-app-routes-app-custom-code-div-62"
@@ -1281,7 +1281,7 @@ export default function CustomCodePage() {
             <p
               style={{
                 fontSize: 13,
-                color: "#5B6B85",
+                color: "#5C5F62",
                 margin: 0,
                 lineHeight: 1.65,
               }}

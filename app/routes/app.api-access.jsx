@@ -9,8 +9,9 @@ import db from "../db.server";
 import { hasAdvancedAccess } from "../utils/planGuard.server";
 import AdvancedPaywall from "../components/AdvancedPaywall";
 import { BRAND } from "../utils/brand";
-import { confirmDialog } from "../utils/dialogs";
+import { confirmDialog, notify } from "../utils/dialogs";
 import ResultBanner from "../components/ResultBanner";
+import { useActionFeedback } from "../utils/useActionFeedback";
 
 export async function loader({ request }) {
   const { session } = await authenticate.admin(request);
@@ -31,7 +32,7 @@ export async function action({ request }) {
 
   if (intent === "revoke") {
     await db.storeApiKey.deleteMany({ where: { shop: session.shop } });
-    return { ok: true };
+    return { ok: true, message: "API key revoked" };
   }
   // generate / regenerate — the old key stops working immediately
   const key = "trk_" + randomBytes(24).toString("hex");
@@ -40,10 +41,10 @@ export async function action({ request }) {
     update: { key, lastUsedAt: null },
     create: { shop: session.shop, key },
   });
-  return { ok: true };
+  return { ok: true, message: "New API key generated" };
 }
 
-const C = { border: "#D5E6FB", text: BRAND.navy, muted: "#5B6B85" };
+const C = { border: "#D5E6FB", text: BRAND.navy, muted: "#5C5F62" };
 const card = { background: "#fff", border: `1px solid ${C.border}`, borderRadius: 14, padding: 20, marginBottom: 16, boxShadow: "0 7px 20px rgba(16,34,74,.05)" };
 const codeBox = { background: "#1e1e2e", color: "#a6e3a1", borderRadius: 10, padding: "12px 14px", fontFamily: "monospace", fontSize: 13, wordBreak: "break-all", margin: 0, whiteSpace: "pre-wrap" };
 const btn = (bg) => ({ border: "none", borderRadius: 9, padding: "9px 18px", background: bg, color: "#fff", fontWeight: 700, fontSize: 13, cursor: "pointer" });
@@ -72,10 +73,13 @@ export default function ApiAccessPage() {
   const fetcher = useFetcher();
   const [copied, setCopied] = useState("");
   const busy = fetcher.state !== "idle";
+  // Failures already show as the red banner below; success becomes a toast.
+  useActionFeedback(fetcher.data, { silent: (r) => r.ok === false });
 
   const copy = (text, id) => {
     navigator.clipboard?.writeText(text).catch(() => {});
     setCopied(id);
+    notify("Copied to clipboard");
     setTimeout(() => setCopied(""), 2000);
   };
   const run = async (intent, confirmMsg) => {
@@ -87,10 +91,10 @@ export default function ApiAccessPage() {
   const example = `curl "${endpoint}?key=${apiKey || "YOUR_API_KEY"}&limit=10"`;
 
   return (
-    <div style={{ minHeight: "100vh", background: "#EAF3FE", fontFamily: "var(--app-font-family)" }}>
+    <div style={{ minHeight: "100vh", background: "#F1F1F1", fontFamily: "var(--app-font-family)" }}>
       <div style={{ display: "flex", alignItems: "center", gap: 10, padding: "0 24px", height: 62, background: "#fff", borderBottom: `1px solid ${C.border}` }}>
         <Link to="/app" style={{ color: C.muted, textDecoration: "none", fontSize: 14 }}>Home</Link>
-        <span style={{ color: "#B3C3CF" }}>/</span>
+        <span style={{ color: "#5C5F62" }}>/</span>
         <span style={{ fontSize: 16, fontWeight: 700, color: C.text }}>API Access</span>
       </div>
 
@@ -116,21 +120,21 @@ export default function ApiAccessPage() {
               {apiKey ? (
                 <>
                   <div style={{ display: "flex", gap: 10, alignItems: "center", flexWrap: "wrap" }}>
-                    <pre style={{ ...codeBox, flex: 1, minWidth: 260 }}>{apiKey}</pre>
-                    <button style={btn(copied === "key" ? "#1f7a4d" : "#2A74C9")} onClick={() => copy(apiKey, "key")}>{copied === "key" ? "✓ Copied" : "Copy"}</button>
+                    <pre style={{ ...codeBox, flex: "1 1 220px", minWidth: 0 }}>{apiKey}</pre>
+                    <button style={btn(copied === "key" ? "#1f7a4d" : "#303030")} onClick={() => copy(apiKey, "key")}>{copied === "key" ? "✓ Copied" : "Copy"}</button>
                   </div>
                   <div style={{ fontSize: 13, color: C.muted, marginTop: 10 }}>
                     {lastUsedAt ? `Last used ${new Date(lastUsedAt).toLocaleString()}` : "Not used yet"}
                   </div>
                   <div style={{ display: "flex", gap: 10, marginTop: 14 }}>
-                    <button disabled={busy} style={btn("#2A74C9")} onClick={() => run("generate", "Generate a new key? The current key stops working immediately.")}>Regenerate</button>
+                    <button disabled={busy} style={btn("#303030")} onClick={() => run("generate", "Generate a new key? The current key stops working immediately.")}>Regenerate</button>
                     <button disabled={busy} style={btn("#c0392b")} onClick={() => run("revoke", "Revoke the key? Anything using it will stop working.")}>Revoke</button>
                   </div>
                 </>
               ) : (
                 <>
                   <p style={{ margin: "0 0 12px", color: C.muted, fontSize: 14 }}>No key yet.</p>
-                  <button disabled={busy} style={btn("#2A74C9")} onClick={() => run("generate")}>Generate API key</button>
+                  <button disabled={busy} style={btn("#303030")} onClick={() => run("generate")}>Generate API key</button>
                 </>
               )}
               {fetcher.data?.ok === false && <ResultBanner ok={false} message={fetcher.data.message} failedTitle="Couldn't complete that" />}
@@ -153,9 +157,9 @@ export default function ApiAccessPage() {
                 </tbody>
               </table>
               <div style={{ fontSize: 14, fontWeight: 700, color: C.text, margin: "16px 0 8px" }}>Example</div>
-              <div style={{ display: "flex", gap: 10, alignItems: "flex-start" }}>
-                <pre style={{ ...codeBox, flex: 1 }}>{example}</pre>
-                <button style={btn(copied === "ex" ? "#1f7a4d" : "#2A74C9")} onClick={() => copy(example, "ex")}>{copied === "ex" ? "✓ Copied" : "Copy"}</button>
+              <div style={{ display: "flex", gap: 10, alignItems: "flex-start", flexWrap: "wrap" }}>
+                <pre style={{ ...codeBox, flex: "1 1 260px", minWidth: 0 }}>{example}</pre>
+                <button style={btn(copied === "ex" ? "#1f7a4d" : "#303030")} onClick={() => copy(example, "ex")}>{copied === "ex" ? "✓ Copied" : "Copy"}</button>
               </div>
               <div style={{ fontSize: 14, fontWeight: 700, color: C.text, margin: "16px 0 8px" }}>Response</div>
               <pre style={codeBox}>{SAMPLE_RESPONSE}</pre>

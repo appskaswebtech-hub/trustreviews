@@ -1,4 +1,4 @@
-import { useLoaderData, useSubmit, useFetcher, Link } from "react-router";
+import { useLoaderData, useSubmit, useFetcher, useActionData, Link } from "react-router";
 import { authenticate } from "../shopify.server";
 import db from "../db.server";
 import { useState, useEffect, useRef } from "react";
@@ -7,14 +7,15 @@ import { hasAdvancedAccess } from "../utils/planGuard.server";
 import AdvancedPaywall from "../components/AdvancedPaywall";
 import { BRAND } from "../utils/brand";
 import { confirmDialog } from "../utils/dialogs";
+import { useActionFeedback } from "../utils/useActionFeedback";
 
 const C = {
-  bg: "#f6f6f8", surface: "#ffffff", border: "#e5e4ec",
-  text: BRAND.navy, muted: "#6b6b78",
+  bg: "#F1F1F1", surface: "#ffffff", border: "#e5e4ec",
+  text: BRAND.navy, muted: "#5C5F62",
   accent: BRAND.blue, accentLt: BRAND.blueLight,
   green: "#1f7a4d", greenLt: "#e7f4ec",
   red: "#a5423b", redLt: "#f7eae8",
-  amber: "#a3690f", amberLt: "#f7f0e2",
+  amber: "#8A5A00", amberLt: "#f7f0e2",
   onAccent: BRAND.onBlue, accentText: BRAND.blueText,
 };
 
@@ -87,18 +88,23 @@ export async function action({ request }) {
 
   if (actionType === "createGroup") {
     const name = String(formData.get("name") || "").trim();
-    if (name) await db.productGroup.create({ data: { storeId: store.id, name } });
+    if (!name) return { ok: false, message: "Enter a group name." };
+    await db.productGroup.create({ data: { storeId: store.id, name } });
+    return { ok: true, message: `Group "${name}" created` };
   }
 
   if (actionType === "renameGroup") {
     const groupId = Number(formData.get("groupId"));
     const name    = String(formData.get("name") || "").trim();
-    if (name) await db.productGroup.updateMany({ where: { id: groupId, storeId: store.id }, data: { name } });
+    if (!name) return { ok: false, message: "Group name can't be empty." };
+    await db.productGroup.updateMany({ where: { id: groupId, storeId: store.id }, data: { name } });
+    return { ok: true, message: "Group renamed" };
   }
 
   if (actionType === "deleteGroup") {
     const groupId = Number(formData.get("groupId"));
     await db.productGroup.deleteMany({ where: { id: groupId, storeId: store.id } });
+    return { ok: true, message: "Group deleted" };
   }
 
   if (actionType === "addShopifyProduct") {
@@ -109,11 +115,13 @@ export async function action({ request }) {
       update: { groupId },
       create: { storeId: store.id, shopifyProductId, groupId },
     });
+    return { ok: true, message: "Product added to group" };
   }
 
   if (actionType === "removeFromGroup") {
     const productDbId = Number(formData.get("productDbId"));
     await db.product.updateMany({ where: { id: productDbId, storeId: store.id }, data: { groupId: null } });
+    return { ok: true, message: "Product removed from group" };
   }
 
   return { ok: true };
@@ -256,8 +264,8 @@ function GroupCard({ group, onAddProduct, onRemoveProduct, onDeleteGroup, onRena
       marginBottom: 18, boxShadow: "0 1px 6px rgba(0,0,0,.05)", overflow: "visible",
     }} className="tr-app-routes-app-review-groups-div-19">
       {/* Header */}
-      <div style={{ display: "flex", alignItems: "center", gap: 12, padding: "16px 20px", borderBottom: `1px solid ${C.border}` }} className="tr-app-routes-app-review-groups-div-20">
-        <div style={{ flex: 1, display: "flex", alignItems: "center", gap: 10 }} className="tr-app-routes-app-review-groups-div-21">
+      <div style={{ display: "flex", alignItems: "center", flexWrap: "wrap", gap: 12, padding: "16px 20px", borderBottom: `1px solid ${C.border}` }} className="tr-app-routes-app-review-groups-div-20">
+        <div style={{ flex: "1 1 220px", minWidth: 0, display: "flex", alignItems: "center", flexWrap: "wrap", gap: 10 }} className="tr-app-routes-app-review-groups-div-21">
           {renaming ? (
             <input
               autoFocus
@@ -321,8 +329,10 @@ function GroupCard({ group, onAddProduct, onRemoveProduct, onDeleteGroup, onRena
 export default function ReviewGroupsPage() {
   const { groups, isPro } = useLoaderData();
   const submit = useSubmit();
+  const actionData = useActionData();
   const [newGroupName, setNewGroupName] = useState("");
   const t = useAdminT();
+  useActionFeedback(actionData);
 
   const createGroup = (e) => {
     e.preventDefault();
@@ -463,7 +473,7 @@ export default function ReviewGroupsPage() {
   className="tr-app-routes-app-review-groups-div-33"
   style={{
     fontFamily: "var(--app-font-family)",
-    background: "#EAF3FE",
+    background: "#F1F1F1",
     minHeight: "100vh",
     padding: 28,
   }}
@@ -524,7 +534,7 @@ export default function ReviewGroupsPage() {
         className="tr-app-routes-app-review-groups-p-37"
         style={{
           fontSize: 13.5,
-          color: "#5B6B85",
+          color: "#5C5F62",
           margin: "6px 0 0",
           maxWidth: 650,
           lineHeight: 1.6,
@@ -568,7 +578,7 @@ export default function ReviewGroupsPage() {
           className="tr-app-routes-app-review-groups-div-39"
           style={{
             fontSize: 13,
-            color: "#5B6B85",
+            color: "#5C5F62",
             lineHeight: 1.65,
           }}
         >
@@ -635,7 +645,7 @@ export default function ReviewGroupsPage() {
             style={{
               fontSize: 11.5,
               fontWeight: 700,
-              color: "#5B6B85",
+              color: "#5C5F62",
               display: "block",
               marginBottom: 6,
               textTransform: "uppercase",
@@ -678,7 +688,7 @@ export default function ReviewGroupsPage() {
             fontWeight: 700,
             cursor: newGroupName.trim() ? "pointer" : "default",
             background: newGroupName.trim()
-              ? "linear-gradient(135deg,#2A74C9,#1F62B0)"
+              ? "#303030"
               : "#D5E6FB",
             color: "#FFFFFF",
             whiteSpace: "nowrap",
@@ -720,7 +730,7 @@ export default function ReviewGroupsPage() {
             className="tr-app-routes-app-review-groups-div-51"
             style={{
               fontSize: 13,
-              color: "#5B6B85",
+              color: "#5C5F62",
             }}
           >
             {t.noGroups}

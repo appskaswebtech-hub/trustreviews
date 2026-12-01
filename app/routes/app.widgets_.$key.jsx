@@ -3,7 +3,7 @@
 
 import { useState } from "react";
 import { data, redirect } from "react-router";
-import { useLoaderData, useSubmit } from "react-router";
+import { useLoaderData, useSubmit, useActionData } from "react-router";
 import { authenticate } from "../shopify.server";
 import db from "../db.server";
 import { isStockHeading } from "../utils/widgetTranslations.server";
@@ -11,6 +11,7 @@ import WidgetCustomizeShell, {
   InstallSection, ColorField, SelectField, RangeField, TextFieldInput, ToggleField, SHELL_C,
 } from "../components/WidgetCustomizeShell";
 import ReviewWidgetPreview from "../components/ReviewWidgetPreview";
+import { useActionFeedback } from "../utils/useActionFeedback";
 
 // ── Per-card defaults ─────────────────────────────────────────────────────────
 const KEY_DEFAULTS = {
@@ -293,9 +294,11 @@ const STYLE_FIELDS = {
   summary_side:     ["accent", "text", "muted", "border", "metaSize"],
 };
 
-export default function WidgetCustomizePage() {
+function WidgetCustomizePageInner({ onDiscard }) {
   const { settings, key, shop, apiKey } = useLoaderData();
   const submit = useSubmit();
+  const actionData = useActionData();
+  useActionFeedback(actionData, { success: "Settings saved" });
   const meta = defaultsFor(key);
 
   const [style, setStyle]               = useState(settings.defaultStyle ?? "dark_grid");
@@ -343,7 +346,6 @@ export default function WidgetCustomizePage() {
   const [showDots, setShowDots]           = useState(settings.showDots ?? true);
   const [popupEnabled, setPopupEnabled]   = useState(settings.popupEnabled ?? false);
 
-  const [saved, setSaved] = useState(false);
 
   const isInstaStories = style === "insta_stories" || style === "insta_reels" || style === "insta_phone";
   const isPopup        = style === "popup";
@@ -397,8 +399,6 @@ export default function WidgetCustomizePage() {
     fd.set("popupEnabled", String(popupEnabled));
     fd.set("popupDelay", "5000");
     submit(fd, { method: "post" });
-    setSaved(true);
-    setTimeout(() => setSaved(false), 3000);
   };
 
   const previewSettings = {
@@ -428,8 +428,8 @@ export default function WidgetCustomizePage() {
   return (
     <WidgetCustomizeShell
       title={meta.label}
-      saved={saved}
       onSave={handleSave}
+      onDiscard={onDiscard}
       installSection={
         <InstallSection
           description={`Add the ${meta.label} block to your product pages.`}
@@ -801,7 +801,7 @@ export default function WidgetCustomizePage() {
           borderRadius: 999,
           background: "#F1F7FA",
           border: "1px solid #D5E6FB",
-          color: "#5B6B85",
+          color: "#5C5F62",
           fontSize: 10.5,
           fontWeight: 750,
           flexShrink: 0,
@@ -814,7 +814,7 @@ export default function WidgetCustomizePage() {
             width: 6,
             height: 6,
             borderRadius: "50%",
-            background: "#2A74C9",
+            background: "#303030",
           }}
         />
 
@@ -960,7 +960,7 @@ export default function WidgetCustomizePage() {
           borderRadius: 999,
           background: "#F1F7FA",
           border: "1px solid #D5E6FB",
-          color: "#5B6B85",
+          color: "#5C5F62",
           fontSize: 10.5,
           fontWeight: 750,
           flexShrink: 0,
@@ -990,4 +990,10 @@ export default function WidgetCustomizePage() {
       }
     />
   );
+}
+
+// Discard (from the save bar) remounts the page so every field goes back to the saved values.
+export default function WidgetCustomizePage() {
+  const [version, setVersion] = useState(0);
+  return <WidgetCustomizePageInner key={version} onDiscard={() => setVersion((v) => v + 1)} />;
 }

@@ -50,7 +50,7 @@ export default function InstallWidgetModal({ shop, apiKey, onClose }) {
             <h2 id="install-widget-title" style={{ margin: 0, fontSize: 20, fontWeight: 750, color: "#10224A" }}>
               Add reviews to your store
             </h2>
-            <p style={{ margin: "6px 0 0", fontSize: 13.5, lineHeight: 1.55, color: "#5B6B85" }}>
+            <p style={{ margin: "6px 0 0", fontSize: 13.5, lineHeight: 1.55, color: "#5C5F62" }}>
               Watch where the widget appears in Shopify&apos;s Theme Editor. Click <b>Continue</b> —
               the Theme Editor opens with <b>Trust Reviews Engine</b> switched on. Press <b>Save</b>,
               then add the review widgets you want from <b>Add block</b>.
@@ -60,7 +60,7 @@ export default function InstallWidgetModal({ shop, apiKey, onClose }) {
             onClick={onClose}
             aria-label="Close"
             style={{
-              border: "1px solid #D5E6FB", background: "#FFFFFF", color: "#10224A",
+              border: "1px solid #8A8A8A", background: "#FFFFFF", color: "#10224A",
               borderRadius: 8, width: 32, height: 32, fontSize: 16, cursor: "pointer", flexShrink: 0,
             }}
           >
@@ -76,7 +76,7 @@ export default function InstallWidgetModal({ shop, apiKey, onClose }) {
           <button
             onClick={onClose}
             style={{
-              border: "1px solid #D5E6FB", background: "#FFFFFF", color: "#10224A",
+              border: "1px solid #8A8A8A", background: "#FFFFFF", color: "#10224A",
               borderRadius: 9, padding: "9px 18px", fontWeight: 650, fontSize: 13.5, cursor: "pointer",
             }}
           >
@@ -86,7 +86,7 @@ export default function InstallWidgetModal({ shop, apiKey, onClose }) {
             onClick={handleContinue}
             style={{
               border: "none", borderRadius: 9, padding: "9px 22px",
-              background: "linear-gradient(135deg,#2A74C9,#1F62B0)", color: "#FFFFFF",
+              background: "#303030", color: "#FFFFFF",
               fontWeight: 700, fontSize: 13.5, cursor: "pointer",
               boxShadow: "0 6px 16px rgba(16,34,74,.17)",
             }}

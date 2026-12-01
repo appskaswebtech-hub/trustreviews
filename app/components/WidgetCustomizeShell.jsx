@@ -1,16 +1,17 @@
-import { useState } from "react";
-import { Link } from "react-router";
+import { useEffect, useState } from "react";
+import { Link, useActionData } from "react-router";
+import SaveBar from "./SaveBar";
 import { BRAND } from "../utils/brand";
 
 export const SHELL_C = {
-  bg: "#f6f6f8",
+  bg: "#F1F1F1",
   sidebar: "#ffffff",
   surface: "#ffffff",
   border: "#e5e4ec",
   borderLight: "#eeedf3",
   text: BRAND.navy,
   textSub: "#3f3f46",
-  muted: "#6b6b78",
+  muted: "#5C5F62",
   accent: BRAND.blue,
   accentLt: BRAND.blueLight,
   green: "#1f7a4d",
@@ -229,7 +230,7 @@ export function InstallSection({ description, installUrl, note, onInstall }) {
     borderBottom: "1px solid #D5E6FB",
 
     background:
-      "linear-gradient(135deg, #EAF3FE 0%, #FFFFFF 100%)",
+      "#FFFFFF",
 
     position: "relative",
 
@@ -308,7 +309,7 @@ export function InstallSection({ description, installUrl, note, onInstall }) {
     className="tr-app-components-widgetcustomizeshell-p-12"
     style={{
       fontSize: 14,
-      color: "#5B6B85",
+      color: "#5C5F62",
       margin: `0 0 ${installUrl ? 12 : 0}px`,
       lineHeight: 1.65,
       paddingLeft: 0,
@@ -329,13 +330,13 @@ export function InstallSection({ description, installUrl, note, onInstall }) {
         alignItems: "center",
         justifyContent: "center",
         gap: 6,
-        marginLeft: 39,
+        marginLeft: 0,
         minHeight: 36,
         fontSize: 12.5,
         fontWeight: 700,
         color: "#fff",
         background:
-          "linear-gradient(135deg, #2A74C9 0%, #1F62B0 100%)",
+          "#303030",
         borderRadius: 10,
         padding: "8px 14px",
         textDecoration: "none",
@@ -359,7 +360,7 @@ export function InstallSection({ description, installUrl, note, onInstall }) {
         borderRadius: 11,
         padding: "11px 13px",
         fontSize: 14,
-        color: "#5B6B85",
+        color: "#5C5F62",
         lineHeight: 1.55,
         boxShadow:
           "0 5px 14px rgba(42,116,201,.06)",
@@ -373,7 +374,7 @@ export function InstallSection({ description, installUrl, note, onInstall }) {
           width: 6,
           height: 6,
           borderRadius: "50%",
-          background: "#2A74C9",
+          background: "#303030",
           marginRight: 7,
           verticalAlign: "middle",
         }}
@@ -417,7 +418,7 @@ export function ColorField({ label, value, onChange, helpText }) {
         <input
           type="text" value={value} onChange={(e) => onChange(e.target.value)}
           style={{
-            flex: 1, border: `1px solid ${SHELL_C.border}`, borderRadius: 8,
+            flex: 1, border: "1px solid #8A8A8A", borderRadius: 8,
             padding: "7px 10px", fontSize: 12.5, fontFamily: "monospace",
             color: SHELL_C.text, background: "#fafbfc", outline: "none",
             letterSpacing: ".04em",
@@ -435,7 +436,7 @@ export function SelectField({ label, value, onChange, options, helpText }) {
         <select
           value={value} onChange={(e) => onChange(e.target.value)}
           style={{
-            width: "100%", border: `1px solid ${SHELL_C.border}`, borderRadius: 8,
+            width: "100%", border: "1px solid #8A8A8A", borderRadius: 8,
             padding: "8px 32px 8px 10px", fontSize: 12.5, background: "#fafbfc",
             color: SHELL_C.text, appearance: "none", outline: "none", cursor: "pointer",
           }}
@@ -484,7 +485,7 @@ export function TextFieldInput({ label, value, onChange, placeholder, helpText }
         type="text" value={value} onChange={(e) => onChange(e.target.value)}
         placeholder={placeholder}
         style={{
-          width: "100%", border: `1px solid ${SHELL_C.border}`, borderRadius: 8,
+          width: "100%", border: "1px solid #8A8A8A", borderRadius: 8,
           padding: "8px 10px", fontSize: 12.5, boxSizing: "border-box",
           background: "#fafbfc", color: SHELL_C.text, outline: "none",
         }}
@@ -497,10 +498,14 @@ export function ToggleField({ label, checked, onChange, helpText }) {
   return (
     <label style={{ display: "flex", alignItems: "flex-start", gap: 10, cursor: "pointer" }} className="tr-app-components-widgetcustomizeshell-label-33">
       <div
+        role="switch"
+        aria-checked={checked}
+        tabIndex={0}
         onClick={() => onChange(!checked)}
+        onKeyDown={(e) => { if (e.key === " " || e.key === "Enter") { e.preventDefault(); onChange(!checked); } }}
         style={{
           width: 36, height: 20, borderRadius: 10, flexShrink: 0, marginTop: 1,
-          background: checked ? SHELL_C.accent : "#d1d5db",
+          background: checked ? SHELL_C.accent : "#8A8A8A",
           position: "relative", transition: "background .2s", cursor: "pointer",
         }}
        className="tr-app-components-widgetcustomizeshell-div-34">
@@ -519,10 +524,44 @@ export function ToggleField({ label, checked, onChange, helpText }) {
 }
 
 export default function WidgetCustomizeShell({
-  title, backHref = "/app/widgets", installSection, sections, preview, onSave, saved, embedded = false,
+  title, backHref = "/app/widgets", installSection, sections, preview, onSave, onDiscard, saved, embedded = false,
 }) {
+  // Contextual Save Bar (Built for Shopify 4.1.5): it appears as soon as the
+  // merchant changes any setting in the sidebar, and goes away once the save
+  // succeeds or they discard. The page's own state stays where it is; this
+  // only watches for edits, then hands "Save" to the page's onSave().
+  const actionData = useActionData();
+  const [dirty, setDirty] = useState(false);
+  const [saving, setSaving] = useState(false);
+
+  const onSidebarEdit = (e) => {
+    const target = e.target;
+    if (!(target instanceof Element)) return;
+    if (target.closest("[data-no-dirty], a")) return;
+    if (e.type === "click") {
+      const button = target.closest("button");
+      // Opening / closing an accordion section is not an edit.
+      if (button && button.classList.contains("tr-app-components-widgetcustomizeshell-button-2")) return;
+      if (!button && !target.closest('[role="switch"]')) return;
+    }
+    setDirty(true);
+  };
+
+  useEffect(() => {
+    if (!actionData || typeof actionData !== "object") return;
+    const failed = Boolean(actionData.error) || actionData.ok === false || actionData.success === false;
+    setSaving(false);
+    if (!failed) setDirty(false);
+  }, [actionData]);
+
+  const saveFromBar = () => { setSaving(true); onSave?.(); };
+  const discardFromBar = () => { setDirty(false); if (onDiscard) onDiscard(); else window.location.reload(); };
+
   return (
     <div style={{ minHeight: "100vh", background: SHELL_C.bg, fontFamily: "var(--app-font-family)" }} className="tr-app-components-widgetcustomizeshell-div-39">
+      {!embedded && (
+        <SaveBar id="widget-settings-save-bar" dirty={dirty} saving={saving} onSave={saveFromBar} onDiscard={discardFromBar} saveLabel="Save" discardLabel="Discard" />
+      )}
 
       {/* <div className="nab-bar" style={{
         display: "flex", alignItems: "center", justifyContent: "space-between",
@@ -575,7 +614,7 @@ export default function WidgetCustomizeShell({
     minHeight: 62,
     padding: "0 24px",
     background:
-      "linear-gradient(135deg, rgba(255,255,255,.98) 0%, rgba(234,243,254,.96) 100%)",
+      "#FFFFFF",
     borderBottom: "1px solid #D5E6FB",
     position: "sticky",
     top: 0,
@@ -702,7 +741,7 @@ export default function WidgetCustomizeShell({
         style={{
           fontSize: 16,
 
-          color: "#5B6B85",
+          color: "#5C5F62",
 
           textDecoration: "none",
 
@@ -783,7 +822,7 @@ export default function WidgetCustomizeShell({
             alignItems: "center",
             justifyContent: "center",
             borderRadius: "50%",
-            background: "#2A74C9",
+            background: "#303030",
             color: "#FFFFFF",
             fontSize: 9,
           }}
@@ -799,7 +838,7 @@ export default function WidgetCustomizeShell({
       className="simple-preview"
       style={{
         fontSize: 16,
-        color: "#5B6B85",
+        color: "#5C5F62",
         background: "#FFFFFF",
         border: "1px solid #D5E6FB",
         padding: "6px 10px",
@@ -810,30 +849,6 @@ export default function WidgetCustomizeShell({
       Sample preview
     </span>
 
-    <button
-      onClick={onSave}
-      className="nab-bar-save"
-      style={{
-        border: "none",
-        borderRadius: 10,
-        height: 38,
-        padding: "0 20px",
-        background:
-          "linear-gradient(135deg, #2A74C9 0%, #1F62B0 100%)",
-        color: "#fff",
-        fontWeight: 700,
-        fontSize: 16,
-        cursor: "pointer",
-        boxShadow:
-          "0 7px 18px rgba(16,34,74,.18)",
-        display: "flex",
-        alignItems: "center",
-        justifyContent: "center",
-        whiteSpace: "nowrap",
-      }}
-    >
-      Save Changes
-    </button>
   </div>
 </div>
       )}
@@ -1082,6 +1097,9 @@ export default function WidgetCustomizeShell({
 
     <div
       className="tr-customizer-sidebar-inner"
+      onInputCapture={onSidebarEdit}
+      onChangeCapture={onSidebarEdit}
+      onClickCapture={onSidebarEdit}
       style={{
         padding: "20px 17px 30px",
       }}
@@ -1123,23 +1141,7 @@ export default function WidgetCustomizeShell({
 
       position: "relative",
 
-      background: `
-        radial-gradient(
-          760px circle at 100% -8%,
-          rgba(213,230,251,.76),
-          transparent 58%
-        ),
-        radial-gradient(
-          560px circle at -5% 108%,
-          rgba(42,116,201,.15),
-          transparent 62%
-        ),
-        linear-gradient(
-          180deg,
-          #EEF5FF 0%,
-          #F7FAFF 100%
-        )
-      `,
+      background: "#F1F1F1",
     }}
   >
     {/* subtle grid */}
@@ -1368,7 +1370,7 @@ export default function WidgetCustomizeShell({
             background:
               "linear-gradient(135deg, #EAF3FE, #FFFFFF)",
             border: "1px solid #D5E6FB",
-            color: "#5B6B85",
+            color: "#5C5F62",
             fontSize: 12,
             fontWeight: 700,
             boxShadow:
@@ -1383,7 +1385,7 @@ export default function WidgetCustomizeShell({
 
               borderRadius: "50%",
 
-              background: "#2A74C9",
+              background: "#303030",
 
               boxShadow:
                 "0 0 0 3px rgba(42,116,201,.12)",
@@ -1404,18 +1406,7 @@ export default function WidgetCustomizeShell({
 
           minHeight: 540,
 
-          background: `
-            radial-gradient(
-              440px circle at 100% 0%,
-              rgba(234,243,254,.95),
-              transparent 70%
-            ),
-            linear-gradient(
-              180deg,
-              #FFFFFF 0%,
-              #FBFDFE 100%
-            )
-          `,
+          background: "#FFFFFF",
 
           position: "relative",
         }}

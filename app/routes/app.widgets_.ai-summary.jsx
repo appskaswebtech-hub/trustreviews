@@ -1,10 +1,12 @@
 import { useState } from "react";
-import { useLoaderData, useSubmit } from "react-router";
+import { useLoaderData, useSubmit, useActionData } from "react-router";
 import { authenticate } from "../shopify.server";
 import db from "../db.server";
 import WidgetCustomizeShell, {
   InstallSection, ColorField, SelectField, SHELL_C,
 } from "../components/WidgetCustomizeShell";
+import { useActionFeedback } from "../utils/useActionFeedback";
+import { notify } from "../utils/dialogs";
 
 export async function loader({ request }) {
   const { admin, session } = await authenticate.admin(request);
@@ -123,8 +125,10 @@ function ProductRow({ product, aiConfigured }) {
       const data = await res.json();
       if (!data.success) throw new Error(data.message || "Failed to generate summary");
       setSummary(data.summary);
+      notify("AI summary generated");
     } catch (e) {
       setError(e.message);
+      notify(e.message, { isError: true });
     } finally {
       setLoading(false);
     }
@@ -162,10 +166,11 @@ function ProductRow({ product, aiConfigured }) {
   );
 }
 
-export default function AiSummaryPage() {
+function AiSummaryPageInner({ onDiscard }) {
   const { products, aiConfigured, style, shop, apiKey } = useLoaderData();
   const submit = useSubmit();
-  const [saved, setSaved] = useState(false);
+  const actionData = useActionData();
+  useActionFeedback(actionData, { success: "Settings saved" });
 
   const [accentColor, setAccentColor] = useState(style.accentColor);
   const [textColor, setTextColor]     = useState(style.textColor);
@@ -177,8 +182,6 @@ export default function AiSummaryPage() {
     fd.set("textColor", textColor);
     fd.set("fontFamily", fontFamily);
     submit(fd, { method: "post" });
-    setSaved(true);
-    setTimeout(() => setSaved(false), 3000);
   };
 
   const installUrl =
@@ -196,8 +199,8 @@ export default function AiSummaryPage() {
   return (
     <WidgetCustomizeShell
       title="AI Reviews Summary"
-      saved={saved}
       onSave={handleSave}
+      onDiscard={onDiscard}
       installSection={
         <InstallSection
           description="Showcase an AI generated summary of your store's reviews to build instant trust."
@@ -239,4 +242,10 @@ export default function AiSummaryPage() {
       }
     />
   );
+}
+
+// Discard (from the save bar) remounts the page so every field goes back to the saved values.
+export default function AiSummaryPage() {
+  const [version, setVersion] = useState(0);
+  return <AiSummaryPageInner key={version} onDiscard={() => setVersion((v) => v + 1)} />;
 }

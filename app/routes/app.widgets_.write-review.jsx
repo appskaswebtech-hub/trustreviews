@@ -1,12 +1,13 @@
 import { useState } from "react";
 import { data } from "react-router";
-import { useLoaderData, useSubmit } from "react-router";
+import { useLoaderData, useSubmit, useActionData } from "react-router";
 import { authenticate } from "../shopify.server";
 import db from "../db.server";
 import WidgetCustomizeShell, {
   InstallSection, ColorField, SelectField, RangeField, ToggleField,
 } from "../components/WidgetCustomizeShell";
 import WriteReviewPreview from "../components/WriteReviewPreview";
+import { useActionFeedback } from "../utils/useActionFeedback";
 
 export async function loader({ request }) {
   const { session } = await authenticate.admin(request);
@@ -55,9 +56,11 @@ const FONT_OPTIONS = [
   { label: "Georgia",             value: "Georgia, serif"       },
 ];
 
-export default function WriteReviewCustomizePage() {
+function WriteReviewCustomizePageInner({ onDiscard }) {
   const { settings, apiKey, shop } = useLoaderData();
   const submit = useSubmit();
+  const actionData = useActionData();
+  useActionFeedback(actionData, { success: "Settings saved" });
 
   const [accentColor, setAccentColor]         = useState(settings.accentColor);
   const [fontFamily, setFontFamily]           = useState(settings.fontFamily);
@@ -65,7 +68,6 @@ export default function WriteReviewCustomizePage() {
   const [borderRadius, setBorderRadius]       = useState(settings.borderRadius);
   const [buttonTextColor, setButtonTextColor] = useState(settings.buttonTextColor);
   const [showWriteReview, setShowWriteReview] = useState(settings.showWriteReview ?? true);
-  const [saved, setSaved] = useState(false);
 
   const handleSave = () => {
     const fd = new FormData();
@@ -76,8 +78,6 @@ export default function WriteReviewCustomizePage() {
     fd.set("buttonTextColor", buttonTextColor);
     fd.set("showWriteReview", String(showWriteReview));
     submit(fd, { method: "post" });
-    setSaved(true);
-    setTimeout(() => setSaved(false), 3000);
   };
 
   const installUrl =
@@ -87,8 +87,8 @@ export default function WriteReviewCustomizePage() {
   return (
     <WidgetCustomizeShell
       title="Reviews + Write a Review"
-      saved={saved}
       onSave={handleSave}
+      onDiscard={onDiscard}
       installSection={
         <InstallSection
           description="Shows your product's reviews on product pages, with a Write a Review button so customers can leave their own."
@@ -123,4 +123,10 @@ export default function WriteReviewCustomizePage() {
       preview={<WriteReviewPreview settings={{ accentColor, fontFamily, backgroundColor, borderRadius, buttonTextColor, showWriteReview }} />}
     />
   );
+}
+
+// Discard (from the save bar) remounts the page so every field goes back to the saved values.
+export default function WriteReviewCustomizePage() {
+  const [version, setVersion] = useState(0);
+  return <WriteReviewCustomizePageInner key={version} onDiscard={() => setVersion((v) => v + 1)} />;
 }

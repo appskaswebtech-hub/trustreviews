@@ -1,13 +1,15 @@
-import { useLoaderData, useSubmit, useSearchParams, useFetcher, Link } from "react-router";
+import { useLoaderData, useSubmit, useSearchParams, useFetcher, useActionData, Link } from "react-router";
 import { authenticate } from "../shopify.server";
-import { redirect } from "react-router";
 import db from "../db.server";
 import { useState, useRef, useEffect } from "react";
 import { notifyIntegrations } from "../utils/events.server";
 import InstallWidgetModal from "../components/InstallWidgetModal";
 import RecommendedApps from "../components/RecommendedApps";
+import ThemeStatusCard from "../components/ThemeStatusCard";
 import { BRAND } from "../utils/brand";
 import { confirmDialog, notify } from "../utils/dialogs";
+import { useActionFeedback } from "../utils/useActionFeedback";
+import { APP_SETTINGS, isSettingOn } from "../utils/appSettings.server";
 //import { syncSubscriptionStatus, isDevStore } from "../billing.server";
 
 const REVIEW_STATUSES = new Set(["pending", "approved", "rejected"]);
@@ -130,8 +132,17 @@ export const loader = async ({ request }) => {
 
   shopLocale = store?.language || shopLocale;
 
+  // Promotional blocks are hidden unless AppSetting "promos.visible" is on.
+  const showPromos = await isSettingOn(APP_SETTINGS.promos);
+  // Own query + catch: keeps the dashboard working even before the new column exists.
+  const guide = await db.store
+    .findUnique({ where: { shop: session.shop }, select: { getStartedDismissed: true } })
+    .catch(() => null);
+  const getStartedDismissed = Boolean(guide?.getStartedDismissed);
+
   if (!store) {
     return {
+      showPromos, getStartedDismissed,
       shopLocale,
       grouped: [], total: 0, page, limit,
       allCount: 0, approvedCount: 0, pendingCount: 0, rejectedCount: 0,
@@ -246,6 +257,7 @@ export const loader = async ({ request }) => {
     : 0;
 
   return {
+    showPromos, getStartedDismissed,
     shopLocale,
     grouped: Object.values(grouped),
     total, page, limit,
@@ -272,7 +284,16 @@ export const action = async ({ request }) => {
     select: { id: true },
   });
 
+  // Text for the success toast the page shows once the action finishes.
+  let message = "Changes saved";
+  const bulkVerb = { approve: "approved", reject: "rejected", delete: "deleted" };
+
+  if (actionType === "dismissGetStarted") {
+    message = "Setup guide hidden";
+    await db.store.updateMany({ where: { shop: session.shop }, data: { getStartedDismissed: true } }).catch(() => {});
+  }
   if (actionType === "approve" && store) {
+    message = "Review approved";
     await db.review.updateMany({ where: { id, storeId: store.id }, data: { status: "approved", hideReason: null } });
     // Fire "Review Approved" integration events (Klaviyo, Mailchimp, Shopify Flow)
     const approved = await db.review.findUnique({ where: { id }, select: { email: true, rating: true, comment: true, customer: true, product: { select: { shopifyProductId: true } } } });
@@ -285,6 +306,7 @@ export const action = async ({ request }) => {
     }
   }
   if (actionType === "reject" && store) {
+    message = "Review rejected";
     const hideReason = formData.get("hideReason");
     await db.review.updateMany({
       where: { id, storeId: store.id },
@@ -292,13 +314,16 @@ export const action = async ({ request }) => {
     });
   }
   if (actionType === "delete" && store) {
+    message = "Review deleted";
     await db.review.deleteMany({ where: { id, storeId: store.id } });
   }
   if (actionType === "edit" && store) {
+    message = "Review updated";
     await db.review.updateMany({ where: { id, storeId: store.id }, data: { comment: normalizeComment(comment) } });
   }
   if (actionType === "reply" && store) {
     const reply = String(formData.get("reply") || "").trim();
+    message = reply ? "Reply saved" : "Reply removed";
     await db.review.updateMany({
       where: { id, storeId: store.id },
       data: reply ? { reply, repliedAt: new Date() } : { reply: null, repliedAt: null },
@@ -306,11 +331,13 @@ export const action = async ({ request }) => {
   }
   if (actionType === "tag" && store) {
     const tags = String(formData.get("tags") || "").trim();
+    message = "Tags saved";
     await db.review.updateMany({ where: { id, storeId: store.id }, data: { tags: tags || null } });
   }
   if (actionType === "bulk" && store) {
     const ids = JSON.parse(String(formData.get("ids") || "[]")).map(Number).filter(Number.isFinite);
     const bulkAction = formData.get("bulkAction");
+    message = `${ids.length} review${ids.length === 1 ? "" : "s"} ${bulkVerb[bulkAction] || "updated"}`;
     if (ids.length) {
       if (bulkAction === "approve") {
         await db.review.updateMany({ where: { id: { in: ids }, storeId: store.id }, data: { status: "approved", hideReason: null } });
@@ -324,6 +351,7 @@ export const action = async ({ request }) => {
   // Bulk action across ALL pages matching the current tab/search filter
   if (actionType === "bulkAll" && store) {
     const bulkAction = formData.get("bulkAction");
+    message = `All matching reviews ${bulkVerb[bulkAction] || "updated"}`;
     const filterTab    = formData.get("filterTab")    || "all";
     const filterSearch = formData.get("filterSearch") || "";
     const where = { storeId: store.id };
@@ -350,13 +378,14 @@ export const action = async ({ request }) => {
   if (actionType === "bulkAssignProduct" && store) {
     const ids = JSON.parse(String(formData.get("ids") || "[]")).map(Number).filter(Number.isFinite);
     const shopifyProductId = normalizeProductId(formData.get("shopifyProductId"));
-    if (ids.length && shopifyProductId) {
-      const newProductId = await ensureProduct(store.id, shopifyProductId);
-      await db.review.updateMany({ where: { id: { in: ids }, storeId: store.id }, data: { productId: newProductId } });
-    }
+    if (!ids.length || !shopifyProductId) return { ok: false, message: "Select a product to assign." };
+    const newProductId = await ensureProduct(store.id, shopifyProductId);
+    await db.review.updateMany({ where: { id: { in: ids }, storeId: store.id }, data: { productId: newProductId } });
+    message = `Product assigned to ${ids.length} review${ids.length === 1 ? "" : "s"}`;
   }
   if (actionType === "toggleAutoPublish") {
     const autoPublish = formData.get("autoPublish") === "true";
+    message = autoPublish ? "New reviews will be published automatically" : "New reviews will wait for your approval";
     await db.store.upsert({
       where: { shop: session.shop },
       update: { autoPublish },
@@ -366,13 +395,15 @@ export const action = async ({ request }) => {
   // Assign or change which product a review belongs to.
   if (actionType === "assignProduct" && store) {
     const shopifyProductId = normalizeProductId(formData.get("shopifyProductId"));
-    if (shopifyProductId) {
-      const newProductId = await ensureProduct(store.id, shopifyProductId);
-      await db.review.updateMany({ where: { id, storeId: store.id }, data: { productId: newProductId } });
-    }
+    if (!shopifyProductId) return { ok: false, message: "Select a product to assign." };
+    const newProductId = await ensureProduct(store.id, shopifyProductId);
+    await db.review.updateMany({ where: { id, storeId: store.id }, data: { productId: newProductId } });
+    message = "Product assigned";
   }
   if (actionType === "import") {
     const rows = JSON.parse(String(formData.get("rows") || "[]"));
+    if (!rows.length) return { ok: false, message: "There are no reviews to import in that file." };
+    message = `${rows.length} review${rows.length === 1 ? "" : "s"} imported`;
     const importStore = await ensureStore(session.shop);
     for (const row of rows) {
       // No product ID? Import anyway with productId left unassigned — it'll
@@ -402,10 +433,9 @@ export const action = async ({ request }) => {
     }
   }
 
-  const url = new URL(request.url);
-  const tab = url.searchParams.get("tab") || "all";
-  const search = url.searchParams.get("search") || "";
-  return redirect(`/app?tab=${tab}&search=${encodeURIComponent(search)}`);
+  // Return instead of redirecting so the page can confirm what happened; the
+  // loader re-runs on its own and the current tab / search / page are kept.
+  return { ok: true, message };
 };
 
 /* ─────────────────────────────────────────
@@ -1004,11 +1034,11 @@ const TRANSLATIONS = {
    Page-level design tokens live in `D` further down.
 ───────────────────────────────────────── */
 const C = {
-  bg: "#F6F7F9", surface: "#ffffff", border: "#E4E7EC",
-  text: BRAND.navy, muted: "#667085",
+  bg: "#F1F1F1", surface: "#ffffff", border: "#E4E7EC",
+  text: BRAND.navy, muted: "#5C5F62",
   accent: BRAND.blue, accentLt: BRAND.blueLight,
   green: "#1f7a4d", greenLt: "#e7f4ec",
-  amber: "#a3690f", amberLt: "#f7f0e2",
+  amber: "#8A5A00", amberLt: "#f7f0e2",
   red:   "#a5423b", redLt:   "#f7eae8",
   onAccent: BRAND.onBlue, accentText: BRAND.blueText,
 };
@@ -1310,7 +1340,7 @@ function ImportModal({ onClose, onImport, t }) {
 
         <div className="tr-dashboard-import-actions" style={{ display: "flex", gap: 10, justifyContent: "flex-end" }}>
           <button className="tr-dashboard-import-cancel-button" onClick={onClose} style={{
-            border: `1px solid ${C.border}`, borderRadius: 10, padding: "9px 20px",
+            border: "1px solid #8A8A8A", borderRadius: 10, padding: "9px 20px",
             fontSize: 13, fontWeight: 600, background: "#fff", cursor: "pointer", color: C.text,
           }}>{t.cancel}</button>
           <button className="tr-dashboard-import-submit-button" onClick={handleImport} disabled={!preview.length} style={{
@@ -1757,16 +1787,16 @@ function SelectAllCheckbox({ checked, indeterminate, onChange, accent }) {
    DESIGN TOKENS  (change colours here only)
 ───────────────────────────────────────── */
 const D = {
-  bg: "#F6F7F9",
+  bg: "#F1F1F1",
   card: "#FFFFFF",
   border: "#E4E7EC",
   text: BRAND.navy,
   body: "#344054",
-  muted: "#667085",
+  muted: "#5C5F62",
   accent: BRAND.blue,
   accentDk: BRAND.navy,
   accentLt: BRAND.blueLight,
-  amber: "#B77900",
+  amber: "#8A5A00",
   amberLt: "#FEF3DC",
   blue: "#2F55B8",
   blueLt: "#EAF0FD",
@@ -1790,7 +1820,7 @@ const btnBase = {
   fontSize: 14, fontWeight: 600, cursor: "pointer", fontFamily: "inherit",
   display: "inline-flex", alignItems: "center", justifyContent: "center", gap: 8,
 };
-const btnSecondary = { ...btnBase, border: "1px solid #D0D5DD", background: "#fff", color: D.text };
+const btnSecondary = { ...btnBase, border: "1px solid #8A8A8A", background: "#fff", color: D.text };
 const btnPrimary   = { ...btnBase, border: "none", background: D.accent, color: D.onAccent };
 const linkBtn = {
   border: "none", background: "none", padding: "10px 0", cursor: "pointer",
@@ -1858,15 +1888,23 @@ const bigNumber = {
 /* ─────────────────────────────────────────
    GET STARTED (only shown while there are no reviews)
 ───────────────────────────────────────── */
-function GetStartedCard({ onInstall, onImport, onAutoPublish }) {
+function GetStartedCard({ onInstall, onImport, onAutoPublish, onDismiss }) {
   const steps = [
     { n: 1, title: "Add the review widget", text: "Show reviews on your product pages.", cta: "Add widget →", on: onInstall },
     { n: 2, title: "Bring in existing reviews", text: "Import from a CSV file in one click.", cta: "Import CSV →", on: onImport },
-    { n: 3, title: "Choose how reviews go live", text: "Approve each one, or publish automatically.", cta: "Set up →", on: onAutoPublish },
+    { n: 3, title: "Choose how reviews go live", text: "New reviews wait for your approval by default. You can publish them automatically instead.", cta: "Turn on auto-publish →", on: onAutoPublish },
   ];
   return (
     <div className="tr-dashboard-get-started" style={{ ...cardStyle, padding: 24 }}>
-      <h2 style={{ margin: 0, fontSize: 17, fontWeight: 700, color: D.text }}>Get started in 3 steps</h2>
+      <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", gap: 12 }}>
+        <h2 style={{ margin: 0, fontSize: 17, fontWeight: 700, color: D.text }}>Get started in 3 steps</h2>
+        <button
+          type="button"
+          onClick={onDismiss}
+          aria-label="Dismiss the setup guide"
+          style={{ border: "1px solid #8A8A8A", background: "#fff", color: D.text, borderRadius: 8, minHeight: 32, padding: "0 12px", fontSize: 13, fontWeight: 600, cursor: "pointer", fontFamily: "inherit" }}
+        >Dismiss</button>
+      </div>
       <div style={{ marginTop: 20, display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(240px, 1fr))", gap: 16 }}>
         {steps.map((s) => (
           <div key={s.n} style={{ display: "flex", gap: 14, alignItems: "flex-start" }}>
@@ -2002,11 +2040,13 @@ export default function ReviewsPage() {
     shopLocale, grouped, total, page, limit,
     allCount, approvedCount, pendingCount, rejectedCount,
     ratingBreakdown, avgRating, newThisWeek,
-    tab, search, autoPublish, shop, apiKey,
+    tab, search, autoPublish, shop, apiKey, showPromos, getStartedDismissed,
   } = useLoaderData();
 
   const submit = useSubmit();
-  const [, setSearchParams] = useSearchParams();
+  const actionData = useActionData();
+  useActionFeedback(actionData);
+  const [searchParams, setSearchParams] = useSearchParams();
   const [showImport, setShowImport] = useState(false);
   const [searchVal,  setSearchVal]  = useState(search);
   const [selectedIds, setSelectedIds] = useState([]);
@@ -2015,6 +2055,17 @@ export default function ReviewsPage() {
   const [showExportMenu, setShowExportMenu] = useState(false);
   const [exporting, setExporting] = useState(false);
   const [showInstallDocs, setShowInstallDocs] = useState(false);
+  const [guideHidden, setGuideHidden] = useState(false);
+
+  // Deleting/rejecting the last review on a later page leaves that page empty
+  // (actions no longer redirect back to page 1) — step back to the first page.
+  useEffect(() => {
+    if (page > 1 && grouped.length === 0) {
+      const next = new URLSearchParams(searchParams);
+      next.delete("page");
+      setSearchParams(next, { replace: true });
+    }
+  }, [page, grouped.length]); // eslint-disable-line react-hooks/exhaustive-deps
 
   const lang = shopLocale || "en";
   const t = TRANSLATIONS[lang] || TRANSLATIONS.en;
@@ -2088,6 +2139,27 @@ export default function ReviewsPage() {
     submit(fd, { method: "post" });
   };
 
+  // "Set up" used to flip auto-publish on the spot with no explanation. Now it
+  // says what will happen and asks first.
+  const handleAutoPublishStep = async () => {
+    if (autoPublish) {
+      notify("Auto-publish is already on. You can switch it off from the Auto-publish card below.");
+      return;
+    }
+    const ok = await confirmDialog(
+      "New reviews will go live on your store right away, without waiting for your approval. You can turn this off at any time from the Auto-publish card on this page.",
+      { title: "Turn on auto-publish?", confirmLabel: "Turn on auto-publish" },
+    );
+    if (ok) handleToggleAutoPublish();
+  };
+
+  const dismissGuide = () => {
+    setGuideHidden(true);
+    const fd = new FormData();
+    fd.append("actionType", "dismissGetStarted");
+    submit(fd, { method: "post" });
+  };
+
   const handleImport = (rows) => {
     const fd = new FormData();
     fd.append("actionType", "import");
@@ -2113,6 +2185,7 @@ export default function ReviewsPage() {
       href: URL.createObjectURL(new Blob([csv], { type: "text/csv;charset=utf-8" })),
       download: "reviews.csv",
     }).click();
+    notify("Export downloaded");
   };
 
   const exportServer = async (scope, filename) => {
@@ -2132,6 +2205,7 @@ export default function ReviewsPage() {
         href: URL.createObjectURL(blob),
         download: filename,
       }).click();
+      notify("Export downloaded");
     } catch {
       notify("Export failed. Please try again.", { isError: true });
     } finally {
@@ -2249,13 +2323,17 @@ export default function ReviewsPage() {
         </div>
 
         {/* ── Get started (first-time only) ── */}
-        {isFirstTime && (
+        {isFirstTime && !getStartedDismissed && !guideHidden && (
           <GetStartedCard
             onInstall={handleInstallScript}
             onImport={() => setShowImport(true)}
-            onAutoPublish={handleToggleAutoPublish}
+            onAutoPublish={handleAutoPublishStep}
+            onDismiss={dismissGuide}
           />
         )}
+
+        {/* ── Theme status: app embed + widget blocks (Built for Shopify 4.2.3) ── */}
+        <ThemeStatusCard />
 
         {/* ── Stat cards ── */}
         <div className="tr-dashboard-stats" style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(220px, 1fr))", gap: 16 }}>
@@ -2300,7 +2378,7 @@ export default function ReviewsPage() {
                 aria-label="Auto-publish new reviews"
                 style={{
                   width: 48, height: 28, padding: 3, border: "none", borderRadius: 14, cursor: "pointer",
-                  background: autoPublish ? D.accent : "#98A2B3", display: "flex", alignItems: "center",
+                  background: autoPublish ? D.accent : "#8A8A8A", display: "flex", alignItems: "center",
                   justifyContent: autoPublish ? "flex-end" : "flex-start", transition: "background .15s",
                 }}
               >
@@ -2515,7 +2593,7 @@ export default function ReviewsPage() {
         )}
 
         {/* ── Our other apps ── */}
-        <RecommendedApps />
+        {showPromos && <RecommendedApps />}
       </div>
     </div>
   );

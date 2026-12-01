@@ -2,12 +2,14 @@
 // "Instagram & Facebook Videos" widget: connect an account, choose which reels /
 // videos the storefront block shows. Route path kept so existing links work.
 import { useEffect, useRef, useState } from "react";
-import { Link, useFetcher, useLoaderData, useRevalidator } from "react-router";
+import { Link, redirect, useFetcher, useLoaderData, useRevalidator } from "react-router";
 import { authenticate } from "../shopify.server";
 import db from "../db.server";
 import { PROVIDERS, buildAuthUrl, disconnect, isProviderConfigured, syncVideos } from "../utils/social-video.server";
 import { BRAND } from "../utils/brand";
+import { APP_SETTINGS, isSettingOn } from "../utils/appSettings.server";
 import { confirmDialog } from "../utils/dialogs";
+import { useActionFeedback } from "../utils/useActionFeedback";
 
 const LABEL = { instagram: "Instagram", facebook: "Facebook" };
 
@@ -20,6 +22,8 @@ const WIDGET_BLOCKS = [
 export async function loader({ request }) {
   const { session } = await authenticate.admin(request);
   const shop = session.shop;
+  // Hidden unless AppSetting "widgets.instagram_facebook" is on (see appSettings.server.js).
+  if (!(await isSettingOn(APP_SETTINGS.socialWidgets))) throw redirect("/app/widgets");
   const [connections, videos] = await Promise.all([
     db.socialConnection.findMany({ where: { shop } }),
     db.socialVideo.findMany({ where: { shop }, orderBy: { postedAt: "desc" }, take: 100 }),
@@ -55,6 +59,7 @@ export async function loader({ request }) {
 export async function action({ request }) {
   const { session } = await authenticate.admin(request);
   const shop = session.shop;
+  if (!(await isSettingOn(APP_SETTINGS.socialWidgets))) return { ok: false, message: "Instagram and Facebook widgets aren't available right now." };
   const body = await request.json();
   const provider = PROVIDERS.includes(body.provider) ? body.provider : null;
 
@@ -69,6 +74,7 @@ export async function action({ request }) {
         : "";
       return {
         ok: true,
+        message: `${LABEL[provider]} synced`,
         info: `Synced ${parts.join(" and ")}.` +
           (r.embedOnly ? ` ${r.embedOnly} video${r.embedOnly === 1 ? " plays" : "s play"} through the ${LABEL[provider]} player because ${LABEL[provider]} gives no direct file (e.g. licensed music).` : "") +
           (r.count === 0 ? ` ${LABEL[provider]} returned no posts for this account.` : "") + storyNote,
@@ -84,22 +90,23 @@ export async function action({ request }) {
   }
   if (body.intent === "disconnect" && provider) {
     await disconnect(shop, provider);
-    return { ok: true };
+    return { ok: true, message: `${LABEL[provider]} disconnected` };
   }
   if (body.intent === "toggle") {
     await db.socialVideo.updateMany({ where: { id: Number(body.id), shop }, data: { hidden: Boolean(body.hidden) } });
-    return { ok: true };
+    return { ok: true, message: body.hidden ? "Hidden from your store" : "Now shown on your store" };
   }
   return { ok: false };
 }
 
-const C = { border: "#D5E6FB", text: BRAND.navy, muted: "#5B6B85" };
+const C = { border: "#D5E6FB", text: BRAND.navy, muted: "#5C5F62" };
 const card = { background: "#fff", border: `1px solid ${C.border}`, borderRadius: 14, padding: 20, marginBottom: 16, boxShadow: "0 7px 20px rgba(16,34,74,.05)" };
 const btn = (bg, extra = {}) => ({ border: "none", borderRadius: 9, padding: "8px 16px", background: bg, color: "#fff", fontWeight: 700, fontSize: 13, cursor: "pointer", textDecoration: "none", display: "inline-block", ...extra });
 
 function ProviderRow({ p }) {
   const fetcher = useFetcher();
   const busy = fetcher.state !== "idle";
+  useActionFeedback(fetcher.data, { silent: (r) => Boolean(r.authUrl) }); // connect just opens the consent tab
   const submit = (intent) => fetcher.submit({ intent, provider: p.provider }, { method: "POST", encType: "application/json" });
   const popup = useRef(null);
   // Open the tab inside the click (so popup blockers allow it), point it at the
@@ -127,14 +134,14 @@ function ProviderRow({ p }) {
         </div>
         {p.connected ? (
           <>
-            <button disabled={busy} style={btn("#2A74C9")} onClick={() => submit("sync")}>{busy ? "Syncing…" : "Sync now"}</button>
+            <button disabled={busy} style={btn("#303030")} onClick={() => submit("sync")}>{busy ? "Syncing…" : "Sync now"}</button>
             <button disabled={busy} style={btn("#c0392b")} onClick={async () => (await confirmDialog("Its posts, videos and stories will be removed from your widgets.", { title: `Disconnect ${LABEL[p.provider]}?`, confirmLabel: "Disconnect", destructive: true })) && submit("disconnect")}>Disconnect</button>
           </>
         ) : (
           <button
             disabled={!p.configured || busy}
             onClick={connect}
-            style={btn(p.configured ? "#2A74C9" : "#9aa8bd", p.configured ? {} : { cursor: "not-allowed" })}
+            style={btn(p.configured ? "#303030" : "#9aa8bd", p.configured ? {} : { cursor: "not-allowed" })}
           >Connect {LABEL[p.provider]}</button>
         )}
       </div>
@@ -146,6 +153,7 @@ function ProviderRow({ p }) {
 
 function VideoTile({ v }) {
   const fetcher = useFetcher();
+  useActionFeedback(fetcher.data);
   const [hidden, setHidden] = useState(v.hidden);
   const toggle = () => {
     setHidden(!hidden);
@@ -162,7 +170,7 @@ function VideoTile({ v }) {
       <div style={{ padding: 10 }}>
         <div style={{ fontSize: 12, color: C.muted, marginBottom: 6 }}>{LABEL[v.provider]}</div>
         <div style={{ fontSize: 13, color: C.text, height: 34, overflow: "hidden" }}>{v.caption || "—"}</div>
-        <button onClick={toggle} style={btn(hidden ? "#1f7a4d" : "#6b7a90", { width: "100%", marginTop: 8, padding: "6px 10px" })}>
+        <button onClick={toggle} style={btn(hidden ? "#1f7a4d" : "#4B5668", { width: "100%", marginTop: 8, padding: "6px 10px" })}>
           {hidden ? "Show on store" : "Hide from store"}
         </button>
       </div>
@@ -183,10 +191,10 @@ export default function SocialVideosPage() {
   const anyConnected = providers.some((p) => p.connected);
 
   return (
-    <div style={{ minHeight: "100vh", background: "#EAF3FE", fontFamily: "var(--app-font-family)" }}>
+    <div style={{ minHeight: "100vh", background: "#F1F1F1", fontFamily: "var(--app-font-family)" }}>
       <div style={{ display: "flex", alignItems: "center", gap: 10, padding: "0 24px", height: 62, background: "#fff", borderBottom: `1px solid ${C.border}` }}>
         <Link to="/app/widgets" style={{ color: C.muted, textDecoration: "none", fontSize: 14 }}>Widgets</Link>
-        <span style={{ color: "#B3C3CF" }}>/</span>
+        <span style={{ color: "#5C5F62" }}>/</span>
         <span style={{ fontSize: 16, fontWeight: 700, color: C.text }}>Instagram & Facebook Videos</span>
       </div>
 
@@ -208,7 +216,7 @@ export default function SocialVideosPage() {
                 <div style={{ fontWeight: 700, color: C.text }}>{w.title}</div>
                 <div style={{ fontSize: 13, color: C.muted }}>{w.desc}</div>
               </div>
-              <a href={installUrls[w.handle]} target="_top" style={btn("#2A74C9")}>Add to store</a>
+              <a href={installUrls[w.handle]} target="_top" style={btn("#303030")}>Add to store</a>
             </div>
           ))}
         </div>

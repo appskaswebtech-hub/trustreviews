@@ -1,12 +1,13 @@
 import { useState } from "react";
 import { data } from "react-router";
-import { useLoaderData, useSubmit } from "react-router";
+import { useLoaderData, useSubmit, useActionData } from "react-router";
 import { authenticate } from "../shopify.server";
 import db from "../db.server";
 import WidgetCustomizeShell, {
   InstallSection, ColorField, SelectField, RangeField, ToggleField,
 } from "../components/WidgetCustomizeShell";
 import ReviewListPreview from "../components/ReviewListPreview";
+import { useActionFeedback } from "../utils/useActionFeedback";
 
 export async function loader({ request }) {
   const { session } = await authenticate.admin(request);
@@ -54,9 +55,11 @@ const STYLE_OPTIONS = [
   { label: "Minimal List (icon avatar, divider rows)", value: "minimal" },
 ];
 
-export default function ReviewListCustomizePage() {
+function ReviewListCustomizePageInner({ onDiscard }) {
   const { settings, apiKey, shop } = useLoaderData();
   const submit = useSubmit();
+  const actionData = useActionData();
+  useActionFeedback(actionData, { success: "Settings saved" });
 
   const [listStyle, setListStyle]             = useState(settings.listStyle);
   const [cardBackground, setCardBackground]   = useState(settings.cardBackground);
@@ -65,7 +68,6 @@ export default function ReviewListCustomizePage() {
   const [accentColor, setAccentColor]         = useState(settings.accentColor);
   const [reviewsPerPage, setReviewsPerPage]   = useState(settings.reviewsPerPage);
   const [showAllProducts, setShowAllProducts] = useState(settings.showAllProducts || false);
-  const [saved, setSaved] = useState(false);
 
   const handleSave = () => {
     const fd = new FormData();
@@ -77,8 +79,6 @@ export default function ReviewListCustomizePage() {
     fd.set("reviewsPerPage", String(reviewsPerPage));
     fd.set("showAllProducts", String(showAllProducts));
     submit(fd, { method: "post" });
-    setSaved(true);
-    setTimeout(() => setSaved(false), 3000);
   };
 
   const installUrl =
@@ -88,8 +88,8 @@ export default function ReviewListCustomizePage() {
   return (
     <WidgetCustomizeShell
       title="Review List Design"
-      saved={saved}
       onSave={handleSave}
+      onDiscard={onDiscard}
       installSection={
         <InstallSection
           description="Controls the review list and cards shown below the write-review form on your product pages."
@@ -140,4 +140,10 @@ export default function ReviewListCustomizePage() {
       }
     />
   );
+}
+
+// Discard (from the save bar) remounts the page so every field goes back to the saved values.
+export default function ReviewListCustomizePage() {
+  const [version, setVersion] = useState(0);
+  return <ReviewListCustomizePageInner key={version} onDiscard={() => setVersion((v) => v + 1)} />;
 }

@@ -17,7 +17,7 @@ import { BRAND } from "../utils/brand";
 
 export const C = {
   bg: "#f6f6f8", surface: "#ffffff", border: "#e5e4ec",
-  text: BRAND.navy, muted: "#6b6b78", accent: BRAND.blue,
+  text: BRAND.navy, muted: "#5C5F62", accent: BRAND.blue,
   onAccent: BRAND.onBlue, accentText: BRAND.blueText,
 };
 
@@ -264,7 +264,7 @@ export function PlanStep({ devStore, isSubmitting, pendingAction, onAdvance, onF
           style={{
             display: "inline-flex", alignItems: "center", gap: 8,
             border: "none", background: "none", cursor: isSubmitting ? "default" : "pointer",
-            color: "#9ca3af", fontSize: 16, fontWeight: 600, padding: "6px 4px",
+            color: "#5C5F62", fontSize: 16, fontWeight: 600, padding: "6px 4px",
             borderBottom: "1px solid transparent",
             opacity: isSubmitting && !choosingFree ? 0.55 : 1, transition: "opacity .2s ease",
           }}
@@ -803,7 +803,7 @@ export function OnboardingCard({
               width: 6,
               height: 6,
               borderRadius: "50%",
-              background: "#2A74C9",
+              background: "#303030",
             }}
            className="tr-app-components-onboardingwizardui-span-6"/>
 
@@ -1000,7 +1000,7 @@ export function OnboardingCard({
 
                       borderRadius: "50%",
 
-                      background: "#2A74C9",
+                      background: "#303030",
 
                       display: "flex",
                       alignItems: "center",
