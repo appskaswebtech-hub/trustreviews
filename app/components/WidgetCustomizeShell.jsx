@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useDeferredValue, useEffect, useState } from "react";
 import { Link, useActionData } from "react-router";
 import SaveBar from "./SaveBar";
 import { BRAND } from "../utils/brand";
@@ -531,6 +531,10 @@ export default function WidgetCustomizeShell({
   // succeeds or they discard. The page's own state stays where it is; this
   // only watches for edits, then hands "Save" to the page's onSave().
   const actionData = useActionData();
+  // The preview re-renders on every keystroke / toggle. Deferring it lets the
+  // input itself paint first and redraws the preview right after, which keeps
+  // Interaction to Next Paint (INP) low.
+  const deferredPreview = useDeferredValue(preview);
   const [dirty, setDirty] = useState(false);
   const [saving, setSaving] = useState(false);
 
@@ -890,7 +894,7 @@ export default function WidgetCustomizeShell({
                 Live Preview — Sample Data
               </span>
             </div>
-            {preview}
+            {deferredPreview}
           </div>
         </div>
       </div> */}
@@ -1452,7 +1456,7 @@ export default function WidgetCustomizeShell({
               width: "100%",
             }}
           >
-            {preview}
+            {deferredPreview}
           </div>
         </div>
       </div>

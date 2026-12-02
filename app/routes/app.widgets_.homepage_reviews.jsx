@@ -1,4 +1,4 @@
-import { useState, useCallback, useEffect } from "react";
+import { useState, useCallback, useEffect, useDeferredValue, memo } from "react";
 import { useLoaderData, useFetcher, Link } from "react-router";
 import { authenticate } from "../shopify.server";
 import db from "../db.server";
@@ -359,7 +359,7 @@ function PreviewStoryCircles({ s }) {
   );
 }
 
-function LivePreview({ s }) {
+const LivePreview = memo(function LivePreview({ s }) {
   const PreviewMap = {
     summary_carousel: PreviewSummaryCar,
     grid: PreviewGrid,
@@ -388,7 +388,7 @@ function LivePreview({ s }) {
       <Preview s={s} />
     </div>
   );
-}
+});
 
 function Field({ label, children, hint }) {
   return (
@@ -463,6 +463,8 @@ export default function HomepageReviewsSettings() {
     panelBg:       settings.summaryPosition || DS.panelBg,
     panelText:     settings.textAlign      || DS.panelText,
   });
+  // Preview redraws after the input paints (keeps INP low while typing).
+  const previewSettings = useDeferredValue(s);
 
   // Contextual Save Bar: shown while the settings differ from what was last saved.
   const [baseJson, setBaseJson] = useState(() => JSON.stringify(s));
@@ -1931,7 +1933,7 @@ export default function HomepageReviewsSettings() {
             boxSizing: "border-box",
           }}
         >
-          <LivePreview s={s} />
+          <LivePreview s={previewSettings} />
         </div>
 
         <div

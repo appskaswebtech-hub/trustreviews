@@ -1,8 +1,14 @@
-import { Links, Meta, Outlet, Scripts, ScrollRestoration, useSearchParams } from "react-router";
+import { Links, Meta, Outlet, Scripts, ScrollRestoration, useLocation, useSearchParams } from "react-router";
 
 export default function App() {
   const [params] = useSearchParams();
   const shop = params.get("shop") ?? "";
+  // The embedded admin (/app/*) has its own chat (components/SupportlyChat).
+  // Supportly's widget.js is a ~530 KB bundle (its own React + socket.io);
+  // loading it there too blocked the main thread and hurt INP/LCP in the
+  // Built for Shopify Core Web Vitals check, so it stays off admin pages.
+  const { pathname } = useLocation();
+  const loadSupportlyWidget = Boolean(shop) && !pathname.startsWith("/app");
 
   return (
     <html lang="en">
@@ -18,11 +24,13 @@ export default function App() {
         <Outlet />
         <ScrollRestoration />
         <Scripts />
-        <script
-          defer
-          src="https://supportly.kaswebtechsolutions.com/widget.js"
-          data-shop={shop}
-        />
+        {loadSupportlyWidget && (
+          <script
+            defer
+            src="https://supportly.kaswebtechsolutions.com/widget.js"
+            data-shop={shop}
+          />
+        )}
       </body>
     </html>
   );
