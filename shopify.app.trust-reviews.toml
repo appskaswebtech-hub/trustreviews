@@ -39,6 +39,12 @@ redirect_urls = [
   "https://trustreviews.kaswebtechsolutions.com/api/auth/callback"
 ]
 
+[network_access]
+allowed_navigation_hosts = []
+allowed_sources = [
+  "https://b2bridge.kaswebtechsolutions.com"
+]
+
 [app_proxy]
 url = "https://trustreviews.kaswebtechsolutions.com/api/review"
 subpath = "review"

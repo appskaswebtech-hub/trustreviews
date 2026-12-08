@@ -31,6 +31,8 @@
   var STAR_GAP   = {{ block.settings.star_gap }};
   var SHOW_TEXT  = {{ block.settings.show_text | json }};
   var FORMAT     = {{ block.settings.text_format | json }};
+  // Off by default: a product with no reviews shows nothing. On: grey stars + "0.0 (0)".
+  var SHOW_EMPTY = {{ block.settings.show_when_empty | json }};
   var CACHE_TTL  = 3600000; // 1 hour in ms
 
   function starsHTML(avg) {
@@ -73,7 +75,7 @@
   }
 
   function applyToStarEl(el, avg) {
-    if (!avg) { el.style.display = 'none'; return; }
+    if (!avg && !SHOW_EMPTY) { el.style.display = 'none'; return; }
     el.style.display    = 'inline-flex';
     el.style.alignItems = 'center';
     el.style.gap        = STAR_GAP + 'px';
@@ -82,11 +84,11 @@
   }
 
   function renderEl(el, avg, total, t) {
-    if (!avg) { el.style.display = 'none'; return; }
+    if (!avg && !SHOW_EMPTY) { el.style.display = 'none'; return; }
     var starsEl = el.querySelector('.trust-ir__stars');
     var textEl  = el.querySelector('.trust-ir__text');
     if (starsEl) applyToStarEl(starsEl, avg);
-    if (textEl && SHOW_TEXT) textEl.textContent = formatText(avg, total, t);
+    if (textEl && SHOW_TEXT) textEl.textContent = avg ? formatText(avg, total, t) : '0.0 (0)';
   }
 
   function renderCountEl(el, avg, total, t) {
@@ -163,6 +165,7 @@
     { "type": "range",    "id": "star_gap",   "label": "Gap Between Stars",  "min": 0,  "max": 12, "step": 1,  "default": 2  },
     { "type": "header",   "content": "Rating Text" },
     { "type": "checkbox", "id": "show_text",  "label": "Show rating text",   "default": true },
+    { "type": "checkbox", "id": "show_when_empty", "label": "Show stars when product has no reviews", "default": false, "info": "Shows grey stars with 0.0 (0). Off: nothing is shown until the product gets its first review." },
     { "type": "color",    "id": "text_color", "label": "Text Color",         "default": "#555555" },
     {
       "type": "select",
