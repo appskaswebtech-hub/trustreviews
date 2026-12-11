@@ -107,7 +107,7 @@ export default function WriteReviewPreview({ settings }) {
         <div key={r.name} style={{ padding: "16px 0", borderBottom: "1px solid #eee" }}>
           <div style={{ display: "flex", justifyContent: "space-between", gap: 12, alignItems: "center" }}>
             <Stars rating={r.rating} color={s.accentColor} size={14} />
-            <span style={{ fontSize: 12, color: "#999" }}>{r.date}</span>
+            <span style={{ fontSize: 12, color: "#6b6b6b" }}>{r.date}</span>
           </div>
           <div style={{ fontSize: 14, fontWeight: 700, marginTop: 8 }}>{r.title}</div>
           <div style={{ fontSize: 13, color: "#444", marginTop: 4, lineHeight: 1.5 }}>{r.comment}</div>

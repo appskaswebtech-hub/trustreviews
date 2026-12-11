@@ -1,6 +1,7 @@
 // app/routes/app.integrations_.$provider.jsx
 import { useEffect, useRef, useState } from "react";
-import { useLoaderData, useFetcher, redirect, Link } from "react-router";
+import { useLoaderData, useFetcher, redirect } from "react-router";
+import BackLink from "../components/BackLink";
 import { authenticate } from "../shopify.server";
 import db from "../db.server";
 import { PROVIDER_META } from "../utils/providers";
@@ -575,7 +576,7 @@ export default function IntegrationSettingsPage() {
   return (
     <div style={{ fontFamily: "var(--app-font-family)", background: C.bg, minHeight: "100vh", padding: 28 }} className="tr-app-routes-app-integrations-provider-div-96">
       <div style={{ display: "flex", alignItems: "center", gap: 10, marginBottom: 4 }} className="tr-app-routes-app-integrations-provider-div-97">
-        <Link to="/app/integrations" style={{ fontSize: 16, color: C.text, textDecoration: "none" }}>←</Link>
+        <BackLink to="/app/integrations" label="Back to integrations" />
         <div style={{
           width: 34, height: 34, borderRadius: "50%", background: C.accentLt || "#eaf0ff",
           color: C.accentText, display: "flex", alignItems: "center", justifyContent: "center",

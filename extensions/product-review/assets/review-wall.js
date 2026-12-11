@@ -145,7 +145,7 @@
 
       pages.forEach(function (p) {
         if (p === "…") {
-          html += '<span class="tr-extensions-product-review-assets-review-wall-span-3" style="padding:0 4px;color:#9ca3af">…</span>';
+          html += '<span class="tr-extensions-product-review-assets-review-wall-span-3" style="padding:0 4px;color:#6b7280">…</span>';
         } else {
           html += '<button class="rw-page-btn' + (p === currentPage ? " active" : "") + '" data-page="' + p + '">' + p + "</button>";
         }

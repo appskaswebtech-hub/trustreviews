@@ -6,41 +6,30 @@
 import { authenticate } from "../shopify.server";
 import db from "../db.server";
 import { WIDGETS } from "../utils/widgetCatalog";
-import { getThemeAppBlocks } from "../utils/themeInstalls.server";
+import { getThemeAppBlocks, activeWidgetKeys, showcaseAssignments } from "../utils/themeInstalls.server";
 import { APP_SETTINGS, isSettingOn } from "../utils/appSettings.server";
 
 const EMBED_HANDLE = "app-embed";
 const SOCIAL_KEYS = new Set(["instagram_shopping", "instagram_feed", "instagram_stories"]);
 
-// Same rules as the Widgets page: several widgets share the "reviews-widget"
-// block and are told apart by its "Show this widget" setting.
-function activeWidgetKeys(widgets, themeBlocks, clickedKeys) {
-  const keys = new Set();
-  const latestShowcaseKey = clickedKeys.find((k) =>
-    widgets.some((w) => w.key === k && w.blockHandle === "reviews-widget"));
-
-  for (const { handle, settings } of themeBlocks) {
-    if (handle === "reviews-widget") {
-      const key = settings.widget_key && settings.widget_key !== "auto" ? settings.widget_key : latestShowcaseKey;
-      if (key) keys.add(key);
-      continue;
-    }
-    widgets
-      .filter((w) => w.blockHandle === handle || w.embedHandle === handle)
-      .forEach((w) => keys.add(w.key));
-  }
-  return keys;
-}
-
 export async function loader({ request }) {
   const { admin, session } = await authenticate.admin(request);
   const socialOn = await isSettingOn(APP_SETTINGS.socialWidgets);
-  const widgets = WIDGETS.filter((w) => (w.blockHandle || w.embedHandle) && (socialOn || !SOCIAL_KEYS.has(w.key)));
+  // One row per block: a widget that is only a style page for another widget's
+  // block (e.g. "Reviews List Style" for "Reviews + Write a Review") is left
+  // out, so the count matches what the merchant sees in the Theme Editor. The
+  // shared "Reviews Showcase" block is the exception: it can show any of
+  // several widgets, each counted on its own.
+  const seenHandles = new Set();
+  const widgets = WIDGETS.filter((w) => {
+    const handle = w.blockHandle || w.embedHandle;
+    if (!handle || (!socialOn && SOCIAL_KEYS.has(w.key))) return false;
+    if (handle !== "reviews-widget" && seenHandles.has(handle)) return false;
+    seenHandles.add(handle);
+    return true;
+  });
 
-  const [themeBlocks, installs] = await Promise.all([
-    getThemeAppBlocks(admin, [EMBED_HANDLE, ...WIDGETS.flatMap((w) => [w.blockHandle, w.embedHandle]).filter(Boolean)]),
-    db.widgetInstall.findMany({ where: { shop: session.shop }, select: { widgetKey: true }, orderBy: { installedAt: "desc" } }).catch(() => []),
-  ]);
+  const themeBlocks = await getThemeAppBlocks(admin, [EMBED_HANDLE, ...WIDGETS.flatMap((w) => [w.blockHandle, w.embedHandle]).filter(Boolean)]);
 
   const base = {
     shop: session.shop,
@@ -48,7 +37,7 @@ export async function loader({ request }) {
   };
   if (!themeBlocks) return { ...base, readable: false };
 
-  const active = activeWidgetKeys(widgets, themeBlocks, installs.map((i) => i.widgetKey));
+  const active = activeWidgetKeys(widgets, themeBlocks, await showcaseAssignments(db, session.shop, themeBlocks));
   return {
     ...base,
     readable: true,

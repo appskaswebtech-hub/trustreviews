@@ -5,7 +5,7 @@ import db from "../db.server";
 import { useAdminT } from "../utils/adminTranslations";
 import { WIDGETS as ALL_WIDGETS, PURPOSES, editorTemplateFor, editorTargetFor } from "../utils/widgetCatalog";
 import { guideFor } from "../utils/widgetGuides";
-import { getThemeAppBlocks } from "../utils/themeInstalls.server";
+import { getThemeAppBlocks, activeWidgetKeys, showcaseAssignments } from "../utils/themeInstalls.server";
 import { APP_SETTINGS, isSettingOn } from "../utils/appSettings.server";
 import InstallVideo from "./how-to-install-widgets/InstallVideo";
 import { WIDGETS as VIDEO_WIDGETS } from "./how-to-install-widgets/guideData";
@@ -29,6 +29,7 @@ export async function loader({ request }) {
     getThemeAppBlocks(admin, ALL_WIDGETS.flatMap((w) => [w.blockHandle, w.embedHandle]).filter(Boolean)),
   ]);
   const clickedKeys = installs.map((i) => i.widgetKey);
+  const assignments = themeBlocks ? await showcaseAssignments(db, session.shop, themeBlocks) : {};
 
   return {
     shop: session.shop,
@@ -36,30 +37,15 @@ export async function loader({ request }) {
     widgetsEnabled: storeRow ? storeRow.widgetsEnabled !== false : true,
     // Instagram / Facebook widgets are hidden unless AppSetting "widgets.instagram_facebook" is on.
     hiddenKeys: socialOn ? [] : SOCIAL_WIDGET_KEYS,
-    installedKeys: themeBlocks ? installedFromTheme(themeBlocks, clickedKeys) : clickedKeys,
+    installedKeys: themeBlocks ? installedFromTheme(themeBlocks, clickedKeys, assignments) : clickedKeys,
   };
 }
 
-// Turns the live theme's app blocks into widget keys. Several widgets share the
-// "reviews-widget" block and are told apart by its "Show this widget" setting;
-// "auto" there means the widget most recently sent with "Add to store".
-// Widgets with no theme block (e.g. Customer accounts) keep their saved status.
-function installedFromTheme(themeBlocks, clickedKeys) {
-  const keys = new Set();
-  const latestShowcaseKey = clickedKeys.find((k) =>
-    ALL_WIDGETS.some((w) => w.key === k && w.blockHandle === "reviews-widget"));
-
-  for (const { handle, settings } of themeBlocks) {
-    if (handle === "reviews-widget") {
-      const key = settings.widget_key && settings.widget_key !== "auto" ? settings.widget_key : latestShowcaseKey;
-      if (key) keys.add(key);
-      continue;
-    }
-    ALL_WIDGETS
-      .filter((w) => w.blockHandle === handle || w.embedHandle === handle)
-      .forEach((w) => keys.add(w.key));
-  }
-
+// Turns the live theme's app blocks into widget keys (shared rules in
+// themeInstalls.server.js). Widgets with no theme block (e.g. Customer
+// accounts) keep their saved status.
+function installedFromTheme(themeBlocks, clickedKeys, assignments) {
+  const keys = activeWidgetKeys(ALL_WIDGETS, themeBlocks, assignments);
   for (const k of clickedKeys) {
     const w = ALL_WIDGETS.find((x) => x.key === k);
     if (w && !w.blockHandle && !w.embedHandle) keys.add(k);

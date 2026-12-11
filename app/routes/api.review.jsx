@@ -65,12 +65,11 @@ async function getScopedShop(request) {
 //     block can never grab a later install)
 // Storefront (non-editor) renders of an unassigned block pin to the default
 // too, so blocks already live on the store are locked before any install.
-const AUTO_WIDGET_KEYS = new Set([
-  "review_widget", "cards_carousel", "single_review", "testimonial_carousel", "videos_carousel",
-  "popup_reviews", "reviews_grid", "happy_customers", "review_snippets", "summary_list",
-  "classic_list", "floating_reviews_tab", "insta_stories", "hero_quote_carousel",
-  "coverflow_carousel", "split_media_carousel",
-]);
+// Only widgets whose install still adds the shared "Reviews Showcase" block can
+// be claimed. The other showcase layouts have their own block (showcase-*.liquid)
+// with a fixed key, so an install click for them must not be grabbed by a
+// Reviews Showcase block added later. Blocks already assigned keep their widget.
+const AUTO_WIDGET_KEYS = new Set(["review_widget", "popup_reviews", "floating_reviews_tab"]);
 const AUTO_CLAIM_WINDOW_MS = 30 * 60 * 1000;
 
 async function resolveAutoWidgetKey(shop, blockId, designMode) {

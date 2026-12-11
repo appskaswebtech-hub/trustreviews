@@ -16,21 +16,21 @@ import { useActionFeedback } from "../utils/useActionFeedback";
 // ── Per-card defaults ─────────────────────────────────────────────────────────
 const KEY_DEFAULTS = {
   review_widget:         { label: "Review Widget",         defaultStyle: "dark_grid",       contentFilter: "all",   blockHandle: "reviews-widget" },
-  cards_carousel:        { label: "Cards Carousel",        defaultStyle: "slider",          contentFilter: "all",   blockHandle: "reviews-widget" },
-  single_review:         { label: "Single Review",         defaultStyle: "slider",          contentFilter: "all",   blockHandle: "reviews-widget", columns: 1 },
-  testimonial_carousel:  { label: "Testimonial Carousel",  defaultStyle: "editorial",       contentFilter: "all",   blockHandle: "reviews-widget" },
-  videos_carousel:       { label: "Videos Carousel",       defaultStyle: "scroll_strip",    contentFilter: "video", blockHandle: "reviews-widget" },
+  cards_carousel:        { label: "Cards Carousel",        defaultStyle: "slider",          contentFilter: "all",   blockHandle: "showcase-cards-carousel" },
+  single_review:         { label: "Single Review",         defaultStyle: "slider",          contentFilter: "all",   blockHandle: "showcase-single-review", columns: 1 },
+  testimonial_carousel:  { label: "Testimonial Carousel",  defaultStyle: "editorial",       contentFilter: "all",   blockHandle: "showcase-testimonial-carousel" },
+  videos_carousel:       { label: "Videos Carousel",       defaultStyle: "scroll_strip",    contentFilter: "video", blockHandle: "showcase-videos-carousel" },
   popup_reviews:         { label: "Pop-up Reviews",        defaultStyle: "popup",           contentFilter: "all",   blockHandle: "reviews-widget" },
-  reviews_grid:          { label: "Reviews Grid",          defaultStyle: "minimal_grid",    contentFilter: "all",   blockHandle: "reviews-widget" },
-  happy_customers:       { label: "Happy Customers widget",defaultStyle: "badge_strip",     contentFilter: "photo", blockHandle: "reviews-widget" },
-  review_snippets:       { label: "Review Snippets",       defaultStyle: "snippet_rotator", contentFilter: "all",   blockHandle: "reviews-widget" },
-  summary_list:          { label: "Summary + List",         defaultStyle: "summary_side",    contentFilter: "all",   blockHandle: "reviews-widget" },
-  classic_list:          { label: "Classic Reviews List",  defaultStyle: "classic_list",    contentFilter: "all",   blockHandle: "reviews-widget" },
+  reviews_grid:          { label: "Reviews Grid",          defaultStyle: "minimal_grid",    contentFilter: "all",   blockHandle: "showcase-reviews-grid" },
+  happy_customers:       { label: "Happy Customers widget",defaultStyle: "badge_strip",     contentFilter: "photo", blockHandle: "showcase-happy-customers" },
+  review_snippets:       { label: "Review Snippets",       defaultStyle: "snippet_rotator", contentFilter: "all",   blockHandle: "showcase-review-snippets" },
+  summary_list:          { label: "Summary + List",         defaultStyle: "summary_side",    contentFilter: "all",   blockHandle: "showcase-summary-list" },
+  classic_list:          { label: "Classic Reviews List",  defaultStyle: "classic_list",    contentFilter: "all",   blockHandle: "showcase-classic-list" },
   floating_reviews_tab:  { label: "Floating Reviews Tab",  defaultStyle: "floating_tab",    contentFilter: "all",   blockHandle: "reviews-widget" },
-  insta_stories:         { label: "Insta Stories",         defaultStyle: "insta_stories",   contentFilter: "all",   blockHandle: "reviews-widget" },
-  hero_quote_carousel:   { label: "Hero Quote Carousel",   defaultStyle: "hero_quote",      contentFilter: "all",   blockHandle: "reviews-widget" },
-  coverflow_carousel:    { label: "Coverflow Carousel",    defaultStyle: "coverflow",       contentFilter: "all",   blockHandle: "reviews-widget" },
-  split_media_carousel:  { label: "Split Media Carousel",  defaultStyle: "split_media",     contentFilter: "all",   blockHandle: "reviews-widget" },
+  insta_stories:         { label: "Insta Stories",         defaultStyle: "insta_stories",   contentFilter: "all",   blockHandle: "showcase-insta-stories" },
+  hero_quote_carousel:   { label: "Hero Quote Carousel",   defaultStyle: "hero_quote",      contentFilter: "all",   blockHandle: "showcase-hero-quote-carousel" },
+  coverflow_carousel:    { label: "Coverflow Carousel",    defaultStyle: "coverflow",       contentFilter: "all",   blockHandle: "showcase-coverflow-carousel" },
+  split_media_carousel:  { label: "Split Media Carousel",  defaultStyle: "split_media",     contentFilter: "all",   blockHandle: "showcase-split-media-carousel" },
   trust_medals:          { label: "Trust Medals",          defaultStyle: "trust_medals",    contentFilter: "all",   blockHandle: "trust-medals" },
   verified_counter:      { label: "Verified Reviews Counter", defaultStyle: "verified_counter", contentFilter: "all", blockHandle: "verified-counter" },
   all_reviews_counter:   { label: "All Reviews Counter",   defaultStyle: "all_reviews_counter", contentFilter: "all", blockHandle: "all-reviews-counter" },
@@ -98,7 +98,7 @@ export async function action({ request, params }) {
     cardBackground:  form.get("cardBackground"),
     textColor:       form.get("textColor"),
     borderColor:     form.get("borderColor"),
-    mutedTextColor:  form.get("mutedTextColor") || "#888888",
+    mutedTextColor:  form.get("mutedTextColor") || "#6B6B6B",
     headingColor:    form.get("headingColor")   || "#333333",
     writeBtnColor:   form.get("writeBtnColor")  || "#333333",
 
@@ -190,7 +190,7 @@ function ModalPreview({ accentColor, starColor }) {
 
   return (
     <div className="tr-app-routes-app-widgets-key-div-1">
-      <div style={{ fontSize: 11, fontWeight: 600, color: '#888', textTransform: 'uppercase', letterSpacing: 0.5, marginBottom: 12 }} className="tr-app-routes-app-widgets-key-div-2">Write a Review Modal</div>
+      <div style={{ fontSize: 11, fontWeight: 600, color: '#6b6b6b', textTransform: 'uppercase', letterSpacing: 0.5, marginBottom: 12 }} className="tr-app-routes-app-widgets-key-div-2">Write a Review Modal</div>
 
       {!open ? (
         <button
@@ -203,7 +203,7 @@ function ModalPreview({ accentColor, starColor }) {
       <div style={{ background: '#fff', borderRadius: 14, padding: '22px 22px 18px', maxWidth: 500, border: '1px solid #e4e4e4', boxShadow: '0 8px 32px rgba(0,0,0,.1)' }} className="tr-app-routes-app-widgets-key-div-4">
         <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: 16 }} className="tr-app-routes-app-widgets-key-div-5">
           <h3 style={{ margin: 0, fontSize: 16, fontWeight: 600, color: accentColor }} className="tr-app-routes-app-widgets-key-h3-6">Write a Review</h3>
-          <span onClick={() => setOpen(false)} style={{ fontSize: 18, color: '#aaa', cursor: 'pointer' }} className="tr-app-routes-app-widgets-key-span-7">✕</span>
+          <span onClick={() => setOpen(false)} style={{ fontSize: 18, color: '#6b6b6b', cursor: 'pointer' }} className="tr-app-routes-app-widgets-key-span-7">✕</span>
         </div>
         <div style={{ marginBottom: 13 }} className="tr-app-routes-app-widgets-key-div-8">
           <label style={{ display: 'block', fontSize: 12, fontWeight: 600, marginBottom: 6, color: '#333' }} className="tr-app-routes-app-widgets-key-label-9">Your Rating <span style={{ color: '#a5423b' }} className="tr-app-routes-app-widgets-key-span-10">*</span></label>
@@ -322,7 +322,8 @@ function WidgetCustomizePageInner({ onDiscard }) {
   const [cardBg, setCardBg]         = useState(settings.cardBackground ?? "#FFFFFF");
   const [textColor, setTextColor]   = useState(settings.textColor ?? "#333333");
   const [borderCol, setBorderCol]   = useState(settings.borderColor ?? "#E5E5E5");
-  const [mutedTextColor, setMutedTextColor] = useState(settings.mutedTextColor ?? "#888888");
+  // "#888888" was the old default (fails WCAG AA); show the new default instead.
+  const [mutedTextColor, setMutedTextColor] = useState(!settings.mutedTextColor || settings.mutedTextColor.toLowerCase() === "#888888" ? "#6B6B6B" : settings.mutedTextColor);
   const [headingColor, setHeadingColor]     = useState(settings.headingColor ?? "#333333");
   const [writeBtnColor, setWriteBtnColor]   = useState(settings.writeBtnColor ?? "#333333");
 
@@ -599,7 +600,7 @@ function WidgetCustomizePageInner({ onDiscard }) {
       preview={
         // <div style={{ display: 'flex', flexDirection: 'column', gap: 36 }} className="tr-app-routes-app-widgets-key-div-32">
         //   <div className="tr-app-routes-app-widgets-key-div-33">
-        //     <div style={{ fontSize: 11, fontWeight: 600, color: '#888', textTransform: 'uppercase', letterSpacing: 0.5, marginBottom: 12 }} className="tr-app-routes-app-widgets-key-div-34">Widget Preview</div>
+        //     <div style={{ fontSize: 11, fontWeight: 600, color: '#6b6b6b', textTransform: 'uppercase', letterSpacing: 0.5, marginBottom: 12 }} className="tr-app-routes-app-widgets-key-div-34">Widget Preview</div>
         //     <ReviewWidgetPreview style={style} settings={previewSettings} heading={heading || "What our customers say"} />
         //   </div>
         //   <ModalPreview accentColor={accentColor} starColor={starColor} />

@@ -1,7 +1,7 @@
 .layout-panel-flex--column{align-items:inherit}
 .hr-widget{font-family:var(--hr-font,inherit);padding:var(--hr-pt,60px) 16px var(--hr-pb,60px);background:var(--hr-bg,transparent);box-sizing:border-box}
 .hr-heading{text-align:var(--hr-h-align,center);font-size:var(--hr-h-size,2.4rem);font-weight:900;letter-spacing:.05em;text-transform:uppercase;color:var(--hr-text,#111);margin:0 0 40px;line-height:1.15}
-.hr-loading{color:#888;font-size:.9rem;padding:20px 0;text-align:center}
+.hr-loading{color:#6b6b6b;font-size:.9rem;padding:20px 0;text-align:center}
 
 /* ── Summary Carousel ─────────────────────────────────────────────── */
 .hr-sc-wrap{display:flex;align-items:stretch;gap:0;border-radius:var(--hr-radius,6px);overflow:hidden}
@@ -48,7 +48,7 @@
 .hr-spotlight-reviews{flex:1;display:flex;flex-direction:column;gap:20px}
 .hr-spotlight-card{border-left:3px solid var(--hr-accent,#f59e0b);padding-left:16px}
 .hr-spotlight-text{font-size:1.05rem;font-style:italic;color:var(--hr-muted,#444);line-height:1.65;margin-bottom:10px}
-.hr-spotlight-meta{display:flex;align-items:center;gap:8px;font-size:.82rem;color:#888}
+.hr-spotlight-meta{display:flex;align-items:center;gap:8px;font-size:.82rem;color:#6b6b6b}
 
 /* ── Ticker layout ───────────────────────────────────────────────── */
 .hr-ticker-outer{overflow:hidden;padding:8px 0}
@@ -94,7 +94,7 @@
 .hr-stats-row{display:grid;grid-template-columns:repeat(3,1fr);gap:16px;margin-bottom:var(--hr-gap,20px);max-width:520px;margin-left:auto;margin-right:auto}
 .hr-stat-tile{background:var(--hr-card-bg,#fff);border:1px solid var(--hr-border,#e5e5e5);border-radius:var(--hr-card-radius,8px);padding:18px 12px;text-align:center}
 .hr-stat-num{font-size:1.8rem;font-weight:900;color:var(--hr-accent,#f59e0b)}
-.hr-stat-label{font-size:.75rem;color:#888;margin-top:4px}
+.hr-stat-label{font-size:.75rem;color:#6b6b6b;margin-top:4px}
 
 .hr-accordion{display:flex;flex-direction:column;gap:8px;max-width:640px;margin:0 auto}
 .hr-acc-row{border:1px solid var(--hr-border,#e5e5e5);border-radius:var(--hr-card-radius,8px);overflow:hidden}

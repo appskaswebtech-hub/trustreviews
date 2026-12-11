@@ -602,7 +602,7 @@
     var wrap = document.createElement('div');
     var bRadius = st.shape === 'pill' ? '24px' : (st.shape === 'square' ? '4px' : '8px');
     wrap.style.cssText = 'display:flex;align-items:center;border:1.5px solid #e4e4e4;border-radius:' + bRadius + ';overflow:hidden;background:#fff';
-    wrap.innerHTML = '<span class="tr-extensions-product-review-assets-custom-template-span-9" style="padding:0 10px;color:#9ca3af;font-size:16px">🔍</span>';
+    wrap.innerHTML = '<span class="tr-extensions-product-review-assets-custom-template-span-9" style="padding:0 10px;color:#6b7280;font-size:16px">🔍</span>';
     var inp = document.createElement('input');
     inp.type = 'text';
     inp.placeholder = st.placeholder || (t.searchPlaceholder || 'Search reviews…');
@@ -893,8 +893,8 @@
     if (s.layout === 'compact') {
       var cAccent = s.accentColor || '#6B1A2C';
       var cHelpfulHTML = s.showHelpful ? (
-        '<button class="ct-helpful-btn ct-helpful-up" data-id="' + r.id + '" aria-label="' + (t.helpful || 'Helpful') + '" style="display:inline-flex;align-items:center;gap:3px;background:none;border:none;cursor:pointer;font-size:11px;color:#9ca3af;flex-shrink:0">&#128077; <span class="ct-helpful-count">' + (r.likes || 0) + '</span></button>' +
-        '<button class="ct-helpful-btn ct-helpful-down" data-id="' + r.id + '" aria-label="' + (t.notHelpful || 'Not helpful') + '" style="display:inline-flex;align-items:center;gap:3px;background:none;border:none;cursor:pointer;font-size:11px;color:#9ca3af;flex-shrink:0">&#128078; <span class="ct-helpful-count">' + (r.dislikes || 0) + '</span></button>'
+        '<button class="ct-helpful-btn ct-helpful-up" data-id="' + r.id + '" aria-label="' + (t.helpful || 'Helpful') + '" style="display:inline-flex;align-items:center;gap:3px;background:none;border:none;cursor:pointer;font-size:11px;color:#6b7280;flex-shrink:0">&#128077; <span class="ct-helpful-count">' + (r.likes || 0) + '</span></button>' +
+        '<button class="ct-helpful-btn ct-helpful-down" data-id="' + r.id + '" aria-label="' + (t.notHelpful || 'Not helpful') + '" style="display:inline-flex;align-items:center;gap:3px;background:none;border:none;cursor:pointer;font-size:11px;color:#6b7280;flex-shrink:0">&#128078; <span class="ct-helpful-count">' + (r.dislikes || 0) + '</span></button>'
       ) : '';
       card.style.cssText = 'display:flex;align-items:center;gap:10px;padding:8px 0;border-bottom:1px solid ' + (s.borderColor || '#e4e4e4');
       card.innerHTML =
@@ -919,7 +919,7 @@
 
     var avatarHTML   = s.showAvatar ? '<div class="tr-extensions-product-review-assets-custom-template-div-30" style="width:36px;height:36px;border-radius:50%;background:' + accent + ';display:inline-flex;align-items:center;justify-content:center;color:#fff;font-weight:700;font-size:13px;flex-shrink:0">' + escapeHTML((r.customer||'A').trim().split(' ').map(function(w){return w[0]||'';}).join('').toUpperCase().slice(0,2)||'A') + '</div>' : '';
     var verifiedHTML = (s.showVerified && r.isVerified) ? '<span class="tr-extensions-product-review-assets-custom-template-span-31" style="display:inline-flex;align-items:center;gap:3px;font-size:11px;color:#16a34a;font-weight:600;padding:2px 6px;background:#dcfce7;border-radius:4px">&#10003; ' + (t.verified || 'Verified') + '</span>' : '';
-    var dateHTML     = (s.showDate && r.createdAt) ? '<span class="tr-extensions-product-review-assets-custom-template-span-32" style="font-size:12px;color:#9ca3af">' + escapeHTML(fmtDate(r.createdAt)) + '</span>' : '';
+    var dateHTML     = (s.showDate && r.createdAt) ? '<span class="tr-extensions-product-review-assets-custom-template-span-32" style="font-size:12px;color:#6b7280">' + escapeHTML(fmtDate(r.createdAt)) + '</span>' : '';
     var titleHTML    = r.title ? '<div class="tr-extensions-product-review-assets-custom-template-div-33" style="font-weight:700;font-size:14px;color:' + (s.textColor || '#1a1a1a') + ';margin-bottom:6px">' + escapeHTML(r.title) + '</div>' : '';
     var mediaHTML    = '';
     if (s.showMedia !== false && r.mediaUrl && r.mediaType && r.mediaType.startsWith('image')) {
@@ -928,7 +928,7 @@
     var replyHTML = r.reply ? '<div class="tr-extensions-product-review-assets-custom-template-div-35" style="margin-top:10px;padding:8px 12px;background:#f9fafb;border-left:3px solid ' + accent + ';border-radius:0 8px 8px 0;font-size:13px"><strong class="tr-extensions-product-review-assets-custom-template-strong-36">' + (t.storeReplyLabel || 'Store reply') + ':</strong> ' + escapeHTML(r.reply) + '</div>' : '';
     var helpfulHTML = s.showHelpful ? (
       '<div class="tr-extensions-product-review-assets-custom-template-div-37" style="display:flex;align-items:center;flex-wrap:wrap;gap:10px;margin-top:12px">' +
-        '<span class="tr-extensions-product-review-assets-custom-template-span-38" style="font-size:12px;color:#9ca3af">' + (t.helpfulQuestion || 'Was this review helpful?') + '</span>' +
+        '<span class="tr-extensions-product-review-assets-custom-template-span-38" style="font-size:12px;color:#6b7280">' + (t.helpfulQuestion || 'Was this review helpful?') + '</span>' +
         '<button class="ct-helpful-btn ct-helpful-up" data-id="' + r.id + '" aria-label="' + (t.helpful || 'Helpful') + '" style="display:flex;align-items:center;gap:5px;background:none;border:1px solid ' + (s.borderColor || '#e4e4e4') + ';border-radius:6px;padding:4px 10px;font-size:12px;cursor:pointer;color:' + (s.textColor || '#333') + '">&#128077; <span class="ct-helpful-count">' + (r.likes || 0) + '</span></button>' +
         '<button class="ct-helpful-btn ct-helpful-down" data-id="' + r.id + '" aria-label="' + (t.notHelpful || 'Not helpful') + '" style="display:flex;align-items:center;gap:5px;background:none;border:1px solid ' + (s.borderColor || '#e4e4e4') + ';border-radius:6px;padding:4px 10px;font-size:12px;cursor:pointer;color:' + (s.textColor || '#333') + '">&#128078; <span class="ct-helpful-count">' + (r.dislikes || 0) + '</span></button>' +
       '</div>'
@@ -1079,7 +1079,7 @@
   function starsHtml(rating, color, size) {
     var h = ''; size = size || 15;
     for (var i = 1; i <= 5; i++) {
-      h += '<span class="tr-extensions-product-review-assets-custom-template-span-47" style="color:' + (i <= rating ? color : '#ddd') + ';font-size:' + size + 'px">&#9733;</span>';
+      h += '<span class="tr-extensions-product-review-assets-custom-template-span-47" style="color:' + (i <= rating ? color : '#8a8a8a') + ';font-size:' + size + 'px">&#9733;</span>';
     }
     return h;
   }
@@ -1199,7 +1199,7 @@
     var starSpans = overlay.querySelectorAll('.ct-stars-pick span');
 
     function paintStars(n) {
-      starSpans.forEach(function (sp, i) { sp.style.color = i < n ? s.starColor : '#ddd'; });
+      starSpans.forEach(function (sp, i) { sp.style.color = i < n ? s.starColor : '#8a8a8a'; });
     }
 
     starSpans.forEach(function (sp) {

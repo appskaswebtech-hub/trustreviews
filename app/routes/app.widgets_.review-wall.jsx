@@ -2,6 +2,7 @@ import { useLoaderData } from "react-router";
 import { authenticate } from "../shopify.server";
 import db from "../db.server";
 import { BRAND } from "../utils/brand";
+import BackLink from "../components/BackLink";
 
 export async function loader({ request }) {
   const { session } = await authenticate.admin(request);
@@ -183,6 +184,9 @@ export default function ReviewWallPage() {
     }}
     className="tr-app-routes-app-widgets-review-wall-div-2"
   >
+    <div style={{ marginBottom: 14 }}>
+      <BackLink to="/app/widgets" label="Back to widgets" />
+    </div>
     {/* Header */}
     <div
       style={{

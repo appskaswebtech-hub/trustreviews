@@ -3,7 +3,7 @@
     en: { verified: 'Verified', noReviews: 'No reviews yet.', couldNotLoad: 'Could not load reviews.', review: 'review', reviews: 'reviews', readReviews: 'Read reviews', reviewsBtn: 'Reviews', close: 'Close', customerReviews: 'Customer Reviews', previous: 'Previous', next: 'Next' }
   };
   var D_COLOR = '#6B1A2C', D_STYLE = 'dark_grid', D_COLS = '3', D_MAX = '6', D_HEADING = 'What our customers say';
-  var D_STAR_COLOR = '#F59E0B', D_TEXT_COLOR = '#333333', D_HEADING_COLOR = '#333333', D_MUTED_COLOR = '#888888',
+  var D_STAR_COLOR = '#F59E0B', D_TEXT_COLOR = '#333333', D_HEADING_COLOR = '#333333', D_MUTED_COLOR = '#6B6B6B', OLD_MUTED_COLOR = '#888888',
       D_WRITE_BTN_COLOR = '#333333', D_BORDER_COLOR = '#E5E5E5', D_BG_COLOR = '#FFFFFF', D_CARD_BG = '#FFFFFF';
 
   // Review-reward coupon: after a successful submit the server returns
@@ -83,7 +83,7 @@
 
     function starHTML(rating, accent) {
       var out = '';
-      for (var i = 0; i < 5; i++) out += '<span class="tr-extensions-product-review-assets-reviews-widget-span-1" style="color:' + (i < rating ? accent : '#ddd') + '">&#9733;</span>';
+      for (var i = 0; i < 5; i++) out += '<span class="tr-extensions-product-review-assets-reviews-widget-span-1" style="color:' + (i < rating ? accent : '#8a8a8a') + '">&#9733;</span>';
       return out;
     }
     // Uploaded media is stored as a relative path ("/uploads/x.mp4") served by
@@ -166,13 +166,13 @@
 
     function buildStarSummary(reviews, s, total, avgRating) {
       var wrap = document.createElement('div'), bar = document.createElement('div'); bar.className = 'trust-reviews__summary-bar';
-      var starsRow = ''; for (var i=0;i<5;i++) starsRow += '<span class="tr-extensions-product-review-assets-reviews-widget-span-7" style="color:'+(i<Math.round(avgRating)?s.accentColor:'#ddd')+'">&#9733;</span>';
+      var starsRow = ''; for (var i=0;i<5;i++) starsRow += '<span class="tr-extensions-product-review-assets-reviews-widget-span-7" style="color:'+(i<Math.round(avgRating)?s.accentColor:'#8a8a8a')+'">&#9733;</span>';
       var barsHTML = '', ns=[5,4,3,2,1];
       for (var ni=0;ni<ns.length;ni++) {
         var n=ns[ni], cnt=0;
         for (var ri=0;ri<reviews.length;ri++) if(reviews[ri].rating===n) cnt++;
         var pct = total ? Math.round(cnt/total*100) : 0;
-        barsHTML += '<div class="tr-extensions-product-review-assets-reviews-widget-div-8" style="display:flex;align-items:center;gap:8px;margin-bottom:4px"><span class="tr-extensions-product-review-assets-reviews-widget-span-9" style="width:18px;font-size:.8rem;color:#555">'+n+'</span><div class="tr-extensions-product-review-assets-reviews-widget-div-10" style="flex:1;height:8px;background:#eee;border-radius:4px;overflow:hidden"><div class="tr-extensions-product-review-assets-reviews-widget-div-11" style="width:'+pct+'%;height:100%;background:'+s.accentColor+';border-radius:4px"></div></div><span class="tr-extensions-product-review-assets-reviews-widget-span-12" style="font-size:.8rem;color:#888;width:30px">'+cnt+'</span></div>';
+        barsHTML += '<div class="tr-extensions-product-review-assets-reviews-widget-div-8" style="display:flex;align-items:center;gap:8px;margin-bottom:4px"><span class="tr-extensions-product-review-assets-reviews-widget-span-9" style="width:18px;font-size:.8rem;color:#555">'+n+'</span><div class="tr-extensions-product-review-assets-reviews-widget-div-10" style="flex:1;height:8px;background:#eee;border-radius:4px;overflow:hidden"><div class="tr-extensions-product-review-assets-reviews-widget-div-11" style="width:'+pct+'%;height:100%;background:'+s.accentColor+';border-radius:4px"></div></div><span class="tr-extensions-product-review-assets-reviews-widget-span-12" style="font-size:.8rem;color:#6b6b6b;width:30px">'+cnt+'</span></div>';
       }
       bar.innerHTML = '<div class="tr-extensions-product-review-assets-reviews-widget-div-13"><div class="trust-reviews__summary-score">'+avgRating.toFixed(1)+'</div><div class="tr-extensions-product-review-assets-reviews-widget-div-14" style="font-size:1.1rem">'+starsRow+'</div><div class="trust-reviews__summary-label">'+total+' '+(total===1?s.t.review:s.t.reviews)+'</div></div><div class="tr-extensions-product-review-assets-reviews-widget-div-15" style="flex:1">'+barsHTML+'</div>';
       wrap.appendChild(bar);
@@ -271,17 +271,17 @@
       var slModal=document.createElement('div');
       slModal.style.cssText='background:#fff;border-radius:14px;padding:28px 28px 24px;max-width:520px;width:100%;max-height:90vh;overflow-y:auto;position:relative;box-shadow:0 20px 60px rgba(0,0,0,.25)';
       slModal.innerHTML=
-        '<button class="tr-extensions-product-review-assets-reviews-widget-button-16" id="tr-sl-close-'+bid+'" style="position:absolute;top:14px;right:16px;background:none;border:none;font-size:20px;cursor:pointer;color:#888;line-height:1">&times;</button>'+
+        '<button class="tr-extensions-product-review-assets-reviews-widget-button-16" id="tr-sl-close-'+bid+'" style="position:absolute;top:14px;right:16px;background:none;border:none;font-size:20px;cursor:pointer;color:#6b6b6b;line-height:1">&times;</button>'+
         '<h3 class="tr-extensions-product-review-assets-reviews-widget-h3-17" style="margin:0 0 20px;font-size:1.2rem;font-weight:700;color:'+s.accentColor+'">'+(s.t.writeReview||'Write a Review')+'</h3>'+
         '<div class="tr-extensions-product-review-assets-reviews-widget-div-18" style="margin-bottom:16px"><label class="tr-extensions-product-review-assets-reviews-widget-label-19" style="display:block;font-size:13px;font-weight:600;margin-bottom:8px">'+(s.t.ratingQuestion||'Your Rating')+' <span class="tr-extensions-product-review-assets-reviews-widget-span-20" style="color:red">*</span></label>'+
         '<div class="tr-extensions-product-review-assets-reviews-widget-div-21" id="tr-sl-stars-'+bid+'" style="display:flex;gap:6px;cursor:pointer">'+
-        '<span class="tr-extensions-product-review-assets-reviews-widget-span-22" data-v="1" style="font-size:28px;color:#ddd">&#9733;</span><span class="tr-extensions-product-review-assets-reviews-widget-span-23" data-v="2" style="font-size:28px;color:#ddd">&#9733;</span><span class="tr-extensions-product-review-assets-reviews-widget-span-24" data-v="3" style="font-size:28px;color:#ddd">&#9733;</span><span class="tr-extensions-product-review-assets-reviews-widget-span-25" data-v="4" style="font-size:28px;color:#ddd">&#9733;</span><span class="tr-extensions-product-review-assets-reviews-widget-span-26" data-v="5" style="font-size:28px;color:#ddd">&#9733;</span></div></div>'+
+        '<span class="tr-extensions-product-review-assets-reviews-widget-span-22" data-v="1" style="font-size:28px;color:#8a8a8a">&#9733;</span><span class="tr-extensions-product-review-assets-reviews-widget-span-23" data-v="2" style="font-size:28px;color:#8a8a8a">&#9733;</span><span class="tr-extensions-product-review-assets-reviews-widget-span-24" data-v="3" style="font-size:28px;color:#8a8a8a">&#9733;</span><span class="tr-extensions-product-review-assets-reviews-widget-span-25" data-v="4" style="font-size:28px;color:#8a8a8a">&#9733;</span><span class="tr-extensions-product-review-assets-reviews-widget-span-26" data-v="5" style="font-size:28px;color:#8a8a8a">&#9733;</span></div></div>'+
         '<div class="tr-extensions-product-review-assets-reviews-widget-div-27" style="margin-bottom:14px"><label class="tr-extensions-product-review-assets-reviews-widget-label-28" style="display:block;font-size:13px;font-weight:600;margin-bottom:6px">'+(s.t.reviewTitleLabel||'Review title')+'</label><input class="tr-extensions-product-review-assets-reviews-widget-input-29" id="tr-sl-title-'+bid+'" type="text" placeholder="'+(s.t.reviewTitlePlaceholder||'Summarize your experience...')+'" style="width:100%;padding:10px 12px;border:1px solid #ddd;border-radius:8px;font-size:14px;box-sizing:border-box"></div>'+
         '<div class="tr-extensions-product-review-assets-reviews-widget-div-30" style="margin-bottom:14px"><label class="tr-extensions-product-review-assets-reviews-widget-label-31" style="display:block;font-size:13px;font-weight:600;margin-bottom:6px">'+(s.t.feedbackLabel||'Your review')+' <span class="tr-extensions-product-review-assets-reviews-widget-span-32" style="color:red">*</span></label><textarea class="tr-extensions-product-review-assets-reviews-widget-textarea-33" id="tr-sl-comment-'+bid+'" placeholder="'+(s.t.feedbackPlaceholder||'Share your experience...')+'" rows="4" style="width:100%;padding:10px 12px;border:1px solid #ddd;border-radius:8px;font-size:14px;box-sizing:border-box;resize:vertical"></textarea></div>'+
-        '<div class="tr-extensions-product-review-assets-reviews-widget-div-34" style="margin-bottom:14px"><label class="tr-extensions-product-review-assets-reviews-widget-label-35" style="display:block;font-size:13px;font-weight:600;margin-bottom:6px">'+(s.t.uploadLabel||'Upload image/video')+' <span class="tr-extensions-product-review-assets-reviews-widget-span-36" style="font-weight:400;color:#888">(optional)</span></label>'+
+        '<div class="tr-extensions-product-review-assets-reviews-widget-div-34" style="margin-bottom:14px"><label class="tr-extensions-product-review-assets-reviews-widget-label-35" style="display:block;font-size:13px;font-weight:600;margin-bottom:6px">'+(s.t.uploadLabel||'Upload image/video')+' <span class="tr-extensions-product-review-assets-reviews-widget-span-36" style="font-weight:400;color:#6b6b6b">(optional)</span></label>'+
         '<div class="tr-extensions-product-review-assets-reviews-widget-div-37" id="tr-sl-dropzone-'+bid+'" style="border:2px dashed #d1d5db;border-radius:10px;padding:24px 16px;text-align:center;cursor:pointer;transition:border-color .2s,background .2s;background:#fafafa;position:relative">'+
         '<input class="tr-extensions-product-review-assets-reviews-widget-input-38" id="tr-sl-file-'+bid+'" type="file" accept="image/*,video/*" style="position:absolute;inset:0;opacity:0;cursor:pointer;width:100%;height:100%">'+
-        '<div class="tr-extensions-product-review-assets-reviews-widget-div-39" id="tr-sl-dz-content-'+bid+'"><svg class="tr-extensions-product-review-assets-reviews-widget-svg-40" width="36" height="36" viewBox="0 0 24 24" fill="none" stroke="#9ca3af" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" style="margin:0 auto 8px;display:block"><path class="tr-extensions-product-review-assets-reviews-widget-path-41" d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline class="tr-extensions-product-review-assets-reviews-widget-polyline-42" points="17 8 12 3 7 8"/><line class="tr-extensions-product-review-assets-reviews-widget-line-43" x1="12" y1="3" x2="12" y2="15"/></svg><p class="tr-extensions-product-review-assets-reviews-widget-p-44" style="margin:0 0 4px;font-size:13px;font-weight:600;color:#374151">Click to upload or drag & drop</p><p class="tr-extensions-product-review-assets-reviews-widget-p-45" style="margin:0;font-size:12px;color:#9ca3af">Images or videos — max 20 MB</p></div>'+
+        '<div class="tr-extensions-product-review-assets-reviews-widget-div-39" id="tr-sl-dz-content-'+bid+'"><svg class="tr-extensions-product-review-assets-reviews-widget-svg-40" width="36" height="36" viewBox="0 0 24 24" fill="none" stroke="#9ca3af" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" style="margin:0 auto 8px;display:block"><path class="tr-extensions-product-review-assets-reviews-widget-path-41" d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline class="tr-extensions-product-review-assets-reviews-widget-polyline-42" points="17 8 12 3 7 8"/><line class="tr-extensions-product-review-assets-reviews-widget-line-43" x1="12" y1="3" x2="12" y2="15"/></svg><p class="tr-extensions-product-review-assets-reviews-widget-p-44" style="margin:0 0 4px;font-size:13px;font-weight:600;color:#374151">Click to upload or drag & drop</p><p class="tr-extensions-product-review-assets-reviews-widget-p-45" style="margin:0;font-size:12px;color:#6b7280">Images or videos — max 20 MB</p></div>'+
         '<div class="tr-extensions-product-review-assets-reviews-widget-div-46" id="tr-sl-preview-'+bid+'" style="display:none;position:relative"><button class="tr-extensions-product-review-assets-reviews-widget-button-47" id="tr-sl-remove-'+bid+'" type="button" style="position:absolute;top:-8px;right:-8px;width:22px;height:22px;border-radius:50%;background:#ef4444;color:#fff;border:none;font-size:14px;line-height:1;cursor:pointer;z-index:1;display:flex;align-items:center;justify-content:center">&times;</button><div class="tr-extensions-product-review-assets-reviews-widget-div-48" id="tr-sl-preview-media-'+bid+'"></div><p class="tr-extensions-product-review-assets-reviews-widget-p-49" id="tr-sl-preview-name-'+bid+'" style="margin:8px 0 0;font-size:12px;color:#6b7280;overflow:hidden;text-overflow:ellipsis;white-space:nowrap"></p></div></div></div>'+
         '<div class="tr-extensions-product-review-assets-reviews-widget-div-50" style="display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-bottom:14px"><div class="tr-extensions-product-review-assets-reviews-widget-div-51"><label class="tr-extensions-product-review-assets-reviews-widget-label-52" style="display:block;font-size:13px;font-weight:600;margin-bottom:6px">'+(s.t.nameLabel||'Your name')+' <span class="tr-extensions-product-review-assets-reviews-widget-span-53" style="color:red">*</span></label><input class="tr-extensions-product-review-assets-reviews-widget-input-54" id="tr-sl-name-'+bid+'" type="text" placeholder="'+(s.t.namePlaceholder||'Name')+'" style="width:100%;padding:10px 12px;border:1px solid #ddd;border-radius:8px;font-size:14px;box-sizing:border-box"></div><div class="tr-extensions-product-review-assets-reviews-widget-div-55"><label class="tr-extensions-product-review-assets-reviews-widget-label-56" style="display:block;font-size:13px;font-weight:600;margin-bottom:6px">'+(s.t.emailLabel||'Email')+' <span class="tr-extensions-product-review-assets-reviews-widget-span-57" style="color:red">*</span></label><input class="tr-extensions-product-review-assets-reviews-widget-input-58" id="tr-sl-email-'+bid+'" type="email" placeholder="'+(s.t.emailPlaceholder||'Email')+'" style="width:100%;padding:10px 12px;border:1px solid #ddd;border-radius:8px;font-size:14px;box-sizing:border-box"></div></div>'+
         '<div class="tr-extensions-product-review-assets-reviews-widget-div-59" id="tr-sl-msg-'+bid+'" style="display:none;padding:10px 14px;border-radius:8px;font-size:13px;margin-bottom:12px"></div>'+
@@ -305,14 +305,14 @@
       }
       function slClearPreview() {
         slPreviewMedia.innerHTML=''; slPreviewName.textContent=''; slPreview.style.display='none';
-        slDzContent.style.display='block'; slDropzone.style.borderColor='#d1d5db'; slDropzone.style.background='#fafafa'; slFileInput.value='';
+        slDzContent.style.display='block'; slDropzone.style.borderColor='#8a8a8a'; slDropzone.style.background='#fafafa'; slFileInput.value='';
       }
       function slOpen()  { slOverlay.style.display='flex'; document.body.style.overflow='hidden'; }
       function slClose() { slOverlay.style.display='none'; document.body.style.overflow=''; slClearPreview(); }
 
       slFileInput.addEventListener('change', function(){ if(slFileInput.files[0]) slShowPreview(slFileInput.files[0]); });
       slDropzone.addEventListener('dragover', function(e){ e.preventDefault(); slDropzone.style.borderColor=s.accentColor; slDropzone.style.background='#f5f3ff'; });
-      slDropzone.addEventListener('dragleave', function(){ if(!slFileInput.files[0]){ slDropzone.style.borderColor='#d1d5db'; slDropzone.style.background='#fafafa'; } });
+      slDropzone.addEventListener('dragleave', function(){ if(!slFileInput.files[0]){ slDropzone.style.borderColor='#8a8a8a'; slDropzone.style.background='#fafafa'; } });
       slDropzone.addEventListener('drop', function(e){ e.preventDefault(); var file=e.dataTransfer.files[0]; if(!file) return; try{ var dt=new DataTransfer(); dt.items.add(file); slFileInput.files=dt.files; }catch(err){} slShowPreview(file); });
       slRemoveBtn.addEventListener('click', function(e){ e.stopPropagation(); slClearPreview(); });
       slModal.querySelector('#tr-sl-close-'+bid).addEventListener('click', slClose);
@@ -320,7 +320,7 @@
       slOverlay.addEventListener('click', function(e){ if(e.target===slOverlay) slClose(); });
 
       var slStarSpans=slModal.querySelectorAll('#tr-sl-stars-'+bid+' span');
-      function slPaintStars(n){ slStarSpans.forEach(function(sp,i){ sp.style.color=i<n?(s.starColor||'#F59E0B'):'#ddd'; }); }
+      function slPaintStars(n){ slStarSpans.forEach(function(sp,i){ sp.style.color=i<n?(s.starColor||'#F59E0B'):'#8a8a8a'; }); }
       slStarSpans.forEach(function(sp){
         sp.addEventListener('mouseover',function(){ slPaintStars(parseInt(sp.dataset.v)); });
         sp.addEventListener('mouseout', function(){ slPaintStars(slRating); });
@@ -490,7 +490,7 @@
       var card=document.createElement('div');
       card.className='trust-reviews__pm-card';
       var starsHtml='';
-      for(var si=0;si<5;si++) starsHtml+='<span class="tr-extensions-product-review-assets-reviews-widget-span-66" style="color:'+(si<(r.rating||0)?s.accentColor:'#ddd')+'">&#9733;</span>';
+      for(var si=0;si<5;si++) starsHtml+='<span class="tr-extensions-product-review-assets-reviews-widget-span-66" style="color:'+(si<(r.rating||0)?s.accentColor:'#8a8a8a')+'">&#9733;</span>';
       var ini=(r.customer||'A').split(' ').map(function(w){return w[0]||'';}).join('').toUpperCase().slice(0,2);
       var imgHtml=r.mediaUrl&&(r.mediaType||'').indexOf('video')!==0
         ?'<img class="trust-reviews__pm-card-img" src="'+r.mediaUrl+'" alt="review photo" loading="lazy">'
@@ -532,16 +532,16 @@
       var pmModal=document.createElement('div');
       pmModal.style.cssText='background:#fff;border-radius:14px;padding:28px 28px 24px;max-width:520px;width:100%;max-height:90vh;overflow-y:auto;position:relative;box-shadow:0 20px 60px rgba(0,0,0,.25)';
       pmModal.innerHTML=
-        '<button class="tr-extensions-product-review-assets-reviews-widget-button-67" id="tr-pm-close-'+bid+'" style="position:absolute;top:14px;right:16px;background:none;border:none;font-size:20px;cursor:pointer;color:#888;line-height:1">&times;</button>'+
+        '<button class="tr-extensions-product-review-assets-reviews-widget-button-67" id="tr-pm-close-'+bid+'" style="position:absolute;top:14px;right:16px;background:none;border:none;font-size:20px;cursor:pointer;color:#6b6b6b;line-height:1">&times;</button>'+
         '<h3 class="tr-extensions-product-review-assets-reviews-widget-h3-68" style="margin:0 0 20px;font-size:1.2rem;font-weight:700;color:'+s.accentColor+'">'+(s.t.writeReview||'Write a Review')+'</h3>'+
         '<div class="tr-extensions-product-review-assets-reviews-widget-div-69" style="margin-bottom:16px"><label class="tr-extensions-product-review-assets-reviews-widget-label-70" style="display:block;font-size:13px;font-weight:600;margin-bottom:8px">'+(s.t.ratingQuestion||'Your Rating')+' <span class="tr-extensions-product-review-assets-reviews-widget-span-71" style="color:red">*</span></label>'+
-        '<div class="tr-extensions-product-review-assets-reviews-widget-div-72" id="tr-pm-stars-'+bid+'" style="display:flex;gap:6px;cursor:pointer"><span class="tr-extensions-product-review-assets-reviews-widget-span-73" data-v="1" style="font-size:28px;color:#ddd">&#9733;</span><span class="tr-extensions-product-review-assets-reviews-widget-span-74" data-v="2" style="font-size:28px;color:#ddd">&#9733;</span><span class="tr-extensions-product-review-assets-reviews-widget-span-75" data-v="3" style="font-size:28px;color:#ddd">&#9733;</span><span class="tr-extensions-product-review-assets-reviews-widget-span-76" data-v="4" style="font-size:28px;color:#ddd">&#9733;</span><span class="tr-extensions-product-review-assets-reviews-widget-span-77" data-v="5" style="font-size:28px;color:#ddd">&#9733;</span></div></div>'+
+        '<div class="tr-extensions-product-review-assets-reviews-widget-div-72" id="tr-pm-stars-'+bid+'" style="display:flex;gap:6px;cursor:pointer"><span class="tr-extensions-product-review-assets-reviews-widget-span-73" data-v="1" style="font-size:28px;color:#8a8a8a">&#9733;</span><span class="tr-extensions-product-review-assets-reviews-widget-span-74" data-v="2" style="font-size:28px;color:#8a8a8a">&#9733;</span><span class="tr-extensions-product-review-assets-reviews-widget-span-75" data-v="3" style="font-size:28px;color:#8a8a8a">&#9733;</span><span class="tr-extensions-product-review-assets-reviews-widget-span-76" data-v="4" style="font-size:28px;color:#8a8a8a">&#9733;</span><span class="tr-extensions-product-review-assets-reviews-widget-span-77" data-v="5" style="font-size:28px;color:#8a8a8a">&#9733;</span></div></div>'+
         '<div class="tr-extensions-product-review-assets-reviews-widget-div-78" style="margin-bottom:14px"><label class="tr-extensions-product-review-assets-reviews-widget-label-79" style="display:block;font-size:13px;font-weight:600;margin-bottom:6px">'+(s.t.reviewTitleLabel||'Review title')+'</label><input class="tr-extensions-product-review-assets-reviews-widget-input-80" id="tr-pm-title-'+bid+'" type="text" placeholder="'+(s.t.reviewTitlePlaceholder||'Summarize your experience...')+'" style="width:100%;padding:10px 12px;border:1px solid #ddd;border-radius:8px;font-size:14px;box-sizing:border-box"></div>'+
         '<div class="tr-extensions-product-review-assets-reviews-widget-div-81" style="margin-bottom:14px"><label class="tr-extensions-product-review-assets-reviews-widget-label-82" style="display:block;font-size:13px;font-weight:600;margin-bottom:6px">'+(s.t.feedbackLabel||'Your review')+' <span class="tr-extensions-product-review-assets-reviews-widget-span-83" style="color:red">*</span></label><textarea class="tr-extensions-product-review-assets-reviews-widget-textarea-84" id="tr-pm-comment-'+bid+'" placeholder="'+(s.t.feedbackPlaceholder||'Share your experience...')+'" rows="4" style="width:100%;padding:10px 12px;border:1px solid #ddd;border-radius:8px;font-size:14px;box-sizing:border-box;resize:vertical"></textarea></div>'+
-        '<div class="tr-extensions-product-review-assets-reviews-widget-div-85" style="margin-bottom:14px"><label class="tr-extensions-product-review-assets-reviews-widget-label-86" style="display:block;font-size:13px;font-weight:600;margin-bottom:6px">'+(s.t.uploadLabel||'Upload image/video')+' <span class="tr-extensions-product-review-assets-reviews-widget-span-87" style="font-weight:400;color:#888">(optional)</span></label>'+
+        '<div class="tr-extensions-product-review-assets-reviews-widget-div-85" style="margin-bottom:14px"><label class="tr-extensions-product-review-assets-reviews-widget-label-86" style="display:block;font-size:13px;font-weight:600;margin-bottom:6px">'+(s.t.uploadLabel||'Upload image/video')+' <span class="tr-extensions-product-review-assets-reviews-widget-span-87" style="font-weight:400;color:#6b6b6b">(optional)</span></label>'+
         '<div class="tr-extensions-product-review-assets-reviews-widget-div-88" id="tr-pm-dropzone-'+bid+'" style="border:2px dashed #d1d5db;border-radius:10px;padding:24px 16px;text-align:center;cursor:pointer;background:#fafafa;position:relative">'+
         '<input class="tr-extensions-product-review-assets-reviews-widget-input-89" id="tr-pm-file-'+bid+'" type="file" accept="image/*,video/*" style="position:absolute;inset:0;opacity:0;cursor:pointer;width:100%;height:100%">'+
-        '<div class="tr-extensions-product-review-assets-reviews-widget-div-90" id="tr-pm-dz-content-'+bid+'"><p class="tr-extensions-product-review-assets-reviews-widget-p-91" style="margin:0 0 4px;font-size:13px;font-weight:600;color:#374151">Click to upload or drag &amp; drop</p><p class="tr-extensions-product-review-assets-reviews-widget-p-92" style="margin:0;font-size:12px;color:#9ca3af">Images or videos &mdash; max 20 MB</p></div>'+
+        '<div class="tr-extensions-product-review-assets-reviews-widget-div-90" id="tr-pm-dz-content-'+bid+'"><p class="tr-extensions-product-review-assets-reviews-widget-p-91" style="margin:0 0 4px;font-size:13px;font-weight:600;color:#374151">Click to upload or drag &amp; drop</p><p class="tr-extensions-product-review-assets-reviews-widget-p-92" style="margin:0;font-size:12px;color:#6b7280">Images or videos &mdash; max 20 MB</p></div>'+
         '<div class="tr-extensions-product-review-assets-reviews-widget-div-93" id="tr-pm-preview-'+bid+'" style="display:none;position:relative"><button class="tr-extensions-product-review-assets-reviews-widget-button-94" id="tr-pm-remove-'+bid+'" type="button" style="position:absolute;top:-8px;right:-8px;width:22px;height:22px;border-radius:50%;background:#ef4444;color:#fff;border:none;font-size:14px;cursor:pointer;z-index:1">&times;</button><div class="tr-extensions-product-review-assets-reviews-widget-div-95" id="tr-pm-preview-media-'+bid+'"></div><p class="tr-extensions-product-review-assets-reviews-widget-p-96" id="tr-pm-preview-name-'+bid+'" style="margin:8px 0 0;font-size:12px;color:#6b7280;overflow:hidden;text-overflow:ellipsis;white-space:nowrap"></p></div></div></div>'+
         '<div class="tr-extensions-product-review-assets-reviews-widget-div-97" style="display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-bottom:14px"><div class="tr-extensions-product-review-assets-reviews-widget-div-98"><label class="tr-extensions-product-review-assets-reviews-widget-label-99" style="display:block;font-size:13px;font-weight:600;margin-bottom:6px">'+(s.t.nameLabel||'Your name')+' <span class="tr-extensions-product-review-assets-reviews-widget-span-100" style="color:red">*</span></label><input class="tr-extensions-product-review-assets-reviews-widget-input-101" id="tr-pm-name-'+bid+'" type="text" placeholder="'+(s.t.namePlaceholder||'Name')+'" style="width:100%;padding:10px 12px;border:1px solid #ddd;border-radius:8px;font-size:14px;box-sizing:border-box"></div><div class="tr-extensions-product-review-assets-reviews-widget-div-102"><label class="tr-extensions-product-review-assets-reviews-widget-label-103" style="display:block;font-size:13px;font-weight:600;margin-bottom:6px">'+(s.t.emailLabel||'Email')+' <span class="tr-extensions-product-review-assets-reviews-widget-span-104" style="color:red">*</span></label><input class="tr-extensions-product-review-assets-reviews-widget-input-105" id="tr-pm-email-'+bid+'" type="email" placeholder="'+(s.t.emailPlaceholder||'Email')+'" style="width:100%;padding:10px 12px;border:1px solid #ddd;border-radius:8px;font-size:14px;box-sizing:border-box"></div></div>'+
         '<div class="tr-extensions-product-review-assets-reviews-widget-div-106" id="tr-pm-msg-'+bid+'" style="display:none;padding:10px 14px;border-radius:8px;font-size:13px;margin-bottom:12px"></div>'+
@@ -558,13 +558,13 @@
       var pmRemoveBtn=pmModal.querySelector('#tr-pm-remove-'+bid);
 
       function pmShowPreview(file){ var url=URL.createObjectURL(file); pmPreviewMedia.innerHTML=''; var el; if(file.type.indexOf('video')===0){el=document.createElement('video');el.src=url;el.controls=true;el.style.cssText='max-width:100%;max-height:160px;border-radius:8px;display:block;margin:0 auto';}else{el=document.createElement('img');el.src=url;el.alt='preview';el.style.cssText='max-width:100%;max-height:160px;border-radius:8px;display:block;margin:0 auto;object-fit:cover';} pmPreviewMedia.appendChild(el); pmPreviewName.textContent=file.name; pmDzContent.style.display='none'; pmPreview.style.display='block'; pmDropzone.style.borderColor=s.accentColor; pmDropzone.style.background='#f0fdf4'; }
-      function pmClearPreview(){ pmPreviewMedia.innerHTML=''; pmPreviewName.textContent=''; pmPreview.style.display='none'; pmDzContent.style.display='block'; pmDropzone.style.borderColor='#d1d5db'; pmDropzone.style.background='#fafafa'; pmFileInput.value=''; }
+      function pmClearPreview(){ pmPreviewMedia.innerHTML=''; pmPreviewName.textContent=''; pmPreview.style.display='none'; pmDzContent.style.display='block'; pmDropzone.style.borderColor='#8a8a8a'; pmDropzone.style.background='#fafafa'; pmFileInput.value=''; }
       function pmOpen(){ pmOverlay.style.display='flex'; document.body.style.overflow='hidden'; }
       function pmClose(){ pmOverlay.style.display='none'; document.body.style.overflow=''; pmClearPreview(); }
 
       pmFileInput.addEventListener('change',function(){ if(pmFileInput.files[0]) pmShowPreview(pmFileInput.files[0]); });
       pmDropzone.addEventListener('dragover',function(e){ e.preventDefault(); pmDropzone.style.borderColor=s.accentColor; pmDropzone.style.background='#f5f3ff'; });
-      pmDropzone.addEventListener('dragleave',function(){ if(!pmFileInput.files[0]){pmDropzone.style.borderColor='#d1d5db';pmDropzone.style.background='#fafafa';} });
+      pmDropzone.addEventListener('dragleave',function(){ if(!pmFileInput.files[0]){pmDropzone.style.borderColor='#8a8a8a';pmDropzone.style.background='#fafafa';} });
       pmDropzone.addEventListener('drop',function(e){ e.preventDefault(); var file=e.dataTransfer.files[0]; if(!file) return; try{var dt=new DataTransfer();dt.items.add(file);pmFileInput.files=dt.files;}catch(err){} pmShowPreview(file); });
       pmRemoveBtn.addEventListener('click',function(e){ e.stopPropagation(); pmClearPreview(); });
       pmModal.querySelector('#tr-pm-close-'+bid).addEventListener('click',pmClose);
@@ -572,7 +572,7 @@
       pmOverlay.addEventListener('click',function(e){ if(e.target===pmOverlay) pmClose(); });
 
       var pmStarSpans=pmModal.querySelectorAll('#tr-pm-stars-'+bid+' span');
-      function pmPaintStars(n){ pmStarSpans.forEach(function(sp,i){ sp.style.color=i<n?(s.starColor||'#F59E0B'):'#ddd'; }); }
+      function pmPaintStars(n){ pmStarSpans.forEach(function(sp,i){ sp.style.color=i<n?(s.starColor||'#F59E0B'):'#8a8a8a'; }); }
       pmStarSpans.forEach(function(sp){
         sp.addEventListener('mouseover',function(){ pmPaintStars(parseInt(sp.dataset.v)); });
         sp.addEventListener('mouseout', function(){ pmPaintStars(pmRating); });
@@ -601,7 +601,7 @@
       var bar=document.createElement('div'); bar.className='trust-reviews__pm-summary';
 
       var starsHtml='';
-      for(var si=0;si<5;si++) starsHtml+='<span class="tr-extensions-product-review-assets-reviews-widget-span-110" style="color:'+(si<Math.round(avgRating)?s.accentColor:'#ddd')+'">&#9733;</span>';
+      for(var si=0;si<5;si++) starsHtml+='<span class="tr-extensions-product-review-assets-reviews-widget-span-110" style="color:'+(si<Math.round(avgRating)?s.accentColor:'#8a8a8a')+'">&#9733;</span>';
       var scoreDiv=document.createElement('div'); scoreDiv.className='trust-reviews__pm-score';
       scoreDiv.innerHTML='<div class="trust-reviews__pm-score-num">'+avgRating.toFixed(1)+'</div><div class="trust-reviews__pm-score-stars">'+starsHtml+'</div><div class="trust-reviews__pm-score-count">'+total+' '+(s.t.reviews||'reviews')+'</div>';
       bar.appendChild(scoreDiv);
@@ -1955,7 +1955,7 @@
       var reviews=apiData.reviews||[];
       // summary_side ships its own "Write a Review" button/modal, so it must render
       // even with zero reviews — otherwise there'd be no way for a customer to add one.
-      if(!reviews.length && s.style!=='summary_side'){ container.innerHTML='<p class="tr-extensions-product-review-assets-reviews-widget-p-112" style="color:#888;font-size:.9rem">'+(s.t?s.t.noReviews:'No reviews yet.')+'</p>'; return; }
+      if(!reviews.length && s.style!=='summary_side'){ container.innerHTML='<p class="tr-extensions-product-review-assets-reviews-widget-p-112" style="color:#6b6b6b;font-size:.9rem">'+(s.t?s.t.noReviews:'No reviews yet.')+'</p>'; return; }
       if(reviews.length) injectWidgetSchema(apiData.averageRating || 0, apiData.total || reviews.length, reviews);
       applyVars(s);
       var el;
@@ -2023,7 +2023,10 @@
       // changed them away from the block schema's own default in Theme Editor.
       var starColor=(blockStarColor&&blockStarColor!==D_STAR_COLOR)?blockStarColor:(d.starColor||D_STAR_COLOR);
       var textColor=(blockTextColor&&blockTextColor!==D_TEXT_COLOR)?blockTextColor:(d.textColor||D_TEXT_COLOR);
-      var mutedTextColor=(blockMutedColor&&blockMutedColor!==D_MUTED_COLOR)?blockMutedColor:(d.mutedTextColor||D_MUTED_COLOR);
+      // '#888888' was the default before the WCAG AA pass (3.5:1 on white); it is
+      // treated as "not customised" and replaced by the new default (5.3:1).
+      var isMutedDefault=function(c){ c=String(c||'').toLowerCase(); return !c||c===D_MUTED_COLOR.toLowerCase()||c===OLD_MUTED_COLOR; };
+      var mutedTextColor=!isMutedDefault(blockMutedColor)?blockMutedColor:(!isMutedDefault(d.mutedTextColor)?d.mutedTextColor:D_MUTED_COLOR);
       // headingColor stays null (unset) rather than resolving to a concrete
       // default here: unlike the other colors, the "no customization" look
       // differs per widget style (accent-colored heading on grid/list styles

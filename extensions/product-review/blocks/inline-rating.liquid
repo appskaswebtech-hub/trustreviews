@@ -14,7 +14,7 @@
   style="display:inline-flex;align-items:center;gap:6px;flex-wrap:wrap;line-height:1;"
 >
   <span class="trust-ir__stars" style="display:inline-flex;align-items:center;gap:{{ block.settings.star_gap }}px;font-size:{{ block.settings.star_size }}px;">
-    {% for i in (1..5) %}<span style="color:#ddd;" class="tr-extensions-product-review-blocks-inline-rating-span-3">&#9733;</span>{% endfor %}
+    {% for i in (1..5) %}<span style="color:#8a8a8a;" class="tr-extensions-product-review-blocks-inline-rating-span-3">&#9733;</span>{% endfor %}
   </span>
   {% if block.settings.show_text %}
   <span class="trust-ir__text" style="font-size:{{ block.settings.star_size | times: 0.8 | round }}px;color:{{ block.settings.text_color }};"></span>
@@ -38,7 +38,7 @@
   function starsHTML(avg) {
     var out = '';
     for (var i = 0; i < 5; i++) {
-      var color = i < Math.round(avg) ? STAR_COLOR : '#ddd';
+      var color = i < Math.round(avg) ? STAR_COLOR : '#8a8a8a';
       out += '<span style="color:' + color + '" class="tr-extensions-product-review-blocks-inline-rating-span-5">&#9733;</span>';
     }
     return out;
@@ -134,7 +134,7 @@
     var pid = el.dataset.trustProductId;
     el.innerHTML =
       '<span class="trust-ir__stars" style="display:inline-flex;align-items:center;gap:' + STAR_GAP + 'px;font-size:' + STAR_SIZE + 'px;">' +
-        '<span style="color:#ddd" class="tr-extensions-product-review-blocks-inline-rating-span-9">&#9733;</span>'.repeat(5) +
+        '<span style="color:#8a8a8a" class="tr-extensions-product-review-blocks-inline-rating-span-9">&#9733;</span>'.repeat(5) +
       '</span>' +
       (SHOW_TEXT ? '<span class="trust-ir__text" style="font-size:' + Math.round(STAR_SIZE * 0.8) + 'px;color:' + TEXT_COLOR + ';margin-left:6px;"></span>' : '');
     el.style.cssText += ';display:inline-flex!important;align-items:center;gap:6px;flex-wrap:wrap;';

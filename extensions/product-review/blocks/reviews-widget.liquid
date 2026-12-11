@@ -2,60 +2,7 @@
   extensions/trust-reviews/blocks/reviews-widget.liquid
 {% endcomment %}
 
-{{ 'reviews-widget.css' | asset_url | stylesheet_tag }}
-
-<div
-  id="trust-reviews-widget-{{ block.id }}"
-  class="trust-reviews-widget"
-  data-product-id="{{ product.id }}"
-  data-product-title="{{ product.title | escape }}"
-  data-block-id="{{ block.id }}"
-  data-locale="{{ request.locale.iso_code }}"
-  data-seo-enabled="{{ block.settings.enable_seo_schema }}"
-  data-style="{{ block.settings.widget_style }}"
-  data-color="{{ block.settings.accent_color }}"
-  data-star-color="{{ block.settings.star_color }}"
-  data-text-color="{{ block.settings.text_color }}"
-  data-heading-color="{{ block.settings.heading_color }}"
-  data-muted-color="{{ block.settings.muted_text_color }}"
-  data-write-btn-color="{{ block.settings.write_btn_color }}"
-  data-border-color="{{ block.settings.border_color }}"
-  data-bg-color="{{ block.settings.background_color }}"
-  data-card-bg="{{ block.settings.card_background }}"
-  data-columns="{{ block.settings.columns }}"
-  data-max="{{ block.settings.max_reviews }}"
-  data-verified="{{ block.settings.show_verified }}"
-  data-avatar="{{ block.settings.show_avatar }}"
-  data-date="{{ block.settings.show_date }}"
-  data-shop="{{ shop.permanent_domain }}"
-  data-widget-key="{{ block.settings.widget_key }}"
-  data-design-mode="{{ request.design_mode }}"
->
-  <h2 class="trust-reviews__heading">{{ block.settings.heading }}</h2>
-  <div class="trust-reviews__loading">Loading reviews...</div>
-  <div class="trust-reviews__container"></div>
-</div>
-
-<button
-  id="trust-reviews-popup-btn-{{ block.id }}"
-  class="trust-reviews__popup-fab"
-  aria-label="Read reviews"
-  style="display:none"
->
-  Reviews
-</button>
-
-<div id="trust-reviews-popup-{{ block.id }}" class="trust-reviews__popup-overlay" role="dialog" aria-modal="true" style="display:none">
-  <div class="trust-reviews__popup-modal">
-    <button class="trust-reviews__popup-close" aria-label="Close">&times;</button>
-    <h3 class="trust-reviews__popup-title">Customer Reviews</h3>
-    <div class="trust-reviews__popup-body"></div>
-  </div>
-</div>
-
-<script src="{{ 'reviews-widget.js' | asset_url }}" defer class="tr-extensions-product-review-blocks-reviews-widget-script-1"></script>
-
-
+{% render 'showcase-widget', block: block %}
 
 {% render 'widget-gate' %}
 
@@ -139,7 +86,7 @@
     { "type": "color",    "id": "star_color",   "label": "Star Color",      "default": "#F59E0B" },
     { "type": "color",    "id": "text_color",   "label": "Text Color",      "default": "#333333", "info": "Review comments, titles and names." },
     { "type": "color",    "id": "heading_color","label": "Heading Color",   "default": "#333333", "info": "The widget heading only — independent from Text Color above." },
-    { "type": "color",    "id": "muted_text_color", "label": "Muted Text Color", "default": "#888888", "info": "\"Based on X reviews\", dates, star-count numbers, \"No reviews yet\"." },
+    { "type": "color",    "id": "muted_text_color", "label": "Muted Text Color", "default": "#6B6B6B", "info": "\"Based on X reviews\", dates, star-count numbers, \"No reviews yet\"." },
     { "type": "color",    "id": "write_btn_color", "label": "\"Write a Review\" Button Color", "default": "#333333" },
     { "type": "color",    "id": "border_color", "label": "Border Color",    "default": "#E5E5E5" },
     { "type": "color",    "id": "background_color", "label": "Widget Background", "default": "#FFFFFF" },

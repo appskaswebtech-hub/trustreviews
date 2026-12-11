@@ -57,7 +57,7 @@ export async function loader({ request }) {
   function stars(avg) {
     var s = "";
     for (var i = 1; i <= 5; i++) {
-      var color   = avg >= i ? CFG.starColor : (avg >= i - 0.5 ? CFG.starColor : "#D1D5DB");
+      var color   = avg >= i ? CFG.starColor : (avg >= i - 0.5 ? CFG.starColor : "#8A8A8A");
       var opacity = (avg >= i - 0.5 && avg < i) ? "0.55" : "1";
       s += '<span style="color:' + color + ';opacity:' + opacity + ';font-size:' + CFG.starSize + 'px;line-height:1;">★</span>';
     }

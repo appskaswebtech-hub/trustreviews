@@ -50,8 +50,8 @@ export async function loader({ request }) {
     ".trw-card-foot{display:flex;align-items:center;gap:8px;border-top:1px solid #f0f0f0;padding-top:10px;margin-top:auto}" +
     ".trw-avatar{width:32px;height:32px;border-radius:50%;background:#6b0f2b;color:#fff;display:flex;align-items:center;justify-content:center;font-size:11px;font-weight:700;flex-shrink:0}" +
     ".trw-customer{font-size:11px;font-weight:600;color:#1a1a1a}" +
-    ".trw-customer-sub{font-size:10px;color:#aaa}" +
-    ".trw-verified{font-size:10px;color:#aaa;margin-left:auto}" +
+    ".trw-customer-sub{font-size:10px;color:#707070}" +
+    ".trw-verified{font-size:10px;color:#707070;margin-left:auto}" +
     ".trw-empty{text-align:center;opacity:.6;padding:40px 0;font-size:13px;grid-column:1/-1}" +
     ".trw-card-title{font-size:13px;font-weight:700;color:#1a1a1a;letter-spacing:0.2px}" +
     "@media(max-width:900px){.trw-grid{grid-template-columns:repeat(2,1fr)}}" +

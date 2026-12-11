@@ -4,13 +4,6 @@
 
 import { editorTemplateFor, editorTargetFor } from "./widgetCatalog";
 
-// Widgets that are one design of the "Reviews Showcase" theme block.
-const SHOWCASE_KEYS = new Set([
-  "review_widget", "cards_carousel", "testimonial_carousel", "videos_carousel", "popup_reviews",
-  "single_review", "summary_list", "classic_list", "review_snippets", "happy_customers", "reviews_grid",
-  "insta_stories", "hero_quote_carousel", "coverflow_carousel", "split_media_carousel", "floating_reviews_tab",
-]);
-
 // Small badges that move themselves inside the product info (snippets/block-position.liquid).
 const SPOTS = {
   inline_rating: "under_title",
@@ -99,7 +92,9 @@ const TEMPLATE_LABEL = { product: "product page", index: "home page" };
 
 export function guideFor(widget) {
   const details = DETAILS[widget.key] || {};
-  const showcase = SHOWCASE_KEYS.has(widget.key);
+  // Only a few widgets still use the shared "Reviews Showcase" block; the
+  // rest have a block of their own, named after the widget.
+  const showcase = widget.blockHandle === "reviews-widget";
   const isPopup = widget.key === "popup_reviews" || widget.key === "floating_reviews_tab";
 
   const where = details.where || (isPopup

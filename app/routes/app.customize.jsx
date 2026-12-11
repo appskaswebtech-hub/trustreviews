@@ -780,10 +780,10 @@ function BlockMockup({ block, compact = false, editable = false, onUpdateBlock }
         const itemCount = layout === "compact" ? 3 : (layout === "list" ? 2 : cols);
         const sample = ["Sarah M.","Megan B.","Alex J."];
         const items = reviews.length ? reviews.slice(0, itemCount) : Array.from({length:itemCount}).map((_,i)=>({ customer: sample[i]||"Customer", rating:5, comment:"Great product…", createdAt: new Date(Date.now()-(i+1)*86400000*3) }));
-        const helpfulCompact = st.showHelpful!==false && <span style={{ display:"inline-flex", gap:4, flexShrink:0, fontSize:6.5, color:"#9ca3af" }} className="tr-app-routes-app-customize-span-99">👍<span className="tr-app-routes-app-customize-span-100">0</span>👎<span className="tr-app-routes-app-customize-span-101">0</span></span>;
+        const helpfulCompact = st.showHelpful!==false && <span style={{ display:"inline-flex", gap:4, flexShrink:0, fontSize:6.5, color:"#6b7280" }} className="tr-app-routes-app-customize-span-99">👍<span className="tr-app-routes-app-customize-span-100">0</span>👎<span className="tr-app-routes-app-customize-span-101">0</span></span>;
         const helpfulRow = st.showHelpful!==false && (
           <div style={{ display:"flex", alignItems:"center", gap:5, marginTop:4, flexWrap:"wrap" }} className="tr-app-routes-app-customize-div-102">
-            <span style={{ fontSize:6, color:"#9ca3af" }} className="tr-app-routes-app-customize-span-103">Helpful?</span>
+            <span style={{ fontSize:6, color:"#6b7280" }} className="tr-app-routes-app-customize-span-103">Helpful?</span>
             <span style={{ fontSize:6.5, color:"#374151", border:`1px solid ${st.cardBorder||"#e4e4e4"}`, borderRadius:4, padding:"1px 4px" }} className="tr-app-routes-app-customize-span-104">👍 0</span>
             <span style={{ fontSize:6.5, color:"#374151", border:`1px solid ${st.cardBorder||"#e4e4e4"}`, borderRadius:4, padding:"1px 4px" }} className="tr-app-routes-app-customize-span-105">👎 0</span>
           </div>
@@ -814,7 +814,7 @@ function BlockMockup({ block, compact = false, editable = false, onUpdateBlock }
             {st.showAvatar!==false && <div style={{ width:12, height:12, borderRadius:"50%", background:st.accentColor||"#6B1A2C", flexShrink:0 }}  className="tr-app-routes-app-customize-div-112"/>}
             <span style={{ fontSize:7, fontWeight:600 }} className="tr-app-routes-app-customize-span-113">{r.customer||"Customer"}</span>
           </div>,
-          date: st.showDate!==false && r.createdAt && <div key="date" style={{ fontSize:6.5, color:"#9ca3af" }} className="tr-app-routes-app-customize-div-114">{new Date(r.createdAt).toLocaleDateString()}</div>,
+          date: st.showDate!==false && r.createdAt && <div key="date" style={{ fontSize:6.5, color:"#6b7280" }} className="tr-app-routes-app-customize-div-114">{new Date(r.createdAt).toLocaleDateString()}</div>,
           stars: <div key="stars" style={{ fontSize:8, color:st.accentColor||"#6B1A2C", marginBottom:2 }} className="tr-app-routes-app-customize-div-115">{"★".repeat(r.rating||5)}</div>,
           title: r.title && <div key="title" style={{ fontSize:7, fontWeight:700, marginBottom:2 }} className="tr-app-routes-app-customize-div-116">{r.title}</div>,
           comment: <div key="comment" style={{ fontSize:7, color:"#5C5F62" }} className="tr-app-routes-app-customize-div-117">{(r.comment||"Great product…").slice(0,40)}…</div>,
@@ -882,7 +882,7 @@ function BlockMockup({ block, compact = false, editable = false, onUpdateBlock }
       case "photo_grid": return <div style={{ display:"grid", gridTemplateColumns:`repeat(${Math.min(st.columns||4,4)},1fr)`, gap:st.gap||8 }} className="tr-app-routes-app-customize-div-141">{Array.from({length:Math.min(st.columns||4,8)}).map((_,i)=><div key={i} style={{ background:`hsl(${i*40+200},40%,85%)`, borderRadius:st.radius||8, aspectRatio:st.aspectRatio||"1/1" }}  className="tr-app-routes-app-customize-div-142"/>)}</div>;
       case "image": return st.src
         ? <img src={st.src} alt={st.alt||""} style={{ width:"100%", maxHeight:compact?70:160, objectFit:st.objectFit||"cover", borderRadius:6, display:"block" }}  className="tr-app-routes-app-customize-img-143"/>
-        : <div style={{ width:"100%", height:compact?70:120, borderRadius:6, background:"#f3f4f6", border:"1.5px dashed #e4e4e4", display:"flex", alignItems:"center", justifyContent:"center", fontSize:20, color:"#9ca3af" }} className="tr-app-routes-app-customize-div-144">▧</div>;
+        : <div style={{ width:"100%", height:compact?70:120, borderRadius:6, background:"#f3f4f6", border:"1.5px dashed #e4e4e4", display:"flex", alignItems:"center", justifyContent:"center", fontSize:20, color:"#6b7280" }} className="tr-app-routes-app-customize-div-144">▧</div>;
       case "video": return <div style={{ width:"100%", aspectRatio:st.aspectRatio||"16/9", borderRadius:6, background:"#1a1a1a", display:"flex", alignItems:"center", justifyContent:"center", fontSize:24, color:"#fff", overflow:"hidden" }} className="tr-app-routes-app-customize-div-145">
         {st.src ? <video src={st.src} muted style={{ width:"100%", height:"100%", objectFit:"cover" }}  className="tr-app-routes-app-customize-video-146"/> : "▶"}
       </div>;
@@ -890,7 +890,7 @@ function BlockMockup({ block, compact = false, editable = false, onUpdateBlock }
       case "sort": return <div style={{ display:"flex", justifyContent: st.align==="center"?"center":st.align==="right"?"flex-end":"flex-start" }} className="tr-app-routes-app-customize-div-149"><div style={{ display:"inline-flex", alignItems:"center", gap:5, padding:"5px 12px", border:"1px solid #e4e4e4", borderRadius:8, background:"#fff", fontSize:compact?9:11, color:"#374151" }} className="tr-app-routes-app-customize-div-150">Sort: Newest ▾</div></div>;
       case "search": {
         const r=st.shape==="pill"?20:st.shape==="square"?0:8;
-        return <div style={{ display:"flex", justifyContent: st.align==="center"?"center":st.align==="right"?"flex-end":"flex-start" }} className="tr-app-routes-app-customize-div-151"><div style={{ display:"flex", alignItems:"center", gap:6, padding:"6px 12px", border:"1px solid #e4e4e4", borderRadius:r, background:"#fff", maxWidth:220 }} className="tr-app-routes-app-customize-div-152"><span style={{ fontSize:compact?9:11, color:"#9ca3af" }} className="tr-app-routes-app-customize-span-153">{st.placeholder||"Search reviews..."}</span></div></div>;
+        return <div style={{ display:"flex", justifyContent: st.align==="center"?"center":st.align==="right"?"flex-end":"flex-start" }} className="tr-app-routes-app-customize-div-151"><div style={{ display:"flex", alignItems:"center", gap:6, padding:"6px 12px", border:"1px solid #e4e4e4", borderRadius:r, background:"#fff", maxWidth:220 }} className="tr-app-routes-app-customize-div-152"><span style={{ fontSize:compact?9:11, color:"#6b7280" }} className="tr-app-routes-app-customize-span-153">{st.placeholder||"Search reviews..."}</span></div></div>;
       }
       case "write_review": {
         const pad={small:"5px 12px",medium:"8px 18px",large:"11px 26px"};

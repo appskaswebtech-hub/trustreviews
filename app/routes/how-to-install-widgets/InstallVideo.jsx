@@ -237,7 +237,7 @@ function ProductPreview({ widget, t, boxW }) {
           <div style={{ width: 70, height: 120, borderRadius: "30px 30px 10px 10px", background: "#f9f6f1", boxShadow: "0 6px 16px rgba(0,0,0,.08)" }} />
         </div>
         <div style={{ flex: 1, minWidth: 0 }}>
-          <div style={{ fontSize: 10, color: "#888", letterSpacing: ".1em" }}>YOUR STORE</div>
+          <div style={{ fontSize: 10, color: "#6b6b6b", letterSpacing: ".1em" }}>YOUR STORE</div>
           <div style={{ fontSize: 19, fontWeight: 500, margin: "4px 0 6px" }}>Hydrating Face Serum</div>
           <div style={{ fontSize: 13 }}>Rs. 1,299.00</div>
           <div style={{ fontSize: 10.5, color: "#777", margin: "10px 0 4px" }}>Size</div>

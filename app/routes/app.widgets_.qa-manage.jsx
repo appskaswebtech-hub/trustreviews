@@ -1,4 +1,5 @@
-import { Link, useLoaderData, useSubmit, useSearchParams, useActionData } from "react-router";
+import { useLoaderData, useSubmit, useSearchParams, useActionData } from "react-router";
+import BackLink from "../components/BackLink";
 import { authenticate } from "../shopify.server";
 import db from "../db.server";
 import { useState } from "react";
@@ -300,7 +301,7 @@ export default function QaManagePage() {
   return (
     <div style={{ fontFamily: "var(--app-font-family)", background: C.bg, minHeight: "100vh", padding: "28px" }} className="tr-app-routes-app-widgets-qa-manage-div-21">
       <div style={{ marginBottom: 20, display: "flex", alignItems: "center", gap: 10 }} className="tr-app-routes-app-widgets-qa-manage-div-22">
-        <Link to="/app/widgets/qa" style={{ fontSize: 16, color: C.text, textDecoration: "none" }}>←</Link>
+        <BackLink to="/app/widgets/qa" label="Back to Questions & Answers" />
         <div className="tr-app-routes-app-widgets-qa-manage-div-23">
           <h1 style={{ fontSize: 24, fontWeight: 600, color: C.text, margin: 0 }} className="tr-app-routes-app-widgets-qa-manage-h1-24">Manage Questions</h1>
           <p style={{ fontSize: 13, color: C.muted, margin: "4px 0 0" }} className="tr-app-routes-app-widgets-qa-manage-p-25">Answer customer questions shown on your product pages.</p>

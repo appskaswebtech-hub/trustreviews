@@ -666,7 +666,7 @@ async function loadReviews(){
     for(var i = 1; i <= 5; i++){
       avgStars += i <= Math.round(avgValue)
         ? '<span class="tr-extensions-product-review-assets-review-span-6">★</span>'
-        : '<span class="tr-extensions-product-review-assets-review-span-7" style="color:#ddd">★</span>';
+        : '<span class="tr-extensions-product-review-assets-review-span-7" style="color:#8a8a8a">★</span>';
     }
     document.getElementById("avg-stars").innerHTML = avgStars;
 

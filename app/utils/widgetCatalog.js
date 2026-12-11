@@ -33,7 +33,12 @@ export function editorTargetFor(blockHandle) {
   return BLOCK_TARGETS[blockHandle] || "newAppsSection";
 }
 
-// blockHandle = the theme app extension block's .liquid filename
+// blockHandle = the theme app extension block's .liquid filename. Each widget has
+// its own block so "Add to theme" adds a block named after it; only
+// review_widget, popup_reviews and floating_reviews_tab still use the shared
+// "Reviews Showcase" block (reviews-widget), because an extension can hold at
+// most 30 blocks. For those, the app records the "Add" click first so the new
+// block picks that widget (see api.review.jsx resolveAutoWidgetKey).
 // embedHandle = same, for an app embed (blocks/*.liquid with target "body") (without extension),
 // used to build the "addAppBlockId" deep link into the Theme Editor.
 export const WIDGETS = [
@@ -137,7 +142,7 @@ export const WIDGETS = [
     image: "/images/Cards%20Carousel.png",
     description: "Bring your best reviews to life in an eye-catching carousel.",
     href: "/app/widgets/cards_carousel",
-    blockHandle: "reviews-widget",
+    blockHandle: "showcase-cards-carousel",
     bg: "linear-gradient(135deg,#ffe9d6,#ffd2ac)",
   },
   {
@@ -147,7 +152,7 @@ export const WIDGETS = [
     image: "/images/Testimonial%20Carousel.png",
     description: "Showcase your best testimonials beautifully so visitors notice them.",
     href: "/app/widgets/testimonial_carousel",
-    blockHandle: "reviews-widget",
+    blockHandle: "showcase-testimonial-carousel",
     bg: "linear-gradient(135deg,#e3e0ff,#c7c1ff)",
   },
   {
@@ -157,7 +162,7 @@ export const WIDGETS = [
     image: "/images/Videos%20Carousel.png",
     description: "Bring reviews to life with a wall of customer photos and videos.",
     href: "/app/widgets/videos_carousel",
-    blockHandle: "reviews-widget",
+    blockHandle: "showcase-videos-carousel",
     bg: "linear-gradient(135deg,#ffe0ec,#ffc2d6)",
   },
   {
@@ -187,7 +192,7 @@ export const WIDGETS = [
     image: "/images/Single%20Review.png",
     description: "Show one review at a time with simple next/previous paging — clean and focused.",
     href: "/app/widgets/single_review",
-    blockHandle: "reviews-widget",
+    blockHandle: "showcase-single-review",
     bg: "linear-gradient(135deg,#fef0e6,#fcd9b8)",
   },
   {
@@ -197,7 +202,7 @@ export const WIDGETS = [
     image: "/images/summary-list.png",
     description: "Rating breakdown panel beside a full review list — position the summary left, right, top, or bottom.",
     href: "/app/widgets/summary_list",
-    blockHandle: "reviews-widget",
+    blockHandle: "showcase-summary-list",
     bg: "linear-gradient(135deg,#e8fef0,#b8f5ce)",
   },
   {
@@ -207,7 +212,7 @@ export const WIDGETS = [
     image: "/images/Classic%20Reviews%20List.png",
     description: "Clean paginated list with sort dropdown — the most readable layout for long, detailed reviews.",
     href: "/app/widgets/classic_list",
-    blockHandle: "reviews-widget",
+    blockHandle: "showcase-classic-list",
     bg: "linear-gradient(135deg,#e3f4ff,#b8def7)",
   },
   {
@@ -217,7 +222,7 @@ export const WIDGETS = [
     image: "/images/Review%20Snippets.png",
     description: "Boost conversions by showing your best review snippets, giving shoppers instant social proof.",
     href: "/app/widgets/review_snippets",
-    blockHandle: "reviews-widget",
+    blockHandle: "showcase-review-snippets",
     bg: "linear-gradient(135deg,#fff3d6,#ffe3a3)",
   },
   {
@@ -237,7 +242,7 @@ export const WIDGETS = [
     image: "/images/Happy%20Customers%20widget.png",
     description: "Bring reviews to life with a wall of happy, smiling customers.",
     href: "/app/widgets/happy_customers",
-    blockHandle: "reviews-widget",
+    blockHandle: "showcase-happy-customers",
     bg: "linear-gradient(135deg,#dff0e3,#b9dec0)",
   },
   {
@@ -247,7 +252,7 @@ export const WIDGETS = [
     image: "/images/Reviews%20Grid.png",
     description: "Display your reviews in a clean, scannable grid layout.",
     href: "/app/widgets/reviews_grid",
-    blockHandle: "reviews-widget",
+    blockHandle: "showcase-reviews-grid",
     bg: "linear-gradient(135deg,#102a43,#1c3f5f)",
     iconColor: "#fff",
   },
@@ -258,7 +263,7 @@ export const WIDGETS = [
     image: "/images/Insta%20Stories.png",
     description: "Instagram-style photo & video reviews in six designs: Stories tray, Reels feed, Reels Carousel, Social Mix collage, Phone Showcase and Swipe Deck. Switch designs in Widget Design.",
     href: "/app/widgets/insta_stories",
-    blockHandle: "reviews-widget",
+    blockHandle: "showcase-insta-stories",
     bg: "linear-gradient(135deg,#feda75,#d62976,#4f5bd5)",
     badge: "NEW",
   },
@@ -269,7 +274,7 @@ export const WIDGETS = [
     image: "/images/Hero%20Quote%20Carousel.png",
     description: "Full-bleed crossfading slides with a review's photo as the backdrop and a large centered quote overlay — a magazine-style hero look.",
     href: "/app/widgets/hero_quote_carousel",
-    blockHandle: "reviews-widget",
+    blockHandle: "showcase-hero-quote-carousel",
     bg: "linear-gradient(135deg,#1a1a2e,#6B1A2C)",
     iconColor: "#fff",
     badge: "NEW",
@@ -281,7 +286,7 @@ export const WIDGETS = [
     image: "/images/Coverflow%20Carousel.png",
     description: "The active review sits centered at full size while neighboring cards peek in at reduced scale on either side — tap a side card to jump to it.",
     href: "/app/widgets/coverflow_carousel",
-    blockHandle: "reviews-widget",
+    blockHandle: "showcase-coverflow-carousel",
     bg: "linear-gradient(135deg,#e0d4fc,#b8a1f0)",
     badge: "NEW",
   },
@@ -292,7 +297,7 @@ export const WIDGETS = [
     image: "/images/Split%20Media%20Carousel.png",
     description: "Photo or video on one side, the review text on the other — one review per slide, premium testimonial-section styling.",
     href: "/app/widgets/split_media_carousel",
-    blockHandle: "reviews-widget",
+    blockHandle: "showcase-split-media-carousel",
     bg: "linear-gradient(135deg,#d6e9ff,#8fb8f0)",
     badge: "NEW",
   },

@@ -94,7 +94,7 @@
   left: 10px;
   width: 15px;
   height: 15px;
-  color: #9ca3af;
+  color: #6b7280;
   pointer-events: none;
 }
 .rw-search {
@@ -119,7 +119,7 @@
   justify-content: center;
   gap: 10px;
   padding: 60px 0;
-  color: #9ca3af;
+  color: #6b7280;
   font-size: 14px;
 }
 .rw-spinner {
@@ -206,7 +206,7 @@
 }
 .rw-card__date {
   font-size: 11px;
-  color: #9ca3af;
+  color: #6b7280;
   margin-left: auto;
   white-space: nowrap;
   flex-shrink: 0;
@@ -218,7 +218,7 @@
 }
 .rw-star {
   font-size: 14px;
-  color: #e0e0e0;
+  color: #8a8a8a;
 }
 .rw-star--on {
   color: var(--rw-accent);
@@ -262,7 +262,7 @@ mark.rw-hl {
   grid-column: 1 / -1;
   text-align: center;
   padding: 60px 20px;
-  color: #9ca3af;
+  color: #6b7280;
   font-size: 14px;
 }
 

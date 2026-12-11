@@ -33,7 +33,7 @@ function ListCard({ r, s }) {
     //   <div style={{ flex: 1, minWidth: 0, paddingLeft: 14, borderLeft: `1px solid ${s.cardBorderColor}` }} className="tr-app-components-reviewlistpreview-div-4">
     //     <div style={{ fontSize: 13, marginBottom: 4 }} className="tr-app-components-reviewlistpreview-div-5">{stars(r.rating, s.accentColor)}</div>
     //     <div style={{ fontSize: 13, fontWeight: 600, color: s.cardTextColor, marginBottom: 4 }} className="tr-app-components-reviewlistpreview-div-6">{r.title}</div>
-    //     <div style={{ fontSize: 11.5, color: "#888", marginBottom: 6 }} className="tr-app-components-reviewlistpreview-div-7">{r.customer}</div>
+    //     <div style={{ fontSize: 11.5, color: "#6b6b6b", marginBottom: 6 }} className="tr-app-components-reviewlistpreview-div-7">{r.customer}</div>
     //     <p style={{ fontSize: 13, color: s.cardTextColor, lineHeight: 1.5, margin: "0 0 8px" }} className="tr-app-components-reviewlistpreview-p-8">{r.comment}</p>
     //     <button style={{
     //       fontSize: 11.5, border: "1.2px solid #ddd", borderRadius: 3, padding: "4px 10px",
@@ -293,7 +293,7 @@ function GridCard({ r, s }) {
       <div style={{ fontSize: 13 }} className="tr-app-components-reviewlistpreview-div-11">{stars(r.rating, s.accentColor)}</div>
       <div style={{ fontSize: 13.5, fontWeight: 600, color: s.cardTextColor }} className="tr-app-components-reviewlistpreview-div-12">{r.title}</div>
       <p style={{ fontSize: 12.5, color: s.cardTextColor, lineHeight: 1.5, margin: 0, flex: 1 }} className="tr-app-components-reviewlistpreview-p-13">{r.comment}</p>
-      <div style={{ display: "flex", alignItems: "center", gap: 8, fontSize: 11, color: "#888" }} className="tr-app-components-reviewlistpreview-div-14">
+      <div style={{ display: "flex", alignItems: "center", gap: 8, fontSize: 11, color: "#6b6b6b" }} className="tr-app-components-reviewlistpreview-div-14">
         <div style={{
           width: 24, height: 24, borderRadius: "50%", background: s.accentColor, color: "#fff",
           display: "flex", alignItems: "center", justifyContent: "center", fontWeight: 600, fontSize: 10, flexShrink: 0,
@@ -338,7 +338,7 @@ function MinimalCard({ r, s }) {
           width: 22, height: 22, borderRadius: "50%", background: "#f0f0f0",
           display: "inline-flex", alignItems: "center", justifyContent: "center", fontSize: 11, fontWeight: 600, color: "#666",
         }} className="tr-app-components-reviewlistpreview-span-27">{(r.customer || "?")[0].toUpperCase()}</span>
-        <span style={{ fontSize: 12, color: "#888" }} className="tr-app-components-reviewlistpreview-span-28">{r.customer}</span>
+        <span style={{ fontSize: 12, color: "#6b6b6b" }} className="tr-app-components-reviewlistpreview-span-28">{r.customer}</span>
       </div>
       <div style={{ fontSize: 13.5, fontWeight: 600, color: s.cardTextColor, marginBottom: 4 }} className="tr-app-components-reviewlistpreview-div-29">{r.title}</div>
       <p style={{ fontSize: 13, color: s.cardTextColor, margin: 0, lineHeight: 1.5 }} className="tr-app-components-reviewlistpreview-p-30">{r.comment}</p>
@@ -353,7 +353,7 @@ function Pagination({ s }) {
     display: "inline-flex", alignItems: "center", justifyContent: "center", fontSize: 12, fontWeight: 600,
   });
   return (
-    <div style={{ display: "flex", justifyContent: "center", alignItems: "center", gap: 6, marginTop: 16, fontSize: 12, color: "#888" }} className="tr-app-components-reviewlistpreview-div-31">
+    <div style={{ display: "flex", justifyContent: "center", alignItems: "center", gap: 6, marginTop: 16, fontSize: 12, color: "#6b6b6b" }} className="tr-app-components-reviewlistpreview-div-31">
       <span style={{ ...numStyle(false), opacity: 0.4 }} className="tr-app-components-reviewlistpreview-span-32">‹</span>
       <span style={numStyle(true)} className="tr-app-components-reviewlistpreview-span-33">1</span>
       <span style={numStyle(false)} className="tr-app-components-reviewlistpreview-span-34">2</span>

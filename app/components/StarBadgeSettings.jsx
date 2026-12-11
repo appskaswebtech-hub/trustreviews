@@ -31,7 +31,7 @@ function StarRow({ average, cfg }) {
         const filled = average >= i + 1;
         const half = !filled && average >= i + 0.5;
         return (
-          <span key={i} style={{ color: filled || half ? cfg.starColor : "#D1D5DB", opacity: half ? 0.55 : 1, fontSize: cfg.starSize, lineHeight: 1 }} className="tr-app-routes-app-widget-settings-span-2">★</span>
+          <span key={i} style={{ color: filled || half ? cfg.starColor : "#8A8A8A", opacity: half ? 0.55 : 1, fontSize: cfg.starSize, lineHeight: 1 }} className="tr-app-routes-app-widget-settings-span-2">★</span>
         );
       })}
     </span>

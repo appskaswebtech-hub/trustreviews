@@ -43,8 +43,11 @@ function parseThemeJson(content) {
   }
 }
 
-// Collects every enabled app block (any app) in a parsed theme file.
-function collectAppBlocks(node, found) {
+// Collects every enabled app block (any app) in a parsed theme file. A block's
+// key in its parent "blocks" object is its id — the same value as `block.id`
+// in Liquid, which the storefront sends when an "Auto" block asks which widget
+// to show (see WidgetBlockAssignment).
+function collectAppBlocks(node, found, key = null) {
   if (!node || typeof node !== "object") return;
   if (Array.isArray(node)) {
     node.forEach((n) => collectAppBlocks(n, found));
@@ -52,9 +55,9 @@ function collectAppBlocks(node, found) {
   }
   const match = typeof node.type === "string" && APP_BLOCK_TYPE.exec(node.type);
   if (match && node.disabled !== true) {
-    found.push({ slug: match[1], handle: match[2], uuid: match[3], settings: node.settings || {} });
+    found.push({ slug: match[1], handle: match[2], uuid: match[3], id: key, settings: node.settings || {} });
   }
-  Object.values(node).forEach((v) => collectAppBlocks(v, found));
+  Object.entries(node).forEach(([k, v]) => collectAppBlocks(v, found, k));
 }
 
 // settings_data.json: app embeds live under "current" (an object, or the name of a preset).
@@ -85,7 +88,7 @@ function ourExtensionUuid(blocks, appHandle, knownHandles) {
 /**
  * @param admin  the Admin API client from authenticate.admin
  * @param knownHandles  this app's theme block / app embed handles
- * @returns {Promise<Array<{handle: string, settings: object}> | null>}
+ * @returns {Promise<Array<{handle: string, id: string|null, settings: object}> | null>}
  *   this app's enabled blocks/embeds in the live theme, or null if unreadable.
  */
 export async function getThemeAppBlocks(admin, knownHandles) {
@@ -118,9 +121,40 @@ export async function getThemeAppBlocks(admin, knownHandles) {
     const uuid = ourExtensionUuid(blocks, appHandle, new Set(knownHandles));
     return blocks
       .filter((b) => b.uuid === uuid)
-      .map(({ handle, settings }) => ({ handle, settings }));
+      .map(({ handle, id, settings }) => ({ handle, id, settings }));
   } catch (err) {
     console.warn("[themeInstalls] could not read the live theme:", err?.message || err, JSON.stringify(err?.body?.errors || err?.response?.errors || ""));
     return null;
   }
+}
+
+// Which catalog widgets are live in the theme. Most widgets have their own
+// block. The shared "Reviews Showcase" block (reviews-widget) shows the widget
+// picked in its "Show this widget" setting; when that is "Auto", the storefront
+// asks the server, which remembers the answer per block id
+// (WidgetBlockAssignment, see api.review.jsx), and a block it hasn't seen yet
+// shows the default "review_widget". Each showcase block counts on its own.
+export function activeWidgetKeys(widgets, themeBlocks, assignments = {}) {
+  const keys = new Set();
+  for (const { handle, id, settings } of themeBlocks) {
+    if (handle === "reviews-widget") {
+      const chosen = settings.widget_key && settings.widget_key !== "auto" ? settings.widget_key : null;
+      keys.add(chosen || (id && assignments[id]) || "review_widget");
+      continue;
+    }
+    widgets
+      .filter((w) => w.blockHandle === handle || w.embedHandle === handle)
+      .forEach((w) => keys.add(w.key));
+  }
+  return keys;
+}
+
+// blockId -> widgetKey for this shop's "Auto" showcase blocks.
+export async function showcaseAssignments(db, shop, themeBlocks) {
+  const ids = (themeBlocks || []).filter((b) => b.handle === "reviews-widget" && b.id).map((b) => b.id);
+  if (!ids.length) return {};
+  const rows = await db.widgetBlockAssignment
+    .findMany({ where: { shop, blockId: { in: ids } }, select: { blockId: true, widgetKey: true } })
+    .catch(() => []);
+  return Object.fromEntries(rows.map((r) => [r.blockId, r.widgetKey]));
 }

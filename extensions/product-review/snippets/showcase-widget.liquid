@@ -1,0 +1,60 @@
+{% comment %}
+  Markup for every "showcase" review widget. Rendered by the shared
+  "Reviews Showcase" block (blocks/reviews-widget.liquid, widget picked in its
+  settings) and by each widget's own block (blocks/showcase-*.liquid), which
+  pass a fixed widget_key. Colors and layout come from that widget's page in
+  the app; settings a block doesn't have are left empty, so assets/reviews-widget.js
+  uses the app's saved values for them.
+{% endcomment %}
+{{ 'reviews-widget.css' | asset_url | stylesheet_tag }}
+
+<div
+  id="trust-reviews-widget-{{ block.id }}"
+  class="trust-reviews-widget"
+  data-product-id="{{ product.id }}"
+  data-product-title="{{ product.title | escape }}"
+  data-block-id="{{ block.id }}"
+  data-locale="{{ request.locale.iso_code }}"
+  data-seo-enabled="{{ block.settings.enable_seo_schema }}"
+  data-style="{{ block.settings.widget_style }}"
+  data-color="{{ block.settings.accent_color }}"
+  data-star-color="{{ block.settings.star_color }}"
+  data-text-color="{{ block.settings.text_color }}"
+  data-heading-color="{{ block.settings.heading_color }}"
+  data-muted-color="{{ block.settings.muted_text_color }}"
+  data-write-btn-color="{{ block.settings.write_btn_color }}"
+  data-border-color="{{ block.settings.border_color }}"
+  data-bg-color="{{ block.settings.background_color }}"
+  data-card-bg="{{ block.settings.card_background }}"
+  data-columns="{{ block.settings.columns }}"
+  data-max="{{ block.settings.max_reviews }}"
+  data-verified="{{ block.settings.show_verified }}"
+  data-avatar="{{ block.settings.show_avatar }}"
+  data-date="{{ block.settings.show_date }}"
+  data-shop="{{ shop.permanent_domain }}"
+  data-widget-key="{{ widget_key | default: block.settings.widget_key | default: 'auto' }}"
+  data-design-mode="{{ request.design_mode }}"
+>
+  <h2 class="trust-reviews__heading">{{ block.settings.heading | default: 'What our customers say' }}</h2>
+  <div class="trust-reviews__loading">Loading reviews...</div>
+  <div class="trust-reviews__container"></div>
+</div>
+
+<button
+  id="trust-reviews-popup-btn-{{ block.id }}"
+  class="trust-reviews__popup-fab"
+  aria-label="Read reviews"
+  style="display:none"
+>
+  Reviews
+</button>
+
+<div id="trust-reviews-popup-{{ block.id }}" class="trust-reviews__popup-overlay" role="dialog" aria-modal="true" style="display:none">
+  <div class="trust-reviews__popup-modal">
+    <button class="trust-reviews__popup-close" aria-label="Close">&times;</button>
+    <h3 class="trust-reviews__popup-title">Customer Reviews</h3>
+    <div class="trust-reviews__popup-body"></div>
+  </div>
+</div>
+
+<script src="{{ 'reviews-widget.js' | asset_url }}" defer class="tr-extensions-product-review-blocks-reviews-widget-script-1"></script>

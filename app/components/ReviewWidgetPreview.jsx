@@ -211,7 +211,7 @@ function PvMarquee({ items, s, heading, wrapStyle, headingStyle }) {
           </div>
         ))}
       </div>
-      <p style={{ fontSize: 11.5, color: "#888", marginTop: 10, textAlign: "center" }}>Rows glide continuously — hovering pauses them.</p>
+      <p style={{ fontSize: 11.5, color: "#6b6b6b", marginTop: 10, textAlign: "center" }}>Rows glide continuously — hovering pauses them.</p>
     </div>
   );
 }
@@ -376,7 +376,7 @@ export default function ReviewWidgetPreview({ style, settings, heading }) {
           <div style={{ fontSize: 20 }} className="tr-app-components-reviewwidgetpreview-div-21">{stars(Math.round(avg), s.accentColor, s.starGap)}</div>
           <div className="tr-app-components-reviewwidgetpreview-div-22">
             <div style={{ fontWeight: 600, fontSize: 13 }} className="tr-app-components-reviewwidgetpreview-div-23">{avg.toFixed(1)} / 5</div>
-            <div style={{ fontSize: 11, color: "#888" }} className="tr-app-components-reviewwidgetpreview-div-24">{items.length * 41} reviews · Verified</div>
+            <div style={{ fontSize: 11, color: "#6b6b6b" }} className="tr-app-components-reviewwidgetpreview-div-24">{items.length * 41} reviews · Verified</div>
           </div>
         </div>
       </div>
@@ -387,7 +387,7 @@ export default function ReviewWidgetPreview({ style, settings, heading }) {
     return (
       <div style={{ padding: "40px 20px", position: "relative", minHeight: 220 }} className="tr-app-components-reviewwidgetpreview-div-25">
         <h2 style={headingStyle} className="tr-app-components-reviewwidgetpreview-h2-26">{heading}</h2>
-        <p style={{ fontSize: 12.5, color: "#888" }} className="tr-app-components-reviewwidgetpreview-p-27">(Floating tab preview — appears fixed to the side of the page on your storefront)</p>
+        <p style={{ fontSize: 12.5, color: "#6b6b6b" }} className="tr-app-components-reviewwidgetpreview-p-27">(Floating tab preview — appears fixed to the side of the page on your storefront)</p>
         <div style={{
           position: "absolute", top: 40, right: 0, background: s.accentColor, color: "#fff",
           padding: "10px 8px", borderRadius: "8px 0 0 8px", fontSize: 12, fontWeight: 600,
@@ -405,7 +405,7 @@ export default function ReviewWidgetPreview({ style, settings, heading }) {
       <div style={{ padding: "40px 20px" }} className="tr-app-components-reviewwidgetpreview-div-29">
         <h2 style={headingStyle} className="tr-app-components-reviewwidgetpreview-h2-30">{heading}</h2>
         <div style={{ maxWidth: 360 }} className="tr-app-components-reviewwidgetpreview-div-31"><Card r={r} s={s} /></div>
-        <div style={{ textAlign: "center", marginTop: 8, fontSize: 11, color: "#888" }} className="tr-app-components-reviewwidgetpreview-div-32">‹ rotates through your reviews ›</div>
+        <div style={{ textAlign: "center", marginTop: 8, fontSize: 11, color: "#6b6b6b" }} className="tr-app-components-reviewwidgetpreview-div-32">‹ rotates through your reviews ›</div>
       </div>
     );
   }
@@ -452,7 +452,7 @@ export default function ReviewWidgetPreview({ style, settings, heading }) {
             </div>
           ))}
         </div>
-        <p style={{ fontSize: 11.5, color: "#888", marginTop: 8 }} className="tr-app-components-reviewwidgetpreview-p-47">Tap a circle on your storefront to open the fullscreen story player.</p>
+        <p style={{ fontSize: 11.5, color: "#6b6b6b", marginTop: 8 }} className="tr-app-components-reviewwidgetpreview-p-47">Tap a circle on your storefront to open the fullscreen story player.</p>
       </div>
     );
   }
@@ -476,7 +476,7 @@ export default function ReviewWidgetPreview({ style, settings, heading }) {
             <div style={{ fontWeight: 700, fontSize: 12 }} className="tr-app-components-reviewwidgetpreview-div-54">{r.customer}</div>
           </div>
         </div>
-        <p style={{ fontSize: 11.5, color: "#888", marginTop: 8, textAlign: "center" }} className="tr-app-components-reviewwidgetpreview-p-55">Continuous vertical scroll feed on your storefront — swipe up for the next review.</p>
+        <p style={{ fontSize: 11.5, color: "#6b6b6b", marginTop: 8, textAlign: "center" }} className="tr-app-components-reviewwidgetpreview-p-55">Continuous vertical scroll feed on your storefront — swipe up for the next review.</p>
       </div>
     );
   }
@@ -512,7 +512,7 @@ export default function ReviewWidgetPreview({ style, settings, heading }) {
             </div>
           ))}
         </div>
-        <p style={{ fontSize: 11.5, color: "#888", marginTop: 8, textAlign: "center" }}>Horizontal row of reel cards — hover previews the video, tap opens the fullscreen player.</p>
+        <p style={{ fontSize: 11.5, color: "#6b6b6b", marginTop: 8, textAlign: "center" }}>Horizontal row of reel cards — hover previews the video, tap opens the fullscreen player.</p>
       </div>
     );
   }
@@ -616,10 +616,10 @@ export default function ReviewWidgetPreview({ style, settings, heading }) {
         </div>
         <div style={{ display: "flex", justifyContent: "center", alignItems: "center", gap: 14, marginTop: 30 }}>
           <span style={{ width: 32, height: 32, borderRadius: "50%", border: `1.5px solid ${s.borderColor}`, display: "flex", alignItems: "center", justifyContent: "center", color: s.textColor }}>‹</span>
-          <span style={{ fontSize: 11, fontWeight: 700, color: "#888" }}>1 / {items.length}</span>
+          <span style={{ fontSize: 11, fontWeight: 700, color: "#6b6b6b" }}>1 / {items.length}</span>
           <span style={{ width: 38, height: 38, borderRadius: "50%", background: "linear-gradient(135deg,#feda75,#fa7e1e,#d62976,#962fbf,#4f5bd5)", display: "flex", alignItems: "center", justifyContent: "center", color: "#fff" }}>›</span>
         </div>
-        <p style={{ fontSize: 11.5, color: "#888", marginTop: 8, textAlign: "center" }}>Swipe or drag the top card to see the next review.</p>
+        <p style={{ fontSize: 11.5, color: "#6b6b6b", marginTop: 8, textAlign: "center" }}>Swipe or drag the top card to see the next review.</p>
       </div>
     );
   }
@@ -901,7 +901,7 @@ export default function ReviewWidgetPreview({ style, settings, heading }) {
           <div className="tr-app-components-reviewwidgetpreview-div-87">
             <div style={{ fontSize: 38, fontWeight: 600, color: s.accentColor, lineHeight: 1 }} className="tr-app-components-reviewwidgetpreview-div-88">{avg.toFixed(1)}</div>
             <div style={{ fontSize: 16 }} className="tr-app-components-reviewwidgetpreview-div-89">{stars(Math.round(avg), s.accentColor, s.starGap)}</div>
-            <div style={{ fontSize: 12, color: "#888", marginTop: 2 }} className="tr-app-components-reviewwidgetpreview-div-90">{items.length} reviews</div>
+            <div style={{ fontSize: 12, color: "#6b6b6b", marginTop: 2 }} className="tr-app-components-reviewwidgetpreview-div-90">{items.length} reviews</div>
           </div>
           <div style={{ flex: 1 }} className="tr-app-components-reviewwidgetpreview-div-91">
             {[5, 4, 3, 2, 1].map((n) => {

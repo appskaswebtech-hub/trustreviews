@@ -56,8 +56,22 @@ export const BLOCKS = {
   "google-reviews": { name: "Google Reviews", settings: [] },
 };
 
+// Each showcase widget's own block (blocks/showcase-*.liquid): named after the
+// widget, with just a heading — colors and layout come from the app. Shopify
+// caps block names at 25 characters, so longer titles use the block's own name.
+const SHORT_BLOCK_NAMES = { summary_list: "Rating Summary + List" };
+for (const w of CATALOG) {
+  if (w.blockHandle?.startsWith("showcase-")) {
+    BLOCKS[w.blockHandle] = { name: SHORT_BLOCK_NAMES[w.key] || w.title, settings: [{ type: "text", label: "Heading", value: "What our customers say" }] };
+  }
+}
+
+// Instagram widgets are switched off (they need an Instagram connection) and
+// their blocks are no longer in the theme extension.
+const HIDDEN_KEYS = new Set(["instagram_shopping", "instagram_feed", "instagram_stories"]);
+
 // Same widgets, names, order, images and badges as the app's Widgets page.
-export const WIDGETS = CATALOG.map((w) => {
+export const WIDGETS = CATALOG.filter((w) => !HIDDEN_KEYS.has(w.key)).map((w) => {
   const block = w.blockHandle ? BLOCKS[w.blockHandle] : null;
   return {
     ...w,

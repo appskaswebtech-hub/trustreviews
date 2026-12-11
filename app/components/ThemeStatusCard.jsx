@@ -33,6 +33,15 @@ function Badge({ on, children }) {
   );
 }
 
+// Same call the Widgets page makes before opening the Theme Editor: marks this
+// widget as the one just added, so a new shared "Reviews Showcase" block
+// (Saved widget = Auto) shows it instead of whichever widget was added last.
+function recordInstall(widgetKey) {
+  const fd = new FormData();
+  fd.set("widgetKey", widgetKey);
+  fetch("/app/widgets", { method: "POST", body: fd, keepalive: true }).catch(() => {});
+}
+
 const btn = {
   minHeight: 36, padding: "0 14px", borderRadius: 8, fontSize: 14, fontWeight: 600, fontFamily: "inherit",
   display: "inline-flex", alignItems: "center", textDecoration: "none", cursor: "pointer",
@@ -133,6 +142,7 @@ export default function ThemeStatusCard() {
                       <a
                         href={w.embed ? embedUrl(d.shop, d.apiKey, w.handle) : blockUrl(d.shop, d.apiKey, w.handle)}
                         target="_top"
+                        onClick={() => recordInstall(w.key)}
                         style={{ ...secondary, minHeight: 32, fontSize: 13 }}
                       >
                         {w.embed ? "Turn on" : "Add to theme"}
