@@ -60,12 +60,12 @@ window.TrustGoogleReviews = function (el, locale) {
       return '<div style="' + frameStyle(t, { display: 'inline-flex', 'flex-direction': 'row', 'align-items': 'center' }) + '" class="tr-extensions-product-review-blocks-google-reviews-div-6">' +
         googleMark() + '<div style="width:1px;height:16px;background:#e2e2e2" class="tr-extensions-product-review-blocks-google-reviews-div-7"></div>' + stars(d.r, t) +
         '<span style="font-weight:700" class="tr-extensions-product-review-blocks-google-reviews-span-8">' + d.r.toFixed(1) + '</span>' +
-        '<span style="opacity:.6" class="tr-extensions-product-review-blocks-google-reviews-span-9">(' + d.count + ')</span></div>';
+        '<span style="opacity:.75" class="tr-extensions-product-review-blocks-google-reviews-span-9">(' + d.count + ')</span></div>';
     },
     star_row: function (t, d) {
       return '<div style="' + frameStyle(t, { display: 'inline-flex', 'flex-direction': 'row', 'align-items': 'center', border: 'none', padding: '0', background: 'transparent' }) + '" class="tr-extensions-product-review-blocks-google-reviews-div-10">' +
         stars(d.r, t) + '<span style="font-weight:700" class="tr-extensions-product-review-blocks-google-reviews-span-11">' + d.r.toFixed(1) + '</span>' +
-        '<span style="opacity:.6;text-decoration:underline" class="tr-extensions-product-review-blocks-google-reviews-span-12">' + d.count + ' Google reviews</span></div>';
+        '<span style="opacity:.75;text-decoration:underline" class="tr-extensions-product-review-blocks-google-reviews-span-12">' + d.count + ' Google reviews</span></div>';
     },
     corner_overlay: function (t, d) {
       return '<div style="position:relative;width:170px;height:130px;border-radius:' + t.borderRadius + 'px;overflow:hidden;background:linear-gradient(135deg,#dcd3c4,#b9ac93)" class="tr-extensions-product-review-blocks-google-reviews-div-13">' +
@@ -76,7 +76,7 @@ window.TrustGoogleReviews = function (el, locale) {
       return '<div style="' + frameStyle(t, { display: 'flex', 'flex-direction': 'row', 'align-items': 'center', 'flex-wrap': 'wrap', border: 'none', padding: '0', background: 'transparent' }) + '" class="tr-extensions-product-review-blocks-google-reviews-div-16">' +
         '<span style="display:flex;align-items:center;gap:6px" class="tr-extensions-product-review-blocks-google-reviews-span-17">' + stars(d.r, t) + ' ' + d.r.toFixed(1) + '/5</span>' +
         '<div style="width:1px;height:14px;background:#e2e2e2" class="tr-extensions-product-review-blocks-google-reviews-div-18"></div><span class="tr-extensions-product-review-blocks-google-reviews-span-19">' + d.count + ' reviews</span>' +
-        '<div style="width:1px;height:14px;background:#e2e2e2" class="tr-extensions-product-review-blocks-google-reviews-div-20"></div><span style="font-size:' + (t.fontSize - 3) + 'px;color:#34A853;font-weight:700" class="tr-extensions-product-review-blocks-google-reviews-span-21">✓ Verified on Google</span></div>';
+        '<div style="width:1px;height:14px;background:#e2e2e2" class="tr-extensions-product-review-blocks-google-reviews-div-20"></div><span style="font-size:' + (t.fontSize - 3) + 'px;color:#188038;font-weight:700" class="tr-extensions-product-review-blocks-google-reviews-span-21">✓ Verified on Google</span></div>';
     },
     carousel: function (t, d) {
       var cards = d.revs.slice(0, 4).map(function (rv, i) {
@@ -117,7 +117,7 @@ window.TrustGoogleReviews = function (el, locale) {
       return '<div style="position:fixed;bottom:20px;right:20px;z-index:999;background:' + t.backgroundColor + ';border-radius:999px;box-shadow:0 6px 18px rgba(0,0,0,.18);display:flex;align-items:center;gap:8px;padding:9px 14px 9px 9px;cursor:pointer" class="tr-extensions-product-review-blocks-google-reviews-div-43">' +
         '<div style="width:26px;height:26px;border-radius:50%;background:#4285F4;display:flex;align-items:center;justify-content:center;color:#fff;font-size:13px;font-weight:700" class="tr-extensions-product-review-blocks-google-reviews-div-44">G</div>' +
         '<div class="tr-extensions-product-review-blocks-google-reviews-div-45"><div style="font-size:' + (t.fontSize - 2) + 'px;font-weight:700;line-height:1.2;color:' + t.textColor + '" class="tr-extensions-product-review-blocks-google-reviews-div-46">' + stars(d.r, t, t.starSize - 2) + ' ' + d.r.toFixed(1) + '</div>' +
-        '<div style="font-size:' + (t.fontSize - 4) + 'px;opacity:.6" class="tr-extensions-product-review-blocks-google-reviews-div-47">' + d.count + ' reviews</div></div></div>';
+        '<div style="font-size:' + (t.fontSize - 4) + 'px;opacity:.75" class="tr-extensions-product-review-blocks-google-reviews-div-47">' + d.count + ' reviews</div></div></div>';
     },
     popup: function (t, d) {
       var rows = d.revs.slice(0, 3).map(function (rv, i) {
@@ -136,12 +136,12 @@ window.TrustGoogleReviews = function (el, locale) {
     big_stat: function (t, d) {
       return '<div style="' + frameStyle(t, { 'align-items': 'center', 'text-align': 'center', border: 'none', background: 'transparent' }) + '" class="tr-extensions-product-review-blocks-google-reviews-div-57">' +
         '<div class="tr-extensions-product-review-blocks-google-reviews-div-58"><span style="font-family:ui-serif,Georgia,serif;font-size:' + (t.headingFontSize * 2) + 'px;line-height:1" class="tr-extensions-product-review-blocks-google-reviews-span-59">' + d.r.toFixed(1) +
-        '</span><span style="font-size:' + (t.fontSize + 1) + 'px;opacity:.6;margin-left:4px" class="tr-extensions-product-review-blocks-google-reviews-span-60">/5</span></div>' +
-        '<div style="font-size:' + (t.fontSize - 2.5) + 'px;opacity:.6" class="tr-extensions-product-review-blocks-google-reviews-div-61">GOOGLE RATING · ' + d.count + ' REVIEWS</div></div>';
+        '</span><span style="font-size:' + (t.fontSize + 1) + 'px;opacity:.75;margin-left:4px" class="tr-extensions-product-review-blocks-google-reviews-span-60">/5</span></div>' +
+        '<div style="font-size:' + (t.fontSize - 2.5) + 'px;opacity:.75" class="tr-extensions-product-review-blocks-google-reviews-div-61">GOOGLE RATING · ' + d.count + ' REVIEWS</div></div>';
     },
     branded_card: function (t, d) {
       return '<div style="' + frameStyle(t, { 'max-width': (t.maxWidth > 0 ? t.maxWidth : 250) + 'px' }) + '" class="tr-extensions-product-review-blocks-google-reviews-div-62">' +
-        googleMark() + '<div style="font-size:' + (t.fontSize - 3.5) + 'px;opacity:.6" class="tr-extensions-product-review-blocks-google-reviews-div-63">' + esc(d.name) + '</div>' +
+        googleMark() + '<div style="font-size:' + (t.fontSize - 3.5) + 'px;opacity:.75" class="tr-extensions-product-review-blocks-google-reviews-div-63">' + esc(d.name) + '</div>' +
         '<div style="display:flex;align-items:center;gap:12px" class="tr-extensions-product-review-blocks-google-reviews-div-64">' +
         '<span style="font-family:ui-serif,Georgia,serif;font-size:' + t.headingFontSize + 'px" class="tr-extensions-product-review-blocks-google-reviews-span-65">' + d.r.toFixed(1) + '</span>' + stars(d.r, t) + '</div></div>';
     },
@@ -151,13 +151,13 @@ window.TrustGoogleReviews = function (el, locale) {
         '<div style="display:flex;justify-content:space-between;align-items:center" class="tr-extensions-product-review-blocks-google-reviews-div-67">' +
         '<span style="font-family:ui-serif,Georgia,serif;font-size:' + t.headingFontSize + 'px" class="tr-extensions-product-review-blocks-google-reviews-span-68">' + d.r.toFixed(1) + '</span>' + stars(d.r, t) + '</div>' +
         '<p style="font-size:' + (t.fontSize - 2.5) + 'px;line-height:1.6;opacity:.8;margin:0" class="tr-extensions-product-review-blocks-google-reviews-p-69">"' + esc(top.text) + '"</p>' +
-        '<div style="font-size:' + (t.fontSize - 3.5) + 'px;opacity:.6" class="tr-extensions-product-review-blocks-google-reviews-div-70">' + esc(top.authorName) + ' · Google review</div></div>';
+        '<div style="font-size:' + (t.fontSize - 3.5) + 'px;opacity:.75" class="tr-extensions-product-review-blocks-google-reviews-div-70">' + esc(top.authorName) + ' · Google review</div></div>';
     },
     spotlight: function (t, d) {
       var top = d.revs[0] || { text: '', authorName: '' };
       return '<div style="' + frameStyle(t, { 'align-items': 'center', 'text-align': 'center', border: 'none', background: 'transparent' }) + '" class="tr-extensions-product-review-blocks-google-reviews-div-71">' +
         '<p style="font-family:ui-serif,Georgia,serif;font-size:' + (t.headingFontSize * .65) + 'px;line-height:1.45;margin:0" class="tr-extensions-product-review-blocks-google-reviews-p-72">"' + esc(top.text) + '"</p>' +
-        '<div style="font-size:' + (t.fontSize - 2.5) + 'px;opacity:.6" class="tr-extensions-product-review-blocks-google-reviews-div-73">— ' + esc(top.authorName) + ', ' + stars(5, t, t.starSize - 2) + ' on Google</div></div>';
+        '<div style="font-size:' + (t.fontSize - 2.5) + 'px;opacity:.75" class="tr-extensions-product-review-blocks-google-reviews-div-73">— ' + esc(top.authorName) + ', ' + stars(5, t, t.starSize - 2) + ' on Google</div></div>';
     },
     slider: function (t, d, ctx) {
       var i = ctx.sliderIndex || 0;
@@ -168,7 +168,7 @@ window.TrustGoogleReviews = function (el, locale) {
       return '<div style="' + frameStyle(t, { 'align-items': 'center', 'text-align': 'center', 'max-width': (t.maxWidth > 0 ? t.maxWidth : 360) + 'px' }) + '" class="tr-extensions-product-review-blocks-google-reviews-div-75">' +
         stars(rv.rating, t) +
         '<p style="margin:0;line-height:1.55" class="tr-extensions-product-review-blocks-google-reviews-p-76">"' + esc(rv.text) + '"</p>' +
-        '<div style="font-size:' + Math.max(10, t.fontSize - 3) + 'px;opacity:.65" class="tr-extensions-product-review-blocks-google-reviews-div-77">— ' + esc(rv.authorName) + '</div>' +
+        '<div style="font-size:' + Math.max(10, t.fontSize - 3) + 'px;opacity:.75" class="tr-extensions-product-review-blocks-google-reviews-div-77">— ' + esc(rv.authorName) + '</div>' +
         '<div style="display:flex;align-items:center;gap:10px" class="tr-extensions-product-review-blocks-google-reviews-div-78">' +
         '<button class="gr-nav-btn gr-slider-prev" style="color:' + t.accentColor + '">‹</button>' +
         '<div style="display:flex;gap:5px" class="tr-extensions-product-review-blocks-google-reviews-div-79">' + dots + '</div>' +
@@ -181,7 +181,7 @@ window.TrustGoogleReviews = function (el, locale) {
           '<div style="flex:1" class="tr-extensions-product-review-blocks-google-reviews-div-81"><div style="display:flex;justify-content:space-between;gap:8px" class="tr-extensions-product-review-blocks-google-reviews-div-82">' +
           '<span style="font-weight:700;font-size:' + (t.fontSize - 1) + 'px" class="tr-extensions-product-review-blocks-google-reviews-span-83">' + esc(rv.authorName) + '</span>' + stars(rv.rating, t, t.starSize - 2) + '</div>' +
           '<p style="font-size:' + (t.fontSize - 2) + 'px;line-height:1.55;margin:4px 0 0;opacity:.8" class="tr-extensions-product-review-blocks-google-reviews-p-84">' + esc(rv.text) + '</p>' +
-          (rv.relativeTime ? '<div style="font-size:' + (t.fontSize - 4) + 'px;opacity:.5;margin-top:4px" class="tr-extensions-product-review-blocks-google-reviews-div-85">' + esc(rv.relativeTime) + '</div>' : '') +
+          (rv.relativeTime ? '<div style="font-size:' + (t.fontSize - 4) + 'px;opacity:.75;margin-top:4px" class="tr-extensions-product-review-blocks-google-reviews-div-85">' + esc(rv.relativeTime) + '</div>' : '') +
           '</div></div>';
       }).join('');
       return '<div style="' + frameStyle(t, { border: 'none', padding: '0', background: 'transparent' }) + '" class="tr-extensions-product-review-blocks-google-reviews-div-86">' + rows + '</div>';
@@ -199,7 +199,7 @@ window.TrustGoogleReviews = function (el, locale) {
       var header = '<div style="display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:12px;padding:' + t.padding + 'px;background:' + t.backgroundColor + ';border-radius:' + t.borderRadius + 'px;border:' + t.borderWidth + 'px solid ' + t.borderColor + '" class="tr-extensions-product-review-blocks-google-reviews-div-87">' +
         '<div style="display:flex;align-items:center;gap:10px" class="tr-extensions-product-review-blocks-google-reviews-div-88">' + googleMark() +
         '<span style="font-weight:700;font-size:' + (t.headingFontSize * .6) + 'px" class="tr-extensions-product-review-blocks-google-reviews-span-89">' + d.r.toFixed(1) + '</span>' + stars(d.r, t) +
-        '<span style="opacity:.6" class="tr-extensions-product-review-blocks-google-reviews-span-90">' + d.count + ' reviews</span></div>' +
+        '<span style="opacity:.75" class="tr-extensions-product-review-blocks-google-reviews-span-90">' + d.count + ' reviews</span></div>' +
         writeReviewButton(t, placeId) + '</div>';
 
       var rows = pageRevs.map(function (rv, i) {
@@ -207,7 +207,7 @@ window.TrustGoogleReviews = function (el, locale) {
           avatar(rv.authorName, AVATAR_COLORS[i % 6], 36) +
           '<div style="flex:1" class="tr-extensions-product-review-blocks-google-reviews-div-92"><div style="font-weight:700;font-size:' + t.fontSize + 'px" class="tr-extensions-product-review-blocks-google-reviews-div-93">' + esc(rv.authorName) + '</div>' +
           '<div style="display:flex;align-items:center;gap:8px;margin:3px 0" class="tr-extensions-product-review-blocks-google-reviews-div-94">' + stars(rv.rating, t, t.starSize - 1) +
-          (rv.relativeTime ? '<span style="font-size:' + (t.fontSize - 3) + 'px;opacity:.55" class="tr-extensions-product-review-blocks-google-reviews-span-95">' + esc(rv.relativeTime) + '</span>' : '') + '</div>' +
+          (rv.relativeTime ? '<span style="font-size:' + (t.fontSize - 3) + 'px;opacity:.75" class="tr-extensions-product-review-blocks-google-reviews-span-95">' + esc(rv.relativeTime) + '</span>' : '') + '</div>' +
           '<p style="margin:0;font-size:' + (t.fontSize - 1) + 'px;line-height:1.55;opacity:.85" class="tr-extensions-product-review-blocks-google-reviews-p-96">' + esc(rv.text) + '</p>' +
           '<div style="margin-top:6px" class="tr-extensions-product-review-blocks-google-reviews-div-97">' + googleMark(t.fontSize - 3) + '</div></div></div>';
       }).join('');

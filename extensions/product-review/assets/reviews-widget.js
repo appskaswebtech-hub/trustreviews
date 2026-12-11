@@ -107,6 +107,22 @@
       return '<div class="trust-reviews__media"><img class="tr-extensions-product-review-assets-reviews-widget-img-3" src="' + r.mediaUrl + '" alt="review media" loading="lazy"></div>';
     }
 
+    // Relative luminance contrast (WCAG) — keeps the accent-coloured stars at
+    // 3:1 or better on the dark and accent card backgrounds.
+    function lumOf(hex) {
+      var h = String(hex || '').replace('#', ''); if (h.length === 3) h = h.replace(/(.)/g, '$1$1');
+      if (!/^[0-9a-f]{6}$/i.test(h)) return null;
+      var c = [0, 2, 4].map(function (i) { var v = parseInt(h.substr(i, 2), 16) / 255; return v <= 0.03928 ? v / 12.92 : Math.pow((v + 0.055) / 1.055, 2.4); });
+      return 0.2126 * c[0] + 0.7152 * c[1] + 0.0722 * c[2];
+    }
+    function cardStarColor(s) {
+      if (s.style === 'accent_wall') return '#ffffff';
+      if (s.style === 'dark_grid') {
+        var l = lumOf(s.accentColor);
+        return (l !== null && (l + 0.05) / (lumOf('#1a1a1a') + 0.05) >= 3) ? s.accentColor : '#F5B301';
+      }
+      return s.accentColor;
+    }
     function buildCard(r, s) {
       var card = document.createElement('div'); card.className = 'trust-reviews__card';
       var avatarHTML   = s.showAvatar   ? '<span class="trust-reviews__avatar" style="background:' + s.accentColor + '">' + initials(r.customer) + '</span>' : '';
@@ -117,7 +133,7 @@
       if (s.style === 'editorial') {
         card.innerHTML = avatarHTML + '<div class="trust-reviews__body"><div class="trust-reviews__stars">' + starHTML(r.rating, s.accentColor) + '</div>' + titleHTML + '<p class="trust-reviews__comment">' + r.comment + '</p>' + mediaHTML(r) + '<div class="trust-reviews__meta"><strong class="tr-extensions-product-review-assets-reviews-widget-strong-5">' + r.customer + '</strong>' + verifiedHTML + dateHTML + likeHTML + '</div>' + replyHTML(r, s) + '</div>';
       } else {
-        card.innerHTML = '<div class="trust-reviews__stars">' + starHTML(r.rating, s.accentColor) + '</div>' + titleHTML + '<p class="trust-reviews__comment">' + r.comment + '</p>' + mediaHTML(r) + '<div class="trust-reviews__meta">' + avatarHTML + '<strong class="tr-extensions-product-review-assets-reviews-widget-strong-6">' + r.customer + '</strong>' + verifiedHTML + dateHTML + likeHTML + '</div>' + replyHTML(r, s);
+        card.innerHTML = '<div class="trust-reviews__stars">' + starHTML(r.rating, cardStarColor(s)) + '</div>' + titleHTML + '<p class="trust-reviews__comment">' + r.comment + '</p>' + mediaHTML(r) + '<div class="trust-reviews__meta">' + avatarHTML + '<strong class="tr-extensions-product-review-assets-reviews-widget-strong-6">' + r.customer + '</strong>' + verifiedHTML + dateHTML + likeHTML + '</div>' + replyHTML(r, s);
       }
       return card;
     }
@@ -1775,7 +1791,7 @@
           var offset = k - current, el = cardEls[k], abs = Math.abs(offset);
           el.classList.toggle('is-active', offset === 0);
           el.style.transform = 'translateX(calc(-50% + ' + (offset * 78) + '%)) scale(' + (offset === 0 ? 1 : 0.84) + ')';
-          el.style.opacity = String(abs > 2 ? 0 : (offset === 0 ? 1 : 0.55));
+          el.style.opacity = String(abs > 2 ? 0 : 1);
           el.style.zIndex = String(10 - abs);
           el.style.pointerEvents = abs > 2 ? 'none' : 'auto';
         }

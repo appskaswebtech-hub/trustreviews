@@ -82,7 +82,7 @@ function Slider({ t, revs }) {
     <Frame t={t} style={{ alignItems: "center", textAlign: "center", maxWidth: t.maxWidth > 0 ? t.maxWidth : 360 }}>
       <Stars rating={rv.rating} t={t} />
       <p style={{ margin: 0, lineHeight: 1.55 }} className="tr-app-components-googlereviewspreview-p-8">"{rv.text}"</p>
-      <div style={{ fontSize: Math.max(10, t.fontSize - 3), opacity: .65 }} className="tr-app-components-googlereviewspreview-div-9">— {rv.authorName}</div>
+      <div style={{ fontSize: Math.max(10, t.fontSize - 3), opacity: .75 }} className="tr-app-components-googlereviewspreview-div-9">— {rv.authorName}</div>
       <div style={{ display: "flex", alignItems: "center", gap: 10 }} className="tr-app-components-googlereviewspreview-div-10">
         <button onClick={() => setI((i - 1 + revs.length) % revs.length)} style={navBtnStyle(t)} className="tr-app-components-googlereviewspreview-button-11">‹</button>
         <div style={{ display: "flex", gap: 5 }} className="tr-app-components-googlereviewspreview-div-12">
@@ -125,7 +125,7 @@ function FullWall({ t, d, placeId }) {
           <GoogleMark />
           <span style={{ fontWeight: 600, fontSize: t.headingFontSize * .6 }} className="tr-app-components-googlereviewspreview-span-18">{d.r.toFixed(1)}</span>
           <Stars rating={d.r} t={t} />
-          <span style={{ opacity: .6 }} className="tr-app-components-googlereviewspreview-span-19">{d.count} reviews</span>
+          <span style={{ opacity: .75 }} className="tr-app-components-googlereviewspreview-span-19">{d.count} reviews</span>
         </div>
         <WriteReviewButton t={t} placeId={placeId} />
       </div>
@@ -142,7 +142,7 @@ function FullWall({ t, d, placeId }) {
               <div style={{ fontWeight: 600, fontSize: t.fontSize }} className="tr-app-components-googlereviewspreview-div-23">{rv.authorName}</div>
               <div style={{ display: "flex", alignItems: "center", gap: 8, margin: "3px 0" }} className="tr-app-components-googlereviewspreview-div-24">
                 <Stars rating={rv.rating} t={t} size={t.starSize - 1} />
-                {rv.relativeTime && <span style={{ fontSize: t.fontSize - 3, opacity: .55 }} className="tr-app-components-googlereviewspreview-span-25">{rv.relativeTime}</span>}
+                {rv.relativeTime && <span style={{ fontSize: t.fontSize - 3, opacity: .75 }} className="tr-app-components-googlereviewspreview-span-25">{rv.relativeTime}</span>}
               </div>
               <p style={{ margin: 0, fontSize: t.fontSize - 1, lineHeight: 1.55, opacity: .85 }} className="tr-app-components-googlereviewspreview-p-26">{rv.text}</p>
               <div style={{ marginTop: 6 }} className="tr-app-components-googlereviewspreview-div-27"><GoogleMark size={t.fontSize - 3} /></div>
@@ -189,7 +189,7 @@ const RENDERERS = {
       <div style={{ width: 1, height: 16, background: "#e2e2e2" }}  className="tr-app-components-googlereviewspreview-div-32"/>
       <Stars rating={d.r} t={t} />
       <span style={{ fontWeight: 600 }} className="tr-app-components-googlereviewspreview-span-33">{d.r.toFixed(1)}</span>
-      <span style={{ opacity: .6 }} className="tr-app-components-googlereviewspreview-span-34">({d.count})</span>
+      <span style={{ opacity: .75 }} className="tr-app-components-googlereviewspreview-span-34">({d.count})</span>
     </Frame>
   ),
 
@@ -197,7 +197,7 @@ const RENDERERS = {
     <Frame t={t} style={{ flexDirection: "row", alignItems: "center", display: "inline-flex", border: "none", padding: 0, background: "transparent" }}>
       <Stars rating={d.r} t={t} />
       <span style={{ fontWeight: 600 }} className="tr-app-components-googlereviewspreview-span-35">{d.r.toFixed(1)}</span>
-      <span style={{ opacity: .6, textDecoration: "underline" }} className="tr-app-components-googlereviewspreview-span-36">{d.count} Google reviews</span>
+      <span style={{ opacity: .75, textDecoration: "underline" }} className="tr-app-components-googlereviewspreview-span-36">{d.count} Google reviews</span>
     </Frame>
   ),
 
@@ -216,7 +216,7 @@ const RENDERERS = {
       <div style={{ width: 1, height: 14, background: "#e2e2e2" }}  className="tr-app-components-googlereviewspreview-div-41"/>
       <span className="tr-app-components-googlereviewspreview-span-42">{d.count} reviews</span>
       <div style={{ width: 1, height: 14, background: "#e2e2e2" }}  className="tr-app-components-googlereviewspreview-div-43"/>
-      <span style={{ fontSize: t.fontSize - 3, color: "#34A853", fontWeight: 600 }} className="tr-app-components-googlereviewspreview-span-44">✓ Verified on Google</span>
+      <span style={{ fontSize: t.fontSize - 3, color: "#188038", fontWeight: 600 }} className="tr-app-components-googlereviewspreview-span-44">✓ Verified on Google</span>
     </Frame>
   ),
 
@@ -283,7 +283,7 @@ const RENDERERS = {
         <div style={{ width: 26, height: 26, borderRadius: "50%", background: "#4285F4", display: "flex", alignItems: "center", justifyContent: "center", color: "#fff", fontSize: 13, fontWeight: 600 }} className="tr-app-components-googlereviewspreview-div-66">G</div>
         <div className="tr-app-components-googlereviewspreview-div-67">
           <div style={{ fontSize: t.fontSize - 2, fontWeight: 600, lineHeight: 1.2, color: t.textColor }} className="tr-app-components-googlereviewspreview-div-68"><Stars rating={d.r} t={t} size={t.starSize - 2} /> {d.r.toFixed(1)}</div>
-          <div style={{ fontSize: t.fontSize - 4, opacity: .6 }} className="tr-app-components-googlereviewspreview-div-69">{d.count} reviews</div>
+          <div style={{ fontSize: t.fontSize - 4, opacity: .75 }} className="tr-app-components-googlereviewspreview-div-69">{d.count} reviews</div>
         </div>
       </div>
     </div>
@@ -313,15 +313,15 @@ const RENDERERS = {
 
   big_stat: (t, d) => (
     <Frame t={t} style={{ alignItems: "center", textAlign: "center", border: "none", background: "transparent" }}>
-      <div className="tr-app-components-googlereviewspreview-div-77"><span style={{ fontFamily: "ui-serif,Georgia,serif", fontSize: t.headingFontSize * 2, lineHeight: 1 }} className="tr-app-components-googlereviewspreview-span-78">{d.r.toFixed(1)}</span><span style={{ fontSize: t.fontSize + 1, opacity: .6, marginLeft: 4 }} className="tr-app-components-googlereviewspreview-span-79">/5</span></div>
-      <div style={{ fontSize: t.fontSize - 2.5, opacity: .6 }} className="tr-app-components-googlereviewspreview-div-80">GOOGLE RATING · {d.count} REVIEWS</div>
+      <div className="tr-app-components-googlereviewspreview-div-77"><span style={{ fontFamily: "ui-serif,Georgia,serif", fontSize: t.headingFontSize * 2, lineHeight: 1 }} className="tr-app-components-googlereviewspreview-span-78">{d.r.toFixed(1)}</span><span style={{ fontSize: t.fontSize + 1, opacity: .75, marginLeft: 4 }} className="tr-app-components-googlereviewspreview-span-79">/5</span></div>
+      <div style={{ fontSize: t.fontSize - 2.5, opacity: .75 }} className="tr-app-components-googlereviewspreview-div-80">GOOGLE RATING · {d.count} REVIEWS</div>
     </Frame>
   ),
 
   branded_card: (t, d) => (
     <Frame t={t} style={{ maxWidth: t.maxWidth > 0 ? t.maxWidth : 250 }}>
       <GoogleMark />
-      <div style={{ fontSize: t.fontSize - 3.5, opacity: .6 }} className="tr-app-components-googlereviewspreview-div-81">{d.name}</div>
+      <div style={{ fontSize: t.fontSize - 3.5, opacity: .75 }} className="tr-app-components-googlereviewspreview-div-81">{d.name}</div>
       <div style={{ display: "flex", alignItems: "center", gap: 12 }} className="tr-app-components-googlereviewspreview-div-82">
         <span style={{ fontFamily: "ui-serif,Georgia,serif", fontSize: t.headingFontSize }} className="tr-app-components-googlereviewspreview-span-83">{d.r.toFixed(1)}</span>
         <Stars rating={d.r} t={t} />
@@ -338,7 +338,7 @@ const RENDERERS = {
           <Stars rating={d.r} t={t} />
         </div>
         <p style={{ fontSize: t.fontSize - 2.5, lineHeight: 1.6, opacity: .8, margin: 0 }} className="tr-app-components-googlereviewspreview-p-86">"{top.text}"</p>
-        <div style={{ fontSize: t.fontSize - 3.5, opacity: .6 }} className="tr-app-components-googlereviewspreview-div-87">{top.authorName} · Google review</div>
+        <div style={{ fontSize: t.fontSize - 3.5, opacity: .75 }} className="tr-app-components-googlereviewspreview-div-87">{top.authorName} · Google review</div>
       </Frame>
     );
   },
@@ -348,7 +348,7 @@ const RENDERERS = {
     return (
       <Frame t={t} style={{ alignItems: "center", textAlign: "center", border: "none", background: "transparent" }}>
         <p style={{ fontFamily: "ui-serif,Georgia,serif", fontSize: t.headingFontSize * .65, lineHeight: 1.45, margin: 0 }} className="tr-app-components-googlereviewspreview-p-88">"{top.text}"</p>
-        <div style={{ fontSize: t.fontSize - 2.5, opacity: .6 }} className="tr-app-components-googlereviewspreview-div-89">— {top.authorName}, <Stars rating={5} t={t} size={t.starSize - 2} /> on Google</div>
+        <div style={{ fontSize: t.fontSize - 2.5, opacity: .75 }} className="tr-app-components-googlereviewspreview-div-89">— {top.authorName}, <Stars rating={5} t={t} size={t.starSize - 2} /> on Google</div>
       </Frame>
     );
   },
@@ -368,7 +368,7 @@ const RENDERERS = {
               <Stars rating={rv.rating} t={t} size={t.starSize - 2} />
             </div>
             <p style={{ fontSize: t.fontSize - 2, lineHeight: 1.55, margin: "4px 0 0", opacity: .8 }} className="tr-app-components-googlereviewspreview-p-94">{rv.text}</p>
-            {rv.relativeTime && <div style={{ fontSize: t.fontSize - 4, opacity: .5, marginTop: 4 }} className="tr-app-components-googlereviewspreview-div-95">{rv.relativeTime}</div>}
+            {rv.relativeTime && <div style={{ fontSize: t.fontSize - 4, opacity: .75, marginTop: 4 }} className="tr-app-components-googlereviewspreview-div-95">{rv.relativeTime}</div>}
           </div>
         </div>
       ))}

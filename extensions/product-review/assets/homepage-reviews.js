@@ -366,6 +366,22 @@
     return wrap;
   }
 
+  // Accent darkened (same hue) until it reads at 4.5:1 on the card — used for
+  // numbers and labels drawn in the accent colour (WCAG 2.1 AA).
+  function readableOn(hex, bg) {
+    function rgb(h) { h = String(h || '').replace('#', ''); if (h.length === 3) h = h.replace(/(.)/g, '$1$1'); return /^[0-9a-f]{6}$/i.test(h) ? [0, 2, 4].map(function (i) { return parseInt(h.substr(i, 2), 16); }) : null; }
+    function lum(c) { var v = c.map(function (x) { x /= 255; return x <= 0.03928 ? x / 12.92 : Math.pow((x + 0.055) / 1.055, 2.4); }); return 0.2126 * v[0] + 0.7152 * v[1] + 0.0722 * v[2]; }
+    var c = rgb(hex), b = rgb(bg) || [255, 255, 255];
+    if (!c) return hex;
+    var lb = lum(b);
+    for (var k = 0; k < 40; k++) {
+      var lc = lum(c), ratio = (Math.max(lc, lb) + 0.05) / (Math.min(lc, lb) + 0.05);
+      if (ratio >= 4.5) break;
+      c = c.map(function (x) { return Math.round(x * (lb > 0.5 ? 0.92 : 1) + (lb > 0.5 ? 0 : (255 - x) * 0.08)); });
+    }
+    return '#' + c.map(function (x) { return ('0' + x.toString(16)).slice(-2); }).join('');
+  }
+
   function applyVars(el, s) {
     var vars = {
       '--hr-font':        s.fontFamily   || 'inherit',
@@ -373,6 +389,7 @@
       '--hr-text':        s.textColor    || '#111',
       '--hr-muted':       s.mutedColor   || '#444',
       '--hr-accent':      s.accentColor  || D_ACCENT,
+      '--hr-accent-text': readableOn(s.accentColor || D_ACCENT, s.cardBg || '#fff'),
       '--hr-panel-bg':    s.panelBg      || D_PANEL_BG,
       '--hr-panel-text':  s.panelText    || '#fff',
       '--hr-card-bg':     s.cardBg       || '#fff',

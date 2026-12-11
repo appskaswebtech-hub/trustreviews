@@ -109,6 +109,22 @@ const SAMPLES = [
   { name: "Jamie F.", rating: 5, text: "Solid bit of kit. Easy to use, no one's getting through this without a fight.", verified: true, img: true },
 ];
 
+// Same as the storefront (homepage-reviews.js readableOn): accent darkened
+// until it reads at 4.5:1 on the card.
+function readableOn(hex, bg) {
+  const rgb = (h) => { h = String(h || "").replace("#", ""); if (h.length === 3) h = h.replace(/(.)/g, "$1$1"); return /^[0-9a-f]{6}$/i.test(h) ? [0, 2, 4].map((i) => parseInt(h.substr(i, 2), 16)) : null; };
+  const lum = (c) => { const v = c.map((x) => { x /= 255; return x <= 0.03928 ? x / 12.92 : Math.pow((x + 0.055) / 1.055, 2.4); }); return 0.2126 * v[0] + 0.7152 * v[1] + 0.0722 * v[2]; };
+  let c = rgb(hex); const b = rgb(bg) || [255, 255, 255];
+  if (!c) return hex;
+  const lb = lum(b);
+  for (let k = 0; k < 40; k++) {
+    const lc = lum(c);
+    if ((Math.max(lc, lb) + 0.05) / (Math.min(lc, lb) + 0.05) >= 4.5) break;
+    c = c.map((x) => Math.round(x * (lb > 0.5 ? 0.92 : 1) + (lb > 0.5 ? 0 : (255 - x) * 0.08)));
+  }
+  return "#" + c.map((x) => ("0" + x.toString(16)).slice(-2)).join("");
+}
+
 function StarRow({ rating, color, size }) {
   return (
     <span style={{ display: "inline-flex", gap: 1 }} className="tr-app-routes-app-widgets-homepage-reviews-span-1">
@@ -144,7 +160,7 @@ function PreviewSummaryCar({ s }) {
                 <span style={{ fontWeight: 600, fontSize: 11, color: s.textColor }} className="tr-app-routes-app-widgets-homepage-reviews-span-14">{r.name}</span>
                 <StarRow rating={r.rating} color={s.starColor} size={10} />
               </div>
-              {s.showVerified && <div style={{ fontSize: 9, color: "#16a34a" }} className="tr-app-routes-app-widgets-homepage-reviews-div-15">✓ Verified purchase</div>}
+              {s.showVerified && <div style={{ fontSize: 9, color: "#107837" }} className="tr-app-routes-app-widgets-homepage-reviews-div-15">✓ Verified purchase</div>}
               <div style={{ fontSize: 10, color: s.textColor === "#111111" ? "#444" : s.textColor, lineHeight: 1.4 }} className="tr-app-routes-app-widgets-homepage-reviews-div-16">{r.text.slice(0, 50)}…</div>
               {s.showMedia && r.img && <div style={{ width: 30, height: 30, background: "#ddd", borderRadius: 4 }}  className="tr-app-routes-app-widgets-homepage-reviews-div-17"/>}
             </div>
@@ -169,7 +185,7 @@ function PreviewGrid({ s }) {
             <span style={{ fontWeight: 600, fontSize: 11, color: s.textColor }} className="tr-app-routes-app-widgets-homepage-reviews-span-22">{r.name}</span>
             <StarRow rating={r.rating} color={s.starColor} size={10} />
           </div>
-          {s.showVerified && <div style={{ fontSize: 9, color: "#16a34a" }} className="tr-app-routes-app-widgets-homepage-reviews-div-23">✓ Verified purchase</div>}
+          {s.showVerified && <div style={{ fontSize: 9, color: "#107837" }} className="tr-app-routes-app-widgets-homepage-reviews-div-23">✓ Verified purchase</div>}
           <div style={{ fontSize: 10, color: "#444", lineHeight: 1.4 }} className="tr-app-routes-app-widgets-homepage-reviews-div-24">{r.text.slice(0, 55)}…</div>
           {s.showMedia && r.img && <div style={{ width: 30, height: 30, background: "#ddd", borderRadius: 4 }}  className="tr-app-routes-app-widgets-homepage-reviews-div-25"/>}
         </div>
@@ -306,7 +322,7 @@ function PreviewStatsDashboard({ s }) {
       <div style={{ display: "grid", gridTemplateColumns: "repeat(3,1fr)", gap: 10, marginBottom: 16 }} className="tr-app-routes-app-widgets-homepage-reviews-div-67">
         {stats.map((st) => (
           <div key={st.label} style={{ background: s.cardBg, border: `1px solid ${s.cardBorder}`, borderRadius: s.cardRadius, padding: "12px 10px", textAlign: "center" }} className="tr-app-routes-app-widgets-homepage-reviews-div-68">
-            <div style={{ fontSize: 20, fontWeight: 600, color: s.accentColor }} className="tr-app-routes-app-widgets-homepage-reviews-div-69">{st.value}</div>
+            <div style={{ fontSize: 20, fontWeight: 600, color: readableOn(s.accentColor, s.cardBg) }} className="tr-app-routes-app-widgets-homepage-reviews-div-69">{st.value}</div>
             <div style={{ fontSize: 10, color: "#5C5F62" }} className="tr-app-routes-app-widgets-homepage-reviews-div-70">{st.label}</div>
           </div>
         ))}
@@ -936,7 +952,7 @@ export default function HomepageReviewsSettings() {
             fontWeight: 750,
             letterSpacing: ".07em",
             textTransform: "uppercase",
-            color: "#91A9BA",
+            color: "#526B7E",
             lineHeight: 1.2,
             marginBottom: 3,
           }}
@@ -1209,7 +1225,7 @@ export default function HomepageReviewsSettings() {
                   <div
                     style={{
                       fontSize: 11,
-                      color: "#8CA3B4",
+                      color: "#526B7E",
                       marginTop: 3,
                       lineHeight: 1.45,
                     }}
@@ -1876,7 +1892,7 @@ export default function HomepageReviewsSettings() {
             style={{
               fontSize: 13,
               fontWeight: 800,
-              color: "#55758D",
+              color: "#526B7E",
             }}
           >
             Preview
@@ -1888,7 +1904,7 @@ export default function HomepageReviewsSettings() {
               alignItems: "center",
               gap: 6,
               fontSize: 11,
-              color: "#7792A6",
+              color: "#526B7E",
               fontWeight: 650,
               background: "rgba(255,255,255,.72)",
               border: "1px solid #D5E6FB",
@@ -2106,7 +2122,7 @@ export default function HomepageReviewsSettings() {
                     color:
                       s.layout === l.key
                         ? "#496C87"
-                        : "#607E95",
+                        : "#526B7E",
                     lineHeight: 1.35,
                   }}
                   className="tr-app-routes-app-widgets-homepage-reviews-div-150"

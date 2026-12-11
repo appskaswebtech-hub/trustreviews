@@ -430,7 +430,7 @@ export default function CustomerAccountsStubPage() {
       <p
         style={{
           fontSize: 14,
-          color: "#7892A6",
+          color: "#526B7E",
           lineHeight: 1.75,
           margin: "0 0 18px",
           position: "relative",
@@ -537,7 +537,7 @@ export default function CustomerAccountsStubPage() {
             style={{
               fontSize: 13.5,
               fontWeight: 800,
-              color: "#55758D",
+              color: "#526B7E",
               marginBottom: 4,
             }}
           >

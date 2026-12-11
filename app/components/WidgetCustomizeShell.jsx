@@ -73,6 +73,8 @@ export function AccordionSection({ label, defaultOpen = false, children, icon })
   }}
 >
   <button
+    type="button"
+    aria-expanded={open}
     onClick={() => setOpen((v) => !v)}
     className="tr-app-components-widgetcustomizeshell-button-2"
     style={{
@@ -952,7 +954,7 @@ export default function WidgetCustomizeShell({
     .tr-customizer-sidebar select,
     .tr-customizer-sidebar textarea {
       border-radius: 10px !important;
-      border-color: #D5E6FB !important;
+      border-color: #8A8A8A !important;
       transition:
         border-color .16s ease,
         box-shadow .16s ease,

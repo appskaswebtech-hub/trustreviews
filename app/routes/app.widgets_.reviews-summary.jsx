@@ -312,7 +312,7 @@ export default function ReviewsSummarySettingsPage() {
             border: "1px solid #DCE8F0",
             fontSize: 11.5,
             fontWeight: 700,
-            color: "#6D899E",
+            color: "#526B7E",
             lineHeight: 1.3,
           }}
         >

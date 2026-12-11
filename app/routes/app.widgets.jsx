@@ -257,7 +257,7 @@ function WidgetCard({ widget, installed, shop, apiKey, onInstallClick, onGuideCl
             aria-label={`How ${widget.title} works`}
             style={{
               flexShrink: 0, width: 28, height: 28, borderRadius: "50%", cursor: "pointer",
-              border: `1px solid ${C.border}`, background: "#fff", color: C.muted,
+              border: "1px solid #8A8A8A", background: "#fff", color: C.muted,
               fontSize: 13, fontWeight: 700, fontFamily: "Georgia, serif", lineHeight: 1,
               display: "flex", alignItems: "center", justifyContent: "center",
             }}
@@ -333,7 +333,7 @@ function WidgetGuideModal({ widget, shop, apiKey, installed, onInstallClick, onC
             type="button"
             onClick={onClose}
             aria-label="Close"
-            style={{ border: `1px solid ${C.border}`, background: C.bg, color: C.text, borderRadius: 8, width: 32, height: 32, fontSize: 15, cursor: "pointer", flexShrink: 0 }}
+            style={{ border: "1px solid #8A8A8A", background: C.bg, color: C.text, borderRadius: 8, width: 32, height: 32, fontSize: 15, cursor: "pointer", flexShrink: 0 }}
           >
             ✕
           </button>
@@ -603,7 +603,7 @@ export default function WidgetsGalleryPage() {
               ...btnSecondary,
               background: installedOnly ? C.accentLt : "#fff",
               color: installedOnly ? C.accentDk : C.body,
-              borderColor: installedOnly ? C.accent : "#D0D5DD",
+              borderColor: installedOnly ? C.accent : "#8A8A8A",
             }}
           >
             {t.installed} only · {installedCount}

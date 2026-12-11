@@ -17,9 +17,11 @@ import { connectSupportly, getSupportlyStatus } from "../supportly.server";
 import EmbeddedOnboardingModal from "../components/EmbeddedOnboardingModal";
 import FreePlanUpsellModal from "../components/FreePlanUpsellModal";
 import HelpButton from "../components/HelpButton";
+import AdminTitleBar from "../components/AdminTitleBar";
 import SetupPrompts from "../components/SetupPrompts";
 import SupportlyChat from "../components/SupportlyChat";
 import "@shopify/polaris/build/esm/styles.css";
+import "../a11y-contrast.css";
 
 export const loader = async ({ request }) => {
   const { admin, session } = await authenticate.admin(request);
@@ -237,6 +239,7 @@ export default function App() {
             )}
           </NavMenu>
 
+          <AdminTitleBar />
           <SetupPrompts onboardingPrompt={onboardingPrompt} upsellPrompt={upsellPrompt} />
           <Outlet />
           <HelpButton />

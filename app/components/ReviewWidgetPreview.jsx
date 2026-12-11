@@ -71,7 +71,7 @@ function PvCard({ r, s, i, media = true, quote = false, row = false }) {
           {s.showAvatar && <span style={{ width: 26, height: 26, borderRadius: "50%", background: s.accentColor, color: "#fff", display: "inline-flex", alignItems: "center", justifyContent: "center", fontSize: 9.5, fontWeight: 700, flexShrink: 0 }}>{initials(r.customer)}</span>}
           <span style={{ display: "flex", flexDirection: "column", lineHeight: 1.25, minWidth: 0 }}>
             <strong style={{ fontSize: 11.5, whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis" }}>{r.customer}</strong>
-            {s.showVerified && <span style={{ fontSize: 10, color: "#1a8a4a", fontWeight: 600 }}>✓ Verified</span>}
+            {s.showVerified && <span style={{ fontSize: 10, color: "#107837", fontWeight: 600 }}>✓ Verified</span>}
           </span>
           {s.showDate && <span style={{ marginLeft: "auto", fontSize: 10, color: s.mutedTextColor || "#888", whiteSpace: "nowrap" }}>{r.createdAt}</span>}
         </div>
@@ -116,7 +116,7 @@ function PvCarousel({ items, s, heading, wrapStyle, headingStyle, variant }) {
                 <div key={r.id} onClick={variant === "center" && !isCenter ? () => setIdx(i) : undefined} style={{
                   flex: `0 0 ${cardW}`, minWidth: 0,
                   ...(variant === "center" ? {
-                    transform: `scale(${isCenter ? 1 : 0.86})`, opacity: isCenter ? 1 : 0.45, cursor: isCenter ? "default" : "pointer",
+                    transform: `scale(${isCenter ? 1 : 0.86})`, opacity: 1, cursor: isCenter ? "default" : "pointer",
                     transition: "transform .45s, opacity .45s", borderRadius: s.borderRadius,
                     boxShadow: isCenter ? `0 14px 30px rgba(0,0,0,.14), 0 0 0 2px ${s.accentColor}` : "none",
                   } : {}),
@@ -297,6 +297,18 @@ function stars(rating, accent, gap) {
   ));
 }
 
+// Same rule as the storefront (reviews-widget.js cardStarColor): accent stars
+// on the dark card only when they reach 3:1, otherwise gold.
+function darkSafeStar(hex) {
+  const h = String(hex || "").replace("#", "");
+  if (!/^[0-9a-f]{6}$/i.test(h)) return "#F5B301";
+  const lum = (x) => {
+    const c = [0, 2, 4].map((i) => { const v = parseInt(x.substr(i, 2), 16) / 255; return v <= 0.03928 ? v / 12.92 : Math.pow((v + 0.055) / 1.055, 2.4); });
+    return 0.2126 * c[0] + 0.7152 * c[1] + 0.0722 * c[2];
+  };
+  return (lum(h) + 0.05) / (lum("1a1a1a") + 0.05) >= 3 ? hex : "#F5B301";
+}
+
 function initials(name) {
   return name.split(" ").map((w) => w[0]).join("").toUpperCase().slice(0, 2);
 }
@@ -319,7 +331,7 @@ function Card({ r, s, editorial }) {
     <div style={cardStyle} className="tr-app-components-reviewwidgetpreview-div-3">
       {editorial && avatar}
       <div style={{ flex: 1, minWidth: 0 }} className="tr-app-components-reviewwidgetpreview-div-4">
-        <div style={{ fontSize: s.reviewSize * 0.7, marginBottom: 4 }} className="tr-app-components-reviewwidgetpreview-div-5">{stars(r.rating, s.accentColor, s.starGap)}</div>
+        <div style={{ fontSize: s.reviewSize * 0.7, marginBottom: 4 }} className="tr-app-components-reviewwidgetpreview-div-5">{stars(r.rating, s.cardStarColor || s.accentColor, s.starGap)}</div>
         <div style={{ fontSize: s.reviewSize * 1.05, fontWeight: 600, marginBottom: 4 }} className="tr-app-components-reviewwidgetpreview-div-6">{r.title}</div>
         <p style={{ fontSize: s.reviewSize, margin: "0 0 8px", lineHeight: 1.5 }} className="tr-app-components-reviewwidgetpreview-p-7">{r.comment}</p>
         <div style={{ display: "flex", alignItems: "center", gap: 8, fontSize: s.metaSize, color: s.mutedTextColor || "#888", flexWrap: "wrap" }} className="tr-app-components-reviewwidgetpreview-div-8">
@@ -327,7 +339,7 @@ function Card({ r, s, editorial }) {
           <strong className="tr-app-components-reviewwidgetpreview-strong-9">{r.customer}</strong>
           {s.showVerified && <span style={{ fontSize: 10, fontWeight: 600, borderRadius: 4, padding: "1px 6px", background: "#e6f4ea", color: "#1a7a3a" }} className="tr-app-components-reviewwidgetpreview-span-10">Verified</span>}
           {s.showDate && <span className="tr-app-components-reviewwidgetpreview-span-11">{r.createdAt}</span>}
-          <span style={{ marginLeft: "auto", border: `1px solid ${s.accentColor}`, color: s.accentColor, borderRadius: 20, padding: "2px 9px", fontSize: 11 }} className="tr-app-components-reviewwidgetpreview-span-12">+1 {r.likes}</span>
+          <span style={{ marginLeft: "auto", border: `1px solid ${s.onCardAccent ? "#aaaaaa" : s.accentColor}`, color: s.onCardAccent || s.accentColor, borderRadius: 20, padding: "2px 9px", fontSize: 11 }} className="tr-app-components-reviewwidgetpreview-span-12">+1 {r.likes}</span>
         </div>
       </div>
     </div>
@@ -719,7 +731,7 @@ export default function ReviewWidgetPreview({ style, settings, heading }) {
 
     .tr-review-showcase-card[data-active="false"]{
       z-index:1;
-      opacity:.58;
+      opacity:1;
       filter:saturate(.82);
     }
 
@@ -759,12 +771,12 @@ export default function ReviewWidgetPreview({ style, settings, heading }) {
 
       .tr-review-showcase-card[data-offset="-1"]{
         transform:translate(-94%,-50%) scale(.80);
-        opacity:.32 !important;
+        opacity:1 !important;
       }
 
       .tr-review-showcase-card[data-offset="1"]{
         transform:translate(-6%,-50%) scale(.80);
-        opacity:.32 !important;
+        opacity:1 !important;
       }
     }
 
@@ -1134,9 +1146,9 @@ export default function ReviewWidgetPreview({ style, settings, heading }) {
   const isDark = style === "dark_grid";
   const isAccentWall = style === "accent_wall";
   const gridCardSettings = isAccentWall
-    ? { ...s, cardBackground: s.accentColor, textColor: "#fff" }
+    ? { ...s, cardBackground: s.accentColor, textColor: "#fff", mutedTextColor: "#ffffff", onCardAccent: "#ffffff", cardStarColor: "#ffffff" }
     : isDark
-    ? { ...s, cardBackground: "#1a1a1a", textColor: "#f0f0f0" }
+    ? { ...s, cardBackground: "#1a1a1a", textColor: "#f0f0f0", mutedTextColor: "#aaaaaa", onCardAccent: "#f0f0f0", cardStarColor: darkSafeStar(s.accentColor) }
     : s;
 
   return (

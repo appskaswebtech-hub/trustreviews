@@ -48,7 +48,7 @@ export default function WriteReviewPreview({ settings }) {
             </span>
             <Stars rating={AVERAGE} color={s.accentColor} size={18} />
           </div>
-          <div style={{ fontSize: 13, color: "#777", marginTop: 8 }}>Based on {SAMPLE_REVIEWS.length} reviews</div>
+          <div style={{ fontSize: 13, color: "#666666", marginTop: 8 }}>Based on {SAMPLE_REVIEWS.length} reviews</div>
         </div>
         {showButton && (
           <button
@@ -111,7 +111,7 @@ export default function WriteReviewPreview({ settings }) {
           </div>
           <div style={{ fontSize: 14, fontWeight: 700, marginTop: 8 }}>{r.title}</div>
           <div style={{ fontSize: 13, color: "#444", marginTop: 4, lineHeight: 1.5 }}>{r.comment}</div>
-          <div style={{ fontSize: 12, color: "#777", marginTop: 8 }}>{r.name} · <span style={{ color: "#1f7a4d" }}>✓ Verified</span></div>
+          <div style={{ fontSize: 12, color: "#666666", marginTop: 8 }}>{r.name} · <span style={{ color: "#1f7a4d" }}>✓ Verified</span></div>
         </div>
       ))}
 

@@ -119,7 +119,7 @@ const SNIPPETS = [
     id: "review-count",
     title: "Review Count Badge",
     icon: "#",
-    accentColor: "#4C6FFF",
+    accentColor: "#2852FF",
     bgColor: "#eaf0ff",
     code: `<span data-trust-count="{{ product.id }}"></span>`,
     description:
@@ -127,7 +127,7 @@ const SNIPPETS = [
     prerequisite: "Requires the 'Inline Star Rating' block added to the same page template. The count badge is handled by the same script.",
     preview: (
       <div style={{ display: "inline-flex", alignItems: "center", gap: 6, padding: "8px 14px", background: "#eaf0ff", borderRadius: 10, border: "1px solid #c7c3fb" }} className="tr-app-routes-app-custom-code-div-4">
-        <span style={{ fontSize: 13, fontWeight: 600, color: "#4C6FFF" }} className="tr-app-routes-app-custom-code-span-5">1,634</span>
+        <span style={{ fontSize: 13, fontWeight: 600, color: "#2852FF" }} className="tr-app-routes-app-custom-code-span-5">1,634</span>
         <span style={{ fontSize: 13, color: "#5C5F62" }} className="tr-app-routes-app-custom-code-span-6">reviews</span>
       </div>
     ),

@@ -1217,7 +1217,7 @@ function ImportModal({ onClose, onImport, t }) {
     yotpo:   { label: "Yotpo",                color: "#1d4ed8", bg: "#dbeafe" },
     stamped: { label: "Stamped",              color: "#c2410c", bg: "#ffedd5" },
     zeppo:   { label: "Zeppo / Okendo",        color: "#0369a1", bg: "#e0f2fe" },
-    native:  { label: "Native Export",         color: "#16a34a", bg: "#dcfce7" },
+    native:  { label: "Native Export",         color: "#107837", bg: "#dcfce7" },
     generic: { label: "Generic CSV",          color: "#475569", bg: "#f1f5f9" },
   };
 

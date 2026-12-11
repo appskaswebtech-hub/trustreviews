@@ -950,7 +950,7 @@ function PlanCard({ name, price, originalPrice, features, isCurrent, badge, acti
 
             )}
 
-            <span style={{ color: originalPrice ? "#16a34a" : "#17171c" }}>${price.toFixed(2)}</span>
+            <span style={{ color: originalPrice ? "#107837" : "#17171c" }}>${price.toFixed(2)}</span>
 
             <span style={{ fontSize: 14, fontWeight: 500, color: "#5C5F62" }} className="tr-app-routes-app-billing-span-19"> / month</span>
 

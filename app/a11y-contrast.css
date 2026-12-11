@@ -1,0 +1,29 @@
+/* WCAG 2.1 AA non-text contrast (Built for Shopify 4.1.1): form fields and
+   bordered buttons need a boundary of at least 3:1 against their background.
+   Only the border colour changes; :focus rules keep their own colour. */
+.tr-dashboard-search-input:not(:focus),
+.tr-dashboard-review-tag-input:not(:focus),
+.tr-dashboard-review-hide-reason-select:not(:focus),
+.tr-dashboard-review-more-button,
+.tr-dashboard-review-delete-button,
+.tr-dashboard-review-home-tag-button,
+.tr-dashboard-export-all-button,
+.tr-dashboard-stat-card,
+.tr-widgets-search-input:not(:focus),
+.tr-app-routes-app-review-groups-input-47:not(:focus),
+.tr-app-routes-app-review-groups-div-2,
+.tr-app-routes-app-more-apps-input-search:not(:focus),
+.tr-app-routes-app-more-apps-button-filter,
+.tr-app-routes-app-integrations-provider-input-67:not(:focus),
+.tr-app-routes-app-integrations-provider-select-70:not(:focus),
+.tr-app-routes-app-integrations-provider-button-79,
+.tr-app-routes-app-widgets-qa-manage-textarea-11:not(:focus),
+.tr-app-routes-app-widgets-homepage-reviews-button-108,
+.tr-app-routes-app-widgets-homepage-reviews-button-147,
+.tr-app-routes-app-customize-button-244,
+.tr-app-routes-app-customize-button-307 {
+  border-color: #8A8A8A !important;
+}
+.tr-app-routes-app-customize-button-246 {
+  border-color: #D72C0D !important;
+}

@@ -213,7 +213,7 @@ function ListCard({ r, s }) {
     <div
       style={{
         fontSize: 12,
-        color: "#829CAF",
+        color: "#526B7E",
         marginBottom: 9,
         lineHeight: 1.4,
         fontWeight: 600,

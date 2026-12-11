@@ -918,7 +918,7 @@
     var starColor = s.starColor   || '#F59E0B';
 
     var avatarHTML   = s.showAvatar ? '<div class="tr-extensions-product-review-assets-custom-template-div-30" style="width:36px;height:36px;border-radius:50%;background:' + accent + ';display:inline-flex;align-items:center;justify-content:center;color:#fff;font-weight:700;font-size:13px;flex-shrink:0">' + escapeHTML((r.customer||'A').trim().split(' ').map(function(w){return w[0]||'';}).join('').toUpperCase().slice(0,2)||'A') + '</div>' : '';
-    var verifiedHTML = (s.showVerified && r.isVerified) ? '<span class="tr-extensions-product-review-assets-custom-template-span-31" style="display:inline-flex;align-items:center;gap:3px;font-size:11px;color:#16a34a;font-weight:600;padding:2px 6px;background:#dcfce7;border-radius:4px">&#10003; ' + (t.verified || 'Verified') + '</span>' : '';
+    var verifiedHTML = (s.showVerified && r.isVerified) ? '<span class="tr-extensions-product-review-assets-custom-template-span-31" style="display:inline-flex;align-items:center;gap:3px;font-size:11px;color:#107837;font-weight:600;padding:2px 6px;background:#dcfce7;border-radius:4px">&#10003; ' + (t.verified || 'Verified') + '</span>' : '';
     var dateHTML     = (s.showDate && r.createdAt) ? '<span class="tr-extensions-product-review-assets-custom-template-span-32" style="font-size:12px;color:#6b7280">' + escapeHTML(fmtDate(r.createdAt)) + '</span>' : '';
     var titleHTML    = r.title ? '<div class="tr-extensions-product-review-assets-custom-template-div-33" style="font-weight:700;font-size:14px;color:' + (s.textColor || '#1a1a1a') + ';margin-bottom:6px">' + escapeHTML(r.title) + '</div>' : '';
     var mediaHTML    = '';

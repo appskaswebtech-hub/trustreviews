@@ -540,7 +540,7 @@ export default function InlineRatingInfoPage() {
         <ul
           style={{
             fontSize: 14,
-            color: "#7892A6",
+            color: "#526B7E",
             margin: 0,
             paddingLeft: 18,
             lineHeight: 1.9,
