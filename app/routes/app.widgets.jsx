@@ -3,7 +3,7 @@ import { Link, useFetcher, useLoaderData, useNavigate, useRevalidator } from "re
 import { authenticate } from "../shopify.server";
 import db from "../db.server";
 import { useAdminT } from "../utils/adminTranslations";
-import { WIDGETS as ALL_WIDGETS, PURPOSES, editorTemplateFor, editorTargetFor } from "../utils/widgetCatalog";
+import { WIDGETS as ALL_WIDGETS, PURPOSES, editorTemplateForWidget, editorTargetFor } from "../utils/widgetCatalog";
 import { guideFor } from "../utils/widgetGuides";
 import { getThemeAppBlocks, activeWidgetKeys, showcaseAssignments } from "../utils/themeInstalls.server";
 import { APP_SETTINGS, isSettingOn } from "../utils/appSettings.server";
@@ -146,7 +146,7 @@ function installUrlFor(widget, shop, apiKey) {
   }
   if (!widget.blockHandle) return null;
   return `https://${shop}/admin/themes/current/editor` +
-    `?template=${editorTemplateFor(widget.blockHandle)}&addAppBlockId=${encodeURIComponent(apiKey)}/${encodeURIComponent(widget.blockHandle)}` +
+    `?template=${editorTemplateForWidget(widget)}&addAppBlockId=${encodeURIComponent(apiKey)}/${encodeURIComponent(widget.blockHandle)}` +
     `&target=${editorTargetFor(widget.blockHandle)}`;
 }
 

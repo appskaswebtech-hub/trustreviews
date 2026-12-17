@@ -71,6 +71,17 @@ export async function withDemoData(response, url) {
     const reviews = demoReviews();
     Object.assign(body, { reviews, total: reviews.length, averageRating: avg(reviews), page: 1, limit: reviews.length });
     changed = true;
+  } else if (type === "happy-page" && !body.total) {
+    // Only the first page; "Show more" then finds nothing more.
+    const base = mediaBase();
+    const product = (title, n) => ({ title, url: null, image: base ? `${base}/demo/review-photo-${n}.svg` : "" });
+    const products = [product("Merino Wool Sweater", 1), product("Travel Shirt", 3), product("Everyday Hoodie", 2)];
+    const reviews = (body.page ? [] : demoReviews()).map((r, i) => ({ ...r, product: products[i % products.length] }));
+    const all = demoReviews();
+    const distribution = { 1: 0, 2: 0, 3: 0, 4: 0, 5: 0 };
+    for (const r of all) distribution[r.rating]++;
+    Object.assign(body, { reviews, total: all.length, matching: all.length, averageRating: avg(all), distribution, hasMore: false });
+    changed = true;
   } else if (type === "store-totals" && !body.total) {
     Object.assign(body, { total: 128, averageRating: 4.8 });
     changed = true;

@@ -1966,6 +1966,113 @@
       document.head.appendChild(sc);
     }
 
+    // ── Happy Customers Page: every store review, rating breakdown, sort,
+    // masonry photo cards with the reviewed product, and "Show more". Loads its
+    // own pages from /apps/review?type=happy-page.
+    function buildHappyPage(s) {
+      var root = document.createElement('div'); root.className = 'trust-hp';
+      var state = { page: 0, sort: 'newest', seq: 0, loading: false, done: false };
+      var T = function (k, d) { return (s.t && s.t[k]) || d; };
+      var head = document.createElement('div'); head.className = 'trust-hp__head';
+      var bar = document.createElement('div'); bar.className = 'trust-hp__bar';
+      var grid = document.createElement('div'); grid.className = 'trust-hp__grid';
+      // Masonry in reading order: each card goes into the shortest column, so
+      // "Newest" reads left to right. Columns follow the width (resize re-flows).
+      var maxCols = Math.max(1, Math.min(5, s.columns || 4)), cards = [], colCount = 0;
+      function colsFor(w) { return w >= 990 ? maxCols : w >= 750 ? Math.min(3, maxCols) : w >= 421 ? Math.min(2, maxCols) : 1; }
+      function place(el) {
+        var cols = grid.children, best = cols[0];
+        for (var i = 1; i < cols.length; i++) if (cols[i].offsetHeight < best.offsetHeight) best = cols[i];
+        best.appendChild(el);
+      }
+      function layout(force) {
+        var n = colsFor(grid.clientWidth || root.clientWidth || window.innerWidth);
+        if (n === colCount && !force) return;
+        colCount = n; grid.innerHTML = '';
+        for (var i = 0; i < n; i++) { var c = document.createElement('div'); c.className = 'trust-hp__col'; grid.appendChild(c); }
+        cards.forEach(place);
+      }
+      var rz; window.addEventListener('resize', function () { clearTimeout(rz); rz = setTimeout(function () { layout(false); }, 150); });
+      var more = document.createElement('button'); more.type = 'button'; more.className = 'trust-hp__more';
+      var status = document.createElement('p'); status.className = 'trust-hp__status'; status.setAttribute('role', 'status');
+      root.appendChild(head); root.appendChild(bar); root.appendChild(grid); root.appendChild(status); root.appendChild(more);
+
+      var SORTS = [['newest', T('sortNewest', 'Newest')], ['oldest', T('oldest', 'Oldest')], ['highest', T('sortHighest', 'Highest rating')],
+        ['lowest', T('sortLowest', 'Lowest rating')], ['helpful', T('mostHelpful', 'Most helpful')], ['photos', T('withPhotos', 'With photos')]];
+      var sel = document.createElement('select'); sel.className = 'trust-hp__sort'; sel.id = 'trust-hp-sort-' + bid;
+      SORTS.forEach(function (o) { var op = document.createElement('option'); op.value = o[0]; op.textContent = o[1]; sel.appendChild(op); });
+      var lab = document.createElement('label'); lab.className = 'trust-hp__sort-label'; lab.htmlFor = sel.id; lab.textContent = T('sort', 'Sort');
+      bar.appendChild(lab); bar.appendChild(sel);
+      // A newer request (sort change) makes older answers stale; Show more waits for the current page.
+      sel.addEventListener('change', function () { state.sort = sel.value; state.page = 0; state.done = false; cards = []; layout(true); load(); });
+      more.addEventListener('click', function () { if (state.loading || state.done) return; state.page++; load(); });
+      function relabel(t) {
+        var o = t.sortOptions || {}, map = { newest: o.newest, oldest: o.oldest, highest: o.highest, lowest: o.lowest, helpful: o.helpful, photos: t.withPhotos };
+        for (var i = 0; i < sel.options.length; i++) { var v = map[sel.options[i].value]; if (v) sel.options[i].textContent = v; }
+      }
+
+      function stars(n, size) {
+        var o = '<span class="trust-hp__stars" role="img" aria-label="' + n + ' / 5"' + (size ? ' style="font-size:' + size + 'px"' : '') + '>';
+        for (var i = 1; i <= 5; i++) o += '<span aria-hidden="true" style="color:' + (i <= Math.round(n) ? (s.starColor || '#F59E0B') : '#8a8a8a') + '">&#9733;</span>';
+        return o + '</span>';
+      }
+      function renderHead(d) {
+        var total = d.total || 0, dist = d.distribution || {}, rows = '';
+        // No reviews at all: only the "No reviews yet" line, no 0.0 summary or sort.
+        head.style.display = bar.style.display = total ? '' : 'none';
+        for (var r = 5; r >= 1; r--) {
+          var c = dist[r] || 0, pct = total ? Math.round(c / total * 100) : 0;
+          rows += '<div class="trust-hp__row">' + stars(r) + '<span class="trust-hp__track"><span class="trust-hp__fill" style="width:' + pct + '%"></span></span><span class="trust-hp__count">(' + c + ')</span></div>';
+        }
+        head.innerHTML = '<div class="trust-hp__score"><span class="trust-hp__star" aria-hidden="true">&#9733;</span><span class="trust-hp__avg">' + (d.averageRating || 0).toFixed(1) + '</span></div>' +
+          '<div class="trust-hp__total">' + total.toLocaleString() + ' ' + esc(T('reviews', 'reviews')) + '</div><div class="trust-hp__dist">' + rows + '</div>';
+      }
+      function card(r) {
+        var el = document.createElement('article'); el.className = 'trust-hp__card';
+        var media = '';
+        if (r.mediaUrl) {
+          media = (r.mediaType || '').indexOf('video') === 0
+            ? '<div class="trust-hp__media"><video src="' + esc(r.mediaUrl) + '" controls playsinline preload="metadata"></video></div>'
+            : '<div class="trust-hp__media"><img width="400" height="400" src="' + esc(r.mediaUrl) + '" alt="' + esc(T('photoBy', 'Photo by') + ' ' + r.customer) + '" loading="lazy"></div>';
+        }
+        var p = r.product, prod = '';
+        if (p && p.title) {
+          var inner = (p.image ? '<img src="' + esc(p.image) + '" alt="" loading="lazy" width="44" height="44">' : '') + '<span>' + esc(p.title) + '</span>';
+          prod = (p.url && /^(\/(?!\/)|https?:\/\/)/i.test(p.url)) ? '<a class="trust-hp__product" href="' + esc(p.url) + '">' + inner + '</a>' : '<div class="trust-hp__product">' + inner + '</div>';
+        }
+        el.innerHTML = media + '<div class="trust-hp__body">' +
+          '<div class="trust-hp__who"><strong>' + esc(r.customer) + '</strong>' + (s.showVerified ? '<span class="trust-hp__verified">&#10003; ' + esc(T('verified', 'Verified')) + '</span>' : '') + '</div>' +
+          stars(r.rating) + (r.title ? '<p class="trust-hp__title">' + esc(r.title) + '</p>' : '') +
+          '<p class="trust-hp__text">' + esc(r.comment) + '</p>' + replyHTML(r, s) +
+          (s.showDate && r.createdAt ? '<p class="trust-hp__date">' + fmtDate(r.createdAt) + '</p>' : '') + prod + '</div>';
+        return el;
+      }
+      function load() {
+        var my = ++state.seq; state.loading = true;
+        more.disabled = true; more.textContent = T('loading', 'Loading…'); status.textContent = '';
+        var url = '/apps/review?shop=' + shop + '&type=happy-page&sort=' + state.sort + '&page=' + state.page + '&limit=' + Math.max(6, Math.min(30, s.maxRev || 12)) +
+          '&locale=' + encodeURIComponent(storeLocale) + (window.Shopify && window.Shopify.designMode ? '&designMode=1' : '');
+        var page = state.page;
+        fetch(url).then(function (r) { return r.json(); }).then(function (d) {
+          if (my !== state.seq) return;
+          var rt = d.translations || {}; for (var k in rt) if (!s.t[k]) s.t[k] = rt[k];
+          if (page === 0) { renderHead(d); relabel(rt); }
+          if (!colCount) layout(true);
+          (d.reviews || []).forEach(function (r) { r.mediaUrl = resolveMedia(r.mediaUrl); var el = card(r); cards.push(el); place(el); });
+          if (!cards.length) status.textContent = T('noReviews', 'No reviews yet.');
+          more.textContent = T('loadMore', 'Show more reviews');
+          state.done = !d.hasMore;
+          more.style.display = d.hasMore ? '' : 'none';
+        }).catch(function () {
+          if (my !== state.seq) return;
+          if (page > 0) state.page--; // let Show more retry the same page
+          status.textContent = T('couldNotLoad', 'Could not load reviews.'); more.textContent = T('loadMore', 'Show more reviews');
+        }).then(function () { if (my === state.seq) { state.loading = false; more.disabled = false; } });
+      }
+      load();
+      return root;
+    }
+
     function renderReviews(apiData, s) {
       loadingEl.style.display='none';
       var reviews=apiData.reviews||[];
@@ -2028,6 +2135,7 @@
       // block saved before that change still has 'dark_grid' stored as its value and
       // must keep inheriting rather than suddenly start overriding on next page load.
       var style=(widgetKey==='custom_template'&&d.defaultStyle)?d.defaultStyle:((blockStyle&&blockStyle!==D_STYLE&&blockStyle!=='')?blockStyle:(d.defaultStyle||D_STYLE));
+      if(widgetKey==='happy_page'&&!(blockStyle&&blockStyle!==D_STYLE&&blockStyle!=='')) style='happy_page';
       var columns=(blockCols&&blockCols!==D_COLS)?parseInt(blockCols,10):(d.columns||3);
       var maxRev=(blockMax&&blockMax!==D_MAX)?parseInt(blockMax,10):(d.maxReviews||6);
       var showVerified=(blockVerif==='false')?false:(d.showVerified!==false);
@@ -2057,6 +2165,7 @@
       var cardBackground=(blockCardBg&&blockCardBg!==D_CARD_BG)?blockCardBg:(d.cardBackground||D_CARD_BG);
       if(headingEl){ var customH=(d.heading&&!isStockHeading(d.heading))?d.heading:null; if(isStockHeading(headingEl.textContent)) headingEl.textContent=customH||t.defaultHeading||D_HEADING; headingEl.style.display=d.showHeading===false?'none':''; }
       var s={t:t,accentColor:accentColor,starColor:starColor,starGap:d.starGap!=null?d.starGap:2,textAlign:d.textAlign||'left',style:style,columns:columns,maxRev:maxRev,showVerified:showVerified,showAvatar:showAvatar,showDate:showDate,showHelpfulVoting:showHelpfulVoting,mutedTextColor:mutedTextColor,headingColor:headingColor,writeBtnColor:writeBtnColor,tabletColumns:d.tabletColumns||2,mobileColumns:d.mobileColumns||1,paddingTop:d.paddingTop!=null?d.paddingTop:40,paddingBottom:d.paddingBottom!=null?d.paddingBottom:40,cardPadding:d.cardPadding!=null?d.cardPadding:16,cardGap:d.cardGap!=null?d.cardGap:16,borderRadius:d.borderRadius!=null?d.borderRadius:10,showShadow:d.showShadow!==false,backgroundColor:backgroundColor,cardBackground:cardBackground,textColor:textColor,borderColor:borderColor,fontFamily:d.fontFamily||'inherit',headingSize:d.headingSize||32,reviewSize:d.reviewSize||16,metaSize:d.metaSize||13,autoplay:d.autoplay!==false,autoplaySpeed:d.autoplaySpeed||3000,slidesPerView:d.slidesPerView||1,showArrows:d.showArrows!==false,showDots:d.showDots!==false,popupEnabled:d.popupEnabled||false,popupDelay:d.popupDelay!=null?d.popupDelay:5000,summaryPosition:d.summaryPosition||'left',showWriteReviewBtn:d.showWriteReviewBtn||false,heading:d.heading||D_HEADING,showHeading:d.showHeading!==false};
+      if(s.style==='happy_page'){ loadingEl.style.display='none'; applyVars(s); container.innerHTML=''; container.appendChild(buildHappyPage(s)); return; }
       return fetch('/apps/review?shop='+shop+'&productId='+productId+'&widgetKey='+widgetKey+'&locale='+encodeURIComponent(storeLocale)+(window.Shopify&&window.Shopify.designMode?'&designMode=1':'')).then(function(r){return r.json();}).then(function(apiData){ (apiData.reviews||[]).forEach(function(r){ r.mediaUrl=resolveMedia(r.mediaUrl); }); var rt=apiData.translations||{}; for(var k in rt) if(!s.t[k]) s.t[k]=rt[k]; renderReviews(apiData,s); });
     })
     .catch(function(){ loadingEl.textContent=(resolvedT||TRANSLATIONS.en).couldNotLoad; });

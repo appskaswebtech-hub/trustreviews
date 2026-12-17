@@ -18,6 +18,11 @@ const BLOCK_TEMPLATES = { "homepage-reviews": "index", "social-videos": "index",
 export function editorTemplateFor(blockHandle) {
   return BLOCK_TEMPLATES[blockHandle] || "product";
 }
+// A catalog entry can name its own template (e.g. a widget that shares the
+// Reviews Showcase block but belongs on a page of its own).
+export function editorTemplateForWidget(widget) {
+  return widget.template || editorTemplateFor(widget.blockHandle);
+}
 
 // Where the deep link drops the block: small product badges go into the product
 // info section (they then move themselves under the title / buy buttons — see
@@ -51,6 +56,18 @@ export const WIDGETS = [
     href: "/app/widgets/review-wall",
     blockHandle: "review-wall",
     bg: "linear-gradient(135deg,#fce7f3,#f9a8d4)",
+    badge: "NEW",
+  },
+  {
+    key: "happy_page",
+    purpose: "show",
+    title: "Happy Customers Page",
+    image: "/images/Happy%20Customers%20Page.png",
+    description: "A full page of every store review: rating breakdown, sort, photo cards that link to the reviewed product, and Show more.",
+    href: "/app/widgets/happy_page",
+    blockHandle: "reviews-widget",
+    template: "page",
+    bg: "linear-gradient(135deg,#e8f5e0,#c9e7b5)",
     badge: "NEW",
   },
   {

@@ -2,7 +2,7 @@
 // (app/routes/app.widgets.jsx). Built from the catalog (widgetCatalog.js) so
 // install steps always match what the Install button really does.
 
-import { editorTemplateFor, editorTargetFor } from "./widgetCatalog";
+import { editorTemplateForWidget, editorTargetFor } from "./widgetCatalog";
 
 // Small badges that move themselves inside the product info (snippets/block-position.liquid).
 const SPOTS = {
@@ -15,6 +15,10 @@ const SPOTS = {
 
 // Where it shows on the store, plus anything the merchant must know first.
 const DETAILS = {
+  happy_page: {
+    where: "Its own page (e.g. \"Happy customers\" or \"Reviews\"). Shows every approved review from your whole store with a rating breakdown, sort and Show more.",
+    tip: "Create a page in Online Store → Pages, then add the block to that page's template. Each card links to the reviewed product.",
+  },
   review_wall: {
     where: "Any page — best on its own \"Reviews\" page. Shows every approved review from your whole store in a searchable grid.",
     tip: "Create a page in Online Store → Pages (e.g. \"Reviews\"), then add this block to that page's template.",
@@ -88,7 +92,7 @@ const DETAILS = {
   },
 };
 
-const TEMPLATE_LABEL = { product: "product page", index: "home page" };
+const TEMPLATE_LABEL = { product: "product page", index: "home page", page: "page template" };
 
 export function guideFor(widget) {
   const details = DETAILS[widget.key] || {};
@@ -108,7 +112,7 @@ export function guideFor(widget) {
     steps.push("To change star color, size, text or where it shows, open Customize → App embeds → " + widget.title + ". Switch it off there to stop it everywhere.");
   } else if (widget.blockHandle) {
     steps.push(`Click Configure to pick the design, colors and texts — preview updates live — then Save.`);
-    const page = TEMPLATE_LABEL[editorTemplateFor(widget.blockHandle)] || "product page";
+    const page = TEMPLATE_LABEL[editorTemplateForWidget(widget)] || "product page";
     steps.push(`Click Install — Shopify's Theme Editor opens on your ${page}.`);
     if (editorTargetFor(widget.blockHandle) === "mainSection") {
       steps.push(SPOTS[widget.key] === "under_buy_buttons"

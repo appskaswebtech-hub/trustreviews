@@ -11,6 +11,7 @@ import { hasAdvancedAccess } from "../utils/planGuard.server";
 import { batchRatings } from "../utils/ratings.server";
 import { getStorefrontContent } from "../utils/social-video.server";
 import { withDemoData } from "../utils/demoReviews.server";
+import { getProductCards } from "../utils/productCards.server";
 
 const REVIEW_STATUSES = new Set(["pending", "approved", "rejected"]);
 
@@ -70,7 +71,7 @@ async function getScopedShop(request) {
 // be claimed. The other showcase layouts have their own block (showcase-*.liquid)
 // with a fixed key, so an install click for them must not be grabbed by a
 // Reviews Showcase block added later. Blocks already assigned keep their widget.
-const AUTO_WIDGET_KEYS = new Set(["review_widget", "popup_reviews", "floating_reviews_tab"]);
+const AUTO_WIDGET_KEYS = new Set(["review_widget", "popup_reviews", "floating_reviews_tab", "happy_page"]);
 const AUTO_CLAIM_WINDOW_MS = 30 * 60 * 1000;
 
 async function resolveAutoWidgetKey(shop, blockId, designMode) {
@@ -368,6 +369,11 @@ async function reviewsLoader({ request }) {
       language: aiLanguage,
       style,
     });
+  }
+
+  // ── Happy Customers Page: every approved review, paged + sorted, with product cards ──
+  if (url.searchParams.get("type") === "happy-page") {
+    return happyPage(shop, url);
   }
 
   // ── Instagram / Facebook videos (Social Videos block) ─────────────────────
@@ -794,6 +800,86 @@ async function reviewsLoader({ request }) {
     language,
     translations: reviewTranslations,
     listSettings,
+  });
+}
+
+// ── Happy Customers Page ─────────────────────────────────────────────────────
+// sort: newest | oldest | highest | lowest | helpful | photos (only reviews with
+// a photo or video). total / averageRating / distribution always cover every
+// approved review; "matching" is the count for the current sort, for paging.
+const HAPPY_SORTS = {
+  newest:  [{ createdAt: "desc" }],
+  oldest:  [{ createdAt: "asc" }],
+  highest: [{ rating: "desc" }, { createdAt: "desc" }],
+  lowest:  [{ rating: "asc" }, { createdAt: "desc" }],
+  helpful: [{ likes: "desc" }, { createdAt: "desc" }],
+  photos:  [{ createdAt: "desc" }],
+};
+
+// "With photos" isn't in the shared translation tables yet.
+const HAPPY_WITH_PHOTOS = {
+  en: "With photos", hi: "फ़ोटो वाले", es: "Con fotos", fr: "Avec photos", de: "Mit Fotos", it: "Con foto",
+  pt: "Com fotos", nl: "Met foto's", ar: "مع صور", zh: "带图片", ja: "写真付き", ru: "С фото",
+  tr: "Fotoğraflı", pl: "Ze zdjęciami", ko: "사진 포함",
+};
+
+async function happyPage(shop, url) {
+  const store = await prisma.store.findUnique({ where: { shop }, select: { id: true, language: true } });
+  const language = resolveLanguage(url.searchParams.get("locale"), store?.language);
+  const translations = {
+    ...(SLIDER_TRANSLATIONS[language] || SLIDER_TRANSLATIONS.en),
+    ...(REVIEW_TRANSLATIONS[language] || REVIEW_TRANSLATIONS.en),
+    withPhotos: HAPPY_WITH_PHOTOS[language] || HAPPY_WITH_PHOTOS.en,
+  };
+  const sort = HAPPY_SORTS[url.searchParams.get("sort")] ? url.searchParams.get("sort") : "newest";
+  const perPage = Math.min(30, Math.max(1, parseInt(url.searchParams.get("limit"), 10) || 12));
+  const page = Math.max(0, parseInt(url.searchParams.get("page"), 10) || 0);
+  const empty = { reviews: [], total: 0, matching: 0, averageRating: 0, distribution: { 1: 0, 2: 0, 3: 0, 4: 0, 5: 0 }, page, perPage, hasMore: false, sort, language, translations };
+  if (!store) return Response.json(empty);
+
+  // "Reviews to include" from the widget's page in the app (all / photo / video).
+  const widget = await prisma.widget.findUnique({ where: { shop_widgetKey: { shop, widgetKey: "happy_page" } }, select: { contentFilter: true } }).catch(() => null);
+  const base = { storeId: store.id, status: "approved" };
+  if (widget?.contentFilter === "photo") base.mediaType = { startsWith: "image" };
+  if (widget?.contentFilter === "video") base.mediaType = { startsWith: "video" };
+  const where = sort === "photos" ? { ...base, mediaUrl: { not: null } } : base;
+
+  const [reviews, matching, summary, groups] = await Promise.all([
+    prisma.review.findMany({
+      where,
+      select: {
+        id: true, rating: true, comment: true, customer: true, title: true,
+        likes: true, dislikes: true, createdAt: true, mediaUrl: true, mediaType: true,
+        reply: true, repliedAt: true,
+        product: { select: { shopifyProductId: true } },
+      },
+      orderBy: HAPPY_SORTS[sort],
+      skip: page * perPage,
+      take: perPage,
+    }),
+    prisma.review.count({ where }),
+    prisma.review.aggregate({ where: base, _avg: { rating: true }, _count: { _all: true } }),
+    prisma.review.groupBy({ by: ["rating"], where: base, _count: { _all: true } }),
+  ]);
+
+  const distribution = { 1: 0, 2: 0, 3: 0, 4: 0, 5: 0 };
+  for (const g of groups) if (distribution[g.rating] !== undefined) distribution[g.rating] = g._count._all;
+
+  const cards = await getProductCards(shop, reviews.map((r) => r.product?.shopifyProductId));
+  const translated = await translateReviews(shop, reviews, language, store.language || "en");
+  const withProducts = translated.map(({ product, ...r }) => ({
+    ...r,
+    product: (product?.shopifyProductId && cards.get(String(product.shopifyProductId))) || null,
+  }));
+
+  return Response.json({
+    ...empty,
+    reviews: withProducts,
+    total: summary._count._all,
+    matching,
+    averageRating: summary._avg.rating || 0,
+    distribution,
+    hasMore: (page + 1) * perPage < matching,
   });
 }
 

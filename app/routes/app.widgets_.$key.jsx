@@ -26,6 +26,7 @@ const KEY_DEFAULTS = {
   review_snippets:       { label: "Review Snippets",       defaultStyle: "snippet_rotator", contentFilter: "all",   blockHandle: "showcase-review-snippets" },
   summary_list:          { label: "Summary + List",         defaultStyle: "summary_side",    contentFilter: "all",   blockHandle: "showcase-summary-list" },
   classic_list:          { label: "Classic Reviews List",  defaultStyle: "classic_list",    contentFilter: "all",   blockHandle: "showcase-classic-list" },
+  happy_page:            { label: "Happy Customers Page",  defaultStyle: "happy_page",      contentFilter: "all",   blockHandle: "reviews-widget", template: "page", columns: 4, maxReviews: 12 },
   floating_reviews_tab:  { label: "Floating Reviews Tab",  defaultStyle: "floating_tab",    contentFilter: "all",   blockHandle: "reviews-widget" },
   insta_stories:         { label: "Insta Stories",         defaultStyle: "insta_stories",   contentFilter: "all",   blockHandle: "showcase-insta-stories" },
   hero_quote_carousel:   { label: "Hero Quote Carousel",   defaultStyle: "hero_quote",      contentFilter: "all",   blockHandle: "showcase-hero-quote-carousel" },
@@ -58,6 +59,7 @@ export async function loader({ request, params }) {
         shop: session.shop, widgetKey: key,
         defaultStyle: d.defaultStyle, contentFilter: d.contentFilter,
         ...(d.columns ? { columns: d.columns } : {}),
+        ...(d.maxReviews ? { maxReviews: d.maxReviews } : {}),
       },
     });
   }
@@ -264,6 +266,8 @@ const STYLE_FIELDS = {
   list_view:        without(GRID_FIELDS, "columns"),
   editorial:        without(GRID_FIELDS, "columns", "radius"),
   masonry_wall:     GRID_FIELDS,
+  // Happy Customers Page: maxRev = reviews per page / per "Show more"; columns = desktop columns.
+  happy_page:       ["star", "cardBg", "text", "muted", "border", "reviewSize", "metaSize", "maxRev", "columns", "verified", "date", "cardPadding", "cardGap", "radius", "shadow"],
   popup:            [...GRID_FIELDS, "popup"],
   trust_medals:     GRID_FIELDS,
   verified_counter: GRID_FIELDS,
@@ -423,7 +427,7 @@ function WidgetCustomizePageInner({ onDiscard }) {
 
   const installUrl =
     `https://${shop}/admin/themes/current/editor` +
-    `?template=product&addAppBlockId=${encodeURIComponent(apiKey)}/${encodeURIComponent(meta.blockHandle)}` +
+    `?template=${meta.template || "product"}&addAppBlockId=${encodeURIComponent(apiKey)}/${encodeURIComponent(meta.blockHandle)}` +
     `&target=newAppsSection`;
 
   return (
@@ -433,7 +437,7 @@ function WidgetCustomizePageInner({ onDiscard }) {
       onDiscard={onDiscard}
       installSection={
         <InstallSection
-          description={`Add the ${meta.label} block to your product pages.`}
+          description={meta.template === "page" ? `Add the ${meta.label} block to a page of its own (Online Store → Pages, e.g. "Happy customers").` : `Add the ${meta.label} block to your product pages.`}
           installUrl={installUrl}
           onInstall={recordInstall}
           note={meta.blockHandle === "reviews-widget"
@@ -446,7 +450,7 @@ function WidgetCustomizePageInner({ onDiscard }) {
           key: "style", label: "Color and styling",
           content: (
             <>
-              <SelectField label="Widget Design" value={style} onChange={setStyle} options={STYLE_OPTIONS} />
+              {key !== "happy_page" && <SelectField label="Widget Design" value={style} onChange={setStyle} options={STYLE_OPTIONS} />}
               {has("accent") && <ColorField label="Accent Color" value={accentColor} onChange={setAccentColor} />}
               {has("star") && <ColorField label="Star Color" value={starColor} onChange={setStarColor} />}
               {has("starGap") && <RangeField label="Gap Between Stars" value={starGap} onChange={setStarGap} min={0} max={12} step={1} unit="px" />}
@@ -492,7 +496,9 @@ function WidgetCustomizePageInner({ onDiscard }) {
           content: (
             <>
               <SelectField label="Reviews to include" value={contentFilter} onChange={setContentFilter} options={CONTENT_FILTER_OPTIONS} />
-              {has("maxRev") && <RangeField label="Max Reviews to Show" value={maxRev} onChange={setMaxRev} min={2} max={20} />}
+              {has("maxRev") && (key === "happy_page"
+                ? <RangeField label="Reviews per page" value={maxRev} onChange={setMaxRev} min={6} max={30} />
+                : <RangeField label="Max Reviews to Show" value={maxRev} onChange={setMaxRev} min={2} max={20} />)}
               {has("columns") && <SelectField label="Desktop Columns" value={columns} onChange={setColumns} options={COL_OPTIONS} />}
               {has("verified") && <ToggleField label="Show verified badge" checked={verified} onChange={setVerified} />}
               {has("avatar") && <ToggleField label="Show reviewer avatar" checked={avatar} onChange={setAvatar} />}
