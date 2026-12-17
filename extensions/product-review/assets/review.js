@@ -649,7 +649,7 @@ function openMediaModal(url, type) {
 /* ============ FETCH REVIEWS ============ */
 async function loadReviews(){
   try {
-    var res = await fetch('/apps/review?productId=' + encodeURIComponent(productId) + '&locale=' + encodeURIComponent(storeLocale));
+    var res = await fetch('/apps/review?productId=' + encodeURIComponent(productId) + '&locale=' + encodeURIComponent(storeLocale) + (window.Shopify&&window.Shopify.designMode?'&designMode=1':''));
     if(!res.ok) throw new Error("Unable to load reviews");
     var data = await res.json();
     allReviews = data.reviews || [];
@@ -912,7 +912,7 @@ if (reviewSection) {
   // AggregateRating SEO schema directly, using the product context it gets
   // straight from Liquid regardless of what built the rest of the page.
   var embedLocale = (typeof locale_language !== 'undefined' && locale_language) || (document.documentElement.lang || '').split('-')[0] || '';
-  fetch('/apps/review?productId=' + encodeURIComponent(trEmbedProductId) + '&locale=' + encodeURIComponent(embedLocale))
+  fetch('/apps/review?productId=' + encodeURIComponent(trEmbedProductId) + '&locale=' + encodeURIComponent(embedLocale) + (window.Shopify&&window.Shopify.designMode?'&designMode=1':''))
     .then(function (r) { return r.json(); })
     .then(function (data) {
       var total = Number(data.total || 0);

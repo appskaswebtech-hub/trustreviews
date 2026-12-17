@@ -1,4 +1,5 @@
 import { useLoaderData, Link } from "react-router";
+import { DemoPanel, ReviewsSummaryDemo, useDemoReviews } from "../components/WidgetDemos";
 import { authenticate } from "../shopify.server";
 
 export async function loader({ request }) {
@@ -11,6 +12,7 @@ export async function loader({ request }) {
 
 export default function ReviewsSummarySettingsPage() {
   const { shop, apiKey } = useLoaderData();
+  const [demoReviews, shuffleDemo] = useDemoReviews();
   const installUrl =
     `https://${shop}/admin/themes/current/editor` +
     `?template=product&addAppBlockId=${encodeURIComponent(apiKey)}/reviews-summary&target=newAppsSection`;
@@ -51,7 +53,8 @@ export default function ReviewsSummarySettingsPage() {
     padding: "clamp(18px, 4vw, 34px)",
     display: "flex",
     justifyContent: "center",
-    alignItems: "flex-start",
+    flexDirection: "column",
+    alignItems: "center",
     boxSizing: "border-box",
     fontSize: 14,
   }}
@@ -424,6 +427,16 @@ export default function ReviewsSummarySettingsPage() {
         Back to Widgets
       </Link>
     </div>
+  </div>
+
+  <div style={{ width: "100%", maxWidth: 960, marginTop: 22 }}>
+    <DemoPanel
+      title="Preview"
+      note="This is how the Reviews Summary looks on a product page. Your real reviews and rating appear here once the block is added."
+      onShuffle={shuffleDemo}
+    >
+      <ReviewsSummaryDemo reviews={demoReviews} />
+    </DemoPanel>
   </div>
 </div>
   );

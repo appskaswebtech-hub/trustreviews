@@ -36,7 +36,7 @@
   }
 
   Promise.all([
-    fetch('/apps/review?productId=' + encodeURIComponent(productId) + '&locale=' + encodeURIComponent(locale)).then(function(r){ return r.json(); }),
+    fetch('/apps/review?productId=' + encodeURIComponent(productId) + '&locale=' + encodeURIComponent(locale) + (window.Shopify&&window.Shopify.designMode?'&designMode=1':'')).then(function(r){ return r.json(); }),
     fetch('/apps/review?type=widget-defaults&widgetKey=trust_medals&locale=' + encodeURIComponent(locale)).then(function(r){ return r.json(); }),
   ]).then(function(results){
     const reviewData = results[0];

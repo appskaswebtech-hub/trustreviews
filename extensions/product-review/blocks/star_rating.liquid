@@ -14,7 +14,7 @@
 
     async function loadAverageRating() {
       try {
-        const res = await fetch(`/apps/review?productId=${encodeURIComponent(productId)}`);
+        const res = await fetch(`/apps/review?productId=${encodeURIComponent(productId)}${(window.Shopify&&window.Shopify.designMode?'&designMode=1':'')}`);
         if (!res.ok) throw new Error("Unable to load rating");
 
         const data = await res.json();

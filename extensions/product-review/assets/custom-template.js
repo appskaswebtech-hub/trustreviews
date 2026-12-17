@@ -63,7 +63,7 @@
       return fetch('/apps/review?shop=' + encodeURIComponent(shop) +
                    '&productId=' + encodeURIComponent(productId) +
                    '&widgetKey=custom_template' +
-                   '&locale=' + encodeURIComponent(storeLocale))
+                   '&locale=' + encodeURIComponent(storeLocale) + (window.Shopify&&window.Shopify.designMode?'&designMode=1':''))
       .then(function (r) { return r.json(); })
       .then(function (apiData) {
         // Uploaded media is a relative path on our app, not the storefront.

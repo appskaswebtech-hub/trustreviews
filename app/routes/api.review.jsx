@@ -10,6 +10,7 @@ import { LAYOUTS, PRO_LAYOUT_VALUES, DEFAULT_FREE_LAYOUT } from "../utils/homepa
 import { hasAdvancedAccess } from "../utils/planGuard.server";
 import { batchRatings } from "../utils/ratings.server";
 import { getStorefrontContent } from "../utils/social-video.server";
+import { withDemoData } from "../utils/demoReviews.server";
 
 const REVIEW_STATUSES = new Set(["pending", "approved", "rejected"]);
 
@@ -204,7 +205,14 @@ async function handleFileUpload(file) {
 }
 
 // ── Loader ────────────────────────────────────────────────────────────────────
-export async function loader({ request }) {
+// Theme Editor requests (designMode=1) get sample data when the real answer is
+// empty, so a freshly added block is never blank. See demoReviews.server.js.
+export async function loader(args) {
+  const response = await reviewsLoader(args);
+  return withDemoData(response, new URL(args.request.url));
+}
+
+async function reviewsLoader({ request }) {
   const { shop, url } = await getScopedShop(request);
 
   // ── Star ratings for many products at once (Collection Star Ratings embed) ──

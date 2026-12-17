@@ -193,7 +193,7 @@
     async function loadWall() {
       try {
         var url = "/apps/review?shop=" + encodeURIComponent(shop) +
-                  "&locale=" + encodeURIComponent(locale) + "&limit=200";
+                  "&locale=" + encodeURIComponent(locale) + "&limit=200" + (window.Shopify&&window.Shopify.designMode?'&designMode=1':'');
         var res  = await fetch(url);
         if (!res.ok) throw new Error("HTTP " + res.status);
         var json = await res.json();

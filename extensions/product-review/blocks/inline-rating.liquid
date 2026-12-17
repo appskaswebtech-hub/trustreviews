@@ -112,7 +112,7 @@
       else             renderEl(el, cached.avg, cached.total, cached.t);
     }
 
-    fetch('/apps/review?shop=' + SHOP + '&productId=' + productId + '&locale=' + encodeURIComponent(LOCALE))
+    fetch('/apps/review?shop=' + SHOP + '&productId=' + productId + '&locale=' + encodeURIComponent(LOCALE) + (window.Shopify&&window.Shopify.designMode?'&designMode=1':''))
       .then(function (r) { return r.json(); })
       .then(function (d) {
         var avg   = d.averageRating || 0;
@@ -146,6 +146,50 @@
     var pid = el.dataset.trustCount;
     populate(el, pid, true);
   });
+
+  // Click the rating → smooth-scroll to the first visible reviews-list widget on the page.
+  if ({{ block.settings.scroll_on_click | json }} && blockEl) {
+    // List-style widgets win over sliders; pop-ups / side tab are fixed overlays, never a target.
+    var SW = '.trust-reviews-widget';
+    var LISTS = ['.review-section', '.ct-widget', '.rw-widget', '.rs-section'].concat(
+      ['classic_list', 'summary_list', 'review_widget', 'reviews_grid', 'custom_template'].map(function (k) { return SW + '[data-widget-key="' + k + '"]'; })
+    ).join(',');
+    var OTHERS = SW + ':not([data-widget-key="popup_reviews"]):not([data-widget-key="floating_reviews_tab"]),.hr-widget';
+    var firstVisible = function (sel) {
+      var list = document.querySelectorAll(sel);
+      for (var i = 0; i < list.length; i++) {
+        if (list[i].offsetParent !== null && list[i].getBoundingClientRect().height > 0) return list[i];
+      }
+      return null;
+    };
+    var findTarget = function () { return firstVisible(LISTS) || firstVisible(OTHERS); };
+    var go = function (e) {
+      var t = findTarget();
+      if (!t) return;
+      if (e) e.preventDefault();
+      // Keep the widget top clear of a sticky / fixed theme header.
+      var off = 16, hd = document.querySelector('.shopify-section-header-sticky, sticky-header, header');
+      if (hd) {
+        var pos = getComputedStyle(hd).position, b = hd.getBoundingClientRect().bottom;
+        if ((pos === 'sticky' || pos === 'fixed' || hd.tagName === 'STICKY-HEADER') && b > 0 && b < 240) off += b;
+      }
+      var y = t.getBoundingClientRect().top + window.pageYOffset - off;
+      var smooth = !(window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches);
+      window.scrollTo({ top: Math.max(0, y), behavior: smooth ? 'smooth' : 'auto' });
+      if (!t.hasAttribute('tabindex')) t.setAttribute('tabindex', '-1');
+      try { t.focus({ preventScroll: true }); } catch (err) {}
+    };
+    var arm = function () {
+      if (!findTarget()) return;
+      blockEl.setAttribute('role', 'link');
+      blockEl.setAttribute('tabindex', '0');
+      blockEl.style.cursor = 'pointer';
+    };
+    blockEl.addEventListener('click', go);
+    blockEl.addEventListener('keydown', function (e) { if (e.key === 'Enter' || e.key === ' ') go(e); });
+    if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', arm); else arm();
+    window.addEventListener('load', arm);
+  }
 })();
 </script>
 
@@ -166,6 +210,7 @@
     { "type": "header",   "content": "Rating Text" },
     { "type": "checkbox", "id": "show_text",  "label": "Show rating text",   "default": true },
     { "type": "checkbox", "id": "show_when_empty", "label": "Show stars when product has no reviews", "default": false, "info": "Shows grey stars with 0.0 (0). Off: nothing is shown until the product gets its first review." },
+    { "type": "checkbox", "id": "scroll_on_click", "label": "Click to scroll to reviews", "default": true, "info": "Clicking the rating scrolls down to the reviews widget on the same page." },
     { "type": "color",    "id": "text_color", "label": "Text Color",         "default": "#555555" },
     {
       "type": "select",

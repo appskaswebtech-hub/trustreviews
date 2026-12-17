@@ -50,6 +50,12 @@ const FONT_OPTIONS = [
   { label: "Playfair Display",    value: "'Playfair Display', serif" },
 ];
 
+const QA_SAMPLES = [
+  { q: "Is this moisturizer suitable for sensitive skin?", a: "Yes, it's dermatologically tested and safe for sensitive skin.", by: "Darlene Robertson · Jun 2, 2026" },
+  { q: "How long does one bottle last?", a: "With daily use, one 50 ml bottle lasts about two months.", by: "Marcus Lee · May 18, 2026" },
+  { q: "Do you ship internationally?", a: "Yes, we ship to over 40 countries. Delivery usually takes 5–10 business days.", by: "Store team · May 3, 2026" },
+];
+
 function QaPreview({ settings }) {
   const s = settings;
   return (
@@ -60,15 +66,17 @@ function QaPreview({ settings }) {
           Ask a question
         </button>
       </div>
-      <div style={{ paddingTop: 14, borderTop: "1px solid #eee" }} className="tr-app-routes-app-widgets-qa-div-5">
-        <p style={{ fontSize: 14, fontWeight: 600, color: s.textColor, margin: "0 0 6px" }} className="tr-app-routes-app-widgets-qa-p-6">
-          <span style={{ color: "#5C5F62" }} className="tr-app-routes-app-widgets-qa-span-7">Q: </span>Is this moisturizer suitable for sensitive skin?
-        </p>
-        <p style={{ fontSize: 13, color: s.textColor, margin: "0 0 6px", lineHeight: 1.5 }} className="tr-app-routes-app-widgets-qa-p-8">
-          <span style={{ color: s.accentColor, fontWeight: 600 }} className="tr-app-routes-app-widgets-qa-span-9">A: </span>Yes, it's dermatologically tested and safe for sensitive skin.
-        </p>
-        <div style={{ fontSize: 11, color: "#5C5F62" }} className="tr-app-routes-app-widgets-qa-div-10">Darlene Robertson · Jun 2, 2026</div>
-      </div>
+      {QA_SAMPLES.map((qa, i) => (
+        <div key={i} style={{ paddingTop: 14, paddingBottom: 14, borderTop: "1px solid #eee" }} className="tr-app-routes-app-widgets-qa-div-5">
+          <p style={{ fontSize: 14, fontWeight: 600, color: s.textColor, margin: "0 0 6px" }} className="tr-app-routes-app-widgets-qa-p-6">
+            <span style={{ color: "#5C5F62" }} className="tr-app-routes-app-widgets-qa-span-7">Q: </span>{qa.q}
+          </p>
+          <p style={{ fontSize: 13, color: s.textColor, margin: "0 0 6px", lineHeight: 1.5 }} className="tr-app-routes-app-widgets-qa-p-8">
+            <span style={{ color: s.accentColor, fontWeight: 600 }} className="tr-app-routes-app-widgets-qa-span-9">A: </span>{qa.a}
+          </p>
+          <div style={{ fontSize: 11, color: "#5C5F62" }} className="tr-app-routes-app-widgets-qa-div-10">{qa.by}</div>
+        </div>
+      ))}
     </div>
   );
 }

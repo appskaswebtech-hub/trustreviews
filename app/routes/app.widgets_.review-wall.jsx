@@ -1,4 +1,5 @@
 import { useLoaderData } from "react-router";
+import { DemoPanel, ReviewWallDemo, useDemoReviews } from "../components/WidgetDemos";
 import { authenticate } from "../shopify.server";
 import db from "../db.server";
 import { BRAND } from "../utils/brand";
@@ -63,6 +64,7 @@ const STEPS = [
 
 export default function ReviewWallPage() {
   const { shop, total, avgRating } = useLoaderData();
+  const [demoReviews, shuffleDemo] = useDemoReviews();
 
   return (
     // <div style={{ minHeight: "100vh", background: C.bg, padding: "32px 24px", fontFamily: "inherit" }} className="tr-app-routes-app-widgets-review-wall-div-1">
@@ -331,6 +333,14 @@ export default function ReviewWallPage() {
     </div>
 
     {/* Setup steps */}
+    <DemoPanel
+      title="Preview"
+      note="This is how the Review Wall looks on your store. Try the rating filter and search — your real reviews appear here once the block is added."
+      onShuffle={shuffleDemo}
+    >
+      <ReviewWallDemo reviews={demoReviews} />
+    </DemoPanel>
+
     <div
       style={{
         background: "#FFFFFF",

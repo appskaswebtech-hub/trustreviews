@@ -94,7 +94,7 @@
   }
 
   function loadQuestions(){
-    fetch('/apps/review?type=questions&productId=' + encodeURIComponent(productId) + '&locale=' + encodeURIComponent(storeLocale))
+    fetch('/apps/review?type=questions&productId=' + encodeURIComponent(productId) + '&locale=' + encodeURIComponent(storeLocale) + (window.Shopify&&window.Shopify.designMode?'&designMode=1':''))
       .then(function(res){ return res.json(); })
       .then(function(data){
         applyTranslations(data.translations);

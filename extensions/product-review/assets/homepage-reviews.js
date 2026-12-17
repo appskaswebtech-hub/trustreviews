@@ -444,7 +444,7 @@
     // Fetch review data in parallel with the style settings instead of
     // waiting for settings to resolve first — the review fetch doesn't
     // depend on anything in the settings response.
-    var reviewUrl = '/apps/review?shop=' + shop + (productId ? '&productId=' + productId : '') + '&widgetKey=homepage_reviews&locale=' + encodeURIComponent(locale);
+    var reviewUrl = '/apps/review?shop=' + shop + (productId ? '&productId=' + productId : '') + '&widgetKey=homepage_reviews&locale=' + encodeURIComponent(locale) + (window.Shopify&&window.Shopify.designMode?'&designMode=1':'');
     Promise.all([
       fetch('/apps/review?shop=' + shop + '&type=widget-defaults&widgetKey=' + widgetKey + '&locale=' + encodeURIComponent(locale) + (blockLayout ? '&blockLayout=' + encodeURIComponent(blockLayout) : ''), { credentials: 'same-origin', cache: 'no-store' }).then(function (r) { return r.json(); }),
       fetch(reviewUrl, { credentials: 'same-origin', cache: 'no-store' }).then(function (r) { return r.json(); }),

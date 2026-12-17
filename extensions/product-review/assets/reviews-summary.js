@@ -298,7 +298,7 @@
   /* ── LOAD REVIEWS ── */
   async function loadReviews(){
     try {
-      var res = await fetch("/apps/review?productId=" + encodeURIComponent(productId) + "&locale=" + encodeURIComponent(storeLocale));
+      var res = await fetch("/apps/review?productId=" + encodeURIComponent(productId) + "&locale=" + encodeURIComponent(storeLocale) + (window.Shopify&&window.Shopify.designMode?'&designMode=1':''));
       if(!res.ok) throw new Error("Unable to load reviews");
       var data = await res.json();
       allReviews = data.reviews || [];

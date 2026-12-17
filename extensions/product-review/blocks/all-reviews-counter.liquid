@@ -19,7 +19,7 @@
   const locale = widget.dataset.locale || '';
 
   Promise.all([
-    fetch('/apps/review?type=store-totals&locale=' + encodeURIComponent(locale)).then(function(r){ return r.json(); }),
+    fetch('/apps/review?type=store-totals&locale=' + encodeURIComponent(locale) + (window.Shopify&&window.Shopify.designMode?'&designMode=1':'')).then(function(r){ return r.json(); }),
     fetch('/apps/review?type=widget-defaults&widgetKey=all_reviews_counter&locale=' + encodeURIComponent(locale)).then(function(r){ return r.json(); }),
   ]).then(function(results){
     const totals = results[0];

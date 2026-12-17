@@ -1,0 +1,99 @@
+// Sample data for the Shopify Theme Editor.
+//
+// When a merchant adds a Trust Reviews block in the Theme Editor before the
+// store (or the product being previewed) has any reviews, the block would
+// render empty. Storefront scripts add `designMode=1` to their
+// /apps/review requests only while `Shopify.designMode` is true, and
+// `withDemoData` then fills an empty answer with these samples, flagged
+// `demo: true`. Live storefront requests never carry the flag, so shoppers
+// only ever see real reviews.
+
+const DAY = 24 * 60 * 60 * 1000;
+
+function mediaBase() {
+  return (process.env.SHOPIFY_APP_URL || process.env.APP_URL || "").replace(/\/+$/, "");
+}
+
+function demoReviews() {
+  const base = mediaBase();
+  const photo = (n) => (base ? { mediaUrl: `${base}/demo/review-photo-${n}.svg`, mediaType: "image/svg+xml", fileName: `review-photo-${n}.svg` } : {});
+  const now = Date.now();
+  const rows = [
+    { customer: "Emily R.", rating: 5, title: "Perfect winter sweater", comment: "Thick enough to keep me warm but still breathable indoors. I get compliments every time I wear it.", likes: 12, ...photo(1) },
+    { customer: "James K.", rating: 4, title: "Great quality", comment: "Really nice material and stitching. Slightly large, but overall very happy with the purchase.", likes: 4 },
+    { customer: "Sofia M.", rating: 5, title: "Will buy again", comment: "Exactly as pictured, fast shipping, and the colour is even better in person.", likes: 8, reply: "Thank you Sofia! We're so glad you love the colour.", ...photo(2) },
+    { customer: "Nina T.", rating: 5, title: "Great for travel", comment: "Packs small, never wrinkles, and still looks sharp after a long flight.", likes: 6, ...photo(3) },
+    { customer: "Daniel P.", rating: 4, title: "Good, runs a little small", comment: "Nice design. I'd recommend sizing up one size.", likes: 1 },
+    { customer: "Aisha P.", rating: 5, title: "Buying another colour", comment: "The fit is perfect and the fabric feels premium. Already ordered a second one.", likes: 3, ...photo(4) },
+    { customer: "Marco L.", rating: 5, title: "Comfortable all day", comment: "Wore it for a full workday and it stayed comfortable. Washes well too.", likes: 5 },
+    { customer: "Priya S.", rating: 4, title: "Lovely gift", comment: "Bought this as a gift and my sister hasn't taken it off since. Beautiful packaging.", likes: 2 },
+  ];
+  return rows.map((r, i) => ({
+    id: `demo-${i + 1}`,
+    dislikes: 0,
+    mediaUrl: null,
+    mediaType: null,
+    fileName: null,
+    reply: null,
+    sentiment: r.rating >= 4 ? "positive" : "neutral",
+    ...r,
+    repliedAt: r.reply ? new Date(now - (i * 3 + 1) * DAY).toISOString() : null,
+    createdAt: new Date(now - (i * 3 + 2) * DAY).toISOString(),
+  }));
+}
+
+const DEMO_QUESTIONS = [
+  { customer: "Darlene R.", question: "Is this true to size?", answer: "Yes, it fits true to size. If you're between sizes we recommend sizing up." },
+  { customer: "Marcus L.", question: "How should I wash it?", answer: "Machine wash cold on a gentle cycle and lay flat to dry." },
+  { customer: "Hannah W.", question: "Do you ship internationally?", answer: "Yes, we ship to over 40 countries. Delivery usually takes 5–10 business days." },
+];
+
+export function isDemoRequest(url) {
+  return url.searchParams.get("designMode") === "1";
+}
+
+const avg = (list) => list.reduce((s, r) => s + r.rating, 0) / list.length;
+
+// Takes the loader's Response; returns it unchanged unless the request came
+// from the Theme Editor and the answer is empty.
+export async function withDemoData(response, url) {
+  if (!isDemoRequest(url)) return response;
+  if (!(response instanceof Response)) return response;
+  if (!(response.headers.get("content-type") || "").includes("application/json")) return response;
+
+  let body;
+  try { body = await response.clone().json(); } catch { return response; }
+
+  const type = url.searchParams.get("type");
+  let changed = false;
+
+  if (!type && Array.isArray(body.reviews) && body.reviews.length === 0) {
+    const reviews = demoReviews();
+    Object.assign(body, { reviews, total: reviews.length, averageRating: avg(reviews), page: 1, limit: reviews.length });
+    changed = true;
+  } else if (type === "store-totals" && !body.total) {
+    Object.assign(body, { total: 128, averageRating: 4.8 });
+    changed = true;
+  } else if (type === "questions" && Array.isArray(body.questions) && body.questions.length === 0) {
+    const now = Date.now();
+    body.questions = DEMO_QUESTIONS.map((q, i) => ({
+      id: `demo-q-${i + 1}`, ...q,
+      createdAt: new Date(now - (i * 4 + 3) * DAY).toISOString(),
+      answeredAt: new Date(now - (i * 4 + 2) * DAY).toISOString(),
+    }));
+    changed = true;
+  } else if (type === "ai-summary" && !body.summary) {
+    Object.assign(body, {
+      summary: "Customers love the soft, premium feel and say it keeps them warm without overheating. Many mention fast shipping and colours that match the photos. A few shoppers suggest sizing up for a relaxed fit.",
+      reviewCount: 8,
+    });
+    changed = true;
+  }
+
+  if (!changed) return response;
+  body.demo = true;
+  const headers = new Headers(response.headers);
+  headers.set("Cache-Control", "no-store");
+  headers.delete("content-length");
+  return new Response(JSON.stringify(body), { status: response.status, headers });
+}

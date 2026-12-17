@@ -14,6 +14,34 @@
   // blocks stay editable.
   var inEditor = !!(window.Shopify && window.Shopify.designMode);
   if (inEditor) {
+    // Blocks ask /apps/review with designMode=1 in the editor; an empty store
+    // gets sample reviews back (flagged demo:true). Watch for that and show a
+    // single note so the merchant knows they're samples. Editor only.
+    if (!window.__trDemoWatch && window.fetch) {
+      window.__trDemoWatch = true;
+      var showDemoNote = function () {
+        if (document.getElementById('tr-demo-note')) return;
+        var n = document.createElement('div');
+        n.id = 'tr-demo-note';
+        n.setAttribute('role', 'status');
+        n.style.cssText = 'position:fixed;left:16px;bottom:16px;z-index:2147483000;max-width:340px;background:#1a1a1a;color:#fff;font:13px/1.45 system-ui,-apple-system,sans-serif;padding:10px 36px 10px 14px;border-radius:10px;box-shadow:0 6px 20px rgba(0,0,0,.25)';
+        n.innerHTML = '<strong>Trust Reviews:</strong> showing sample reviews because there are no reviews yet. Only you see them, in the theme editor. Real reviews replace them automatically.' +
+          '<button type="button" aria-label="Close" style="position:absolute;top:6px;right:8px;background:none;border:0;color:#fff;font-size:18px;line-height:1;cursor:pointer">&times;</button>';
+        n.querySelector('button').onclick = function () { n.remove(); };
+        (document.body || document.documentElement).appendChild(n);
+      };
+      var origFetch = window.fetch;
+      window.fetch = function (input) {
+        var p = origFetch.apply(this, arguments);
+        var u = typeof input === 'string' ? input : (input && input.url) || '';
+        if (u.indexOf('/apps/review') !== -1 && u.indexOf('designMode=1') !== -1) {
+          p.then(function (r) { return r.clone().json(); })
+            .then(function (d) { if (d && d.demo) showDemoNote(); })
+            .catch(function () {});
+        }
+        return p;
+      };
+    }
     var hideIfOff = function () { if (window.__trWidgetsOff) host.style.display = 'none'; };
     if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', hideIfOff);
     else hideIfOff();
