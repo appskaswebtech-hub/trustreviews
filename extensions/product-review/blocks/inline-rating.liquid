@@ -173,9 +173,11 @@
         var pos = getComputedStyle(hd).position, b = hd.getBoundingClientRect().bottom;
         if ((pos === 'sticky' || pos === 'fixed' || hd.tagName === 'STICKY-HEADER') && b > 0 && b < 240) off += b;
       }
-      var y = t.getBoundingClientRect().top + window.pageYOffset - off;
       var smooth = !(window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches);
-      window.scrollTo({ top: Math.max(0, y), behavior: smooth ? 'smooth' : 'auto' });
+      // scrollIntoView also works when the theme scrolls an inner container instead of the window.
+      t.style.scrollMarginTop = off + 'px';
+      try { t.scrollIntoView({ behavior: smooth ? 'smooth' : 'auto', block: 'start' }); }
+      catch (err) { t.scrollIntoView(true); }
       if (!t.hasAttribute('tabindex')) t.setAttribute('tabindex', '-1');
       try { t.focus({ preventScroll: true }); } catch (err) {}
     };
@@ -184,6 +186,9 @@
       blockEl.setAttribute('role', 'link');
       blockEl.setAttribute('tabindex', '0');
       blockEl.style.cursor = 'pointer';
+      // Sit above transparent theme layers (e.g. desktop media/zoom overlays) so the click reaches us.
+      blockEl.style.position = 'relative';
+      blockEl.style.zIndex = '2';
     };
     blockEl.addEventListener('click', go);
     blockEl.addEventListener('keydown', function (e) { if (e.key === 'Enter' || e.key === ' ') go(e); });
