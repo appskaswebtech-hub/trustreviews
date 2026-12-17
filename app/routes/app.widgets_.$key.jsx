@@ -10,6 +10,7 @@ import { isStockHeading } from "../utils/widgetTranslations.server";
 import WidgetCustomizeShell, {
   InstallSection, ColorField, SelectField, RangeField, TextFieldInput, ToggleField, SHELL_C,
 } from "../components/WidgetCustomizeShell";
+import { HAPPY_PAGE_DEFAULTS, isUntouchedWidgetRow } from "../utils/happyPageDefaults";
 import ReviewWidgetPreview from "../components/ReviewWidgetPreview";
 import { useActionFeedback } from "../utils/useActionFeedback";
 
@@ -26,7 +27,7 @@ const KEY_DEFAULTS = {
   review_snippets:       { label: "Review Snippets",       defaultStyle: "snippet_rotator", contentFilter: "all",   blockHandle: "showcase-review-snippets" },
   summary_list:          { label: "Summary + List",         defaultStyle: "summary_side",    contentFilter: "all",   blockHandle: "showcase-summary-list" },
   classic_list:          { label: "Classic Reviews List",  defaultStyle: "classic_list",    contentFilter: "all",   blockHandle: "showcase-classic-list" },
-  happy_page:            { label: "Happy Customers Page",  defaultStyle: "happy_page",      contentFilter: "all",   blockHandle: "reviews-widget", template: "page", columns: 4, maxReviews: 12 },
+  happy_page:            { label: "Happy Customers Page",  defaultStyle: "happy_page",      contentFilter: "all",   blockHandle: "reviews-widget", template: "page" },
   floating_reviews_tab:  { label: "Floating Reviews Tab",  defaultStyle: "floating_tab",    contentFilter: "all",   blockHandle: "reviews-widget" },
   insta_stories:         { label: "Insta Stories",         defaultStyle: "insta_stories",   contentFilter: "all",   blockHandle: "showcase-insta-stories" },
   hero_quote_carousel:   { label: "Hero Quote Carousel",   defaultStyle: "hero_quote",      contentFilter: "all",   blockHandle: "showcase-hero-quote-carousel" },
@@ -60,8 +61,12 @@ export async function loader({ request, params }) {
         defaultStyle: d.defaultStyle, contentFilter: d.contentFilter,
         ...(d.columns ? { columns: d.columns } : {}),
         ...(d.maxReviews ? { maxReviews: d.maxReviews } : {}),
+        ...(key === "happy_page" ? HAPPY_PAGE_DEFAULTS : {}),
       },
     });
+  } else if (key === "happy_page" && isUntouchedWidgetRow(settings)) {
+    // Never saved: show (and save) the Happy Customers Page layout, not the generic defaults.
+    settings = { ...settings, ...HAPPY_PAGE_DEFAULTS };
   }
 
   // Show a stock heading (e.g. the old French DB default) as empty, so the
@@ -250,6 +255,7 @@ const CONTENT_FILTER_OPTIONS = [
 const COL_OPTIONS = [
   { label: "1", value: "1" }, { label: "2", value: "2" }, { label: "3", value: "3" }, { label: "4", value: "4" },
 ];
+const COL_OPTIONS_WIDE = [...COL_OPTIONS, { label: "5", value: "5" }, { label: "6", value: "6" }];
 
 // Which settings each design actually uses on the storefront (worked out from
 // extensions/product-review/assets/reviews-widget.js + .css), so the page only
@@ -499,7 +505,7 @@ function WidgetCustomizePageInner({ onDiscard }) {
               {has("maxRev") && (key === "happy_page"
                 ? <RangeField label="Reviews per page" value={maxRev} onChange={setMaxRev} min={6} max={30} />
                 : <RangeField label="Max Reviews to Show" value={maxRev} onChange={setMaxRev} min={2} max={20} />)}
-              {has("columns") && <SelectField label="Desktop Columns" value={columns} onChange={setColumns} options={COL_OPTIONS} />}
+              {has("columns") && <SelectField label="Desktop Columns" value={columns} onChange={setColumns} options={key === "happy_page" ? COL_OPTIONS_WIDE : COL_OPTIONS} />}
               {has("verified") && <ToggleField label="Show verified badge" checked={verified} onChange={setVerified} />}
               {has("avatar") && <ToggleField label="Show reviewer avatar" checked={avatar} onChange={setAvatar} />}
               {has("date") && <ToggleField label="Show review date" checked={date} onChange={setDate} />}
@@ -850,7 +856,7 @@ function WidgetCustomizePageInner({ onDiscard }) {
         <ReviewWidgetPreview
           style={style}
           settings={previewSettings}
-          heading={heading || "What our customers say"}
+          heading={heading || (key === "happy_page" ? "Happy customers" : "What our customers say")}
         />
       </div>
     </div>

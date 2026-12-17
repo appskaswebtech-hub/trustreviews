@@ -355,24 +355,24 @@ function PvHappyPage({ s, items }) {
   items.forEach((r) => { dist[r.rating] += 1; });
   const avg = items.reduce((sum, r) => sum + r.rating, 0) / items.length;
   const muted = s.mutedTextColor || "#6B6B6B";
-  const star = s.starColor || "#F59E0B";
-  const Stars = ({ n }) => (
-    <span role="img" aria-label={`${n} out of 5`} style={{ display: "inline-flex", gap: s.starGap ?? 2, fontSize: 15, lineHeight: 1 }}>
-      {[1, 2, 3, 4, 5].map((i) => <span key={i} aria-hidden="true" style={{ color: i <= n ? star : "#8a8a8a" }}>★</span>)}
+  const star = s.starColor || "#1A1A1A";
+  const Stars = ({ n, size = 14 }) => (
+    <span role="img" aria-label={`${n} out of 5`} style={{ display: "inline-flex", gap: 1, fontSize: size, lineHeight: 1, color: star }}>
+      {[1, 2, 3, 4, 5].map((i) => <span key={i} aria-hidden="true">{i <= n ? "★" : "☆"}</span>)}
     </span>
   );
   return (
     <div style={{ color: s.textColor }}>
       <div style={{ display: "flex", flexDirection: "column", alignItems: "center", gap: 6, marginBottom: 22 }}>
-        <div style={{ display: "flex", alignItems: "center", gap: 8, fontSize: 38, lineHeight: 1, color: s.headingColor || s.textColor }}>
-          <span aria-hidden="true" style={{ color: star }}>★</span>{avg.toFixed(1)}
+        <div style={{ display: "flex", alignItems: "center", gap: 8, fontSize: 32, lineHeight: 1, color: s.textColor }}>
+          <span aria-hidden="true" style={{ color: star, fontSize: 36 }}>★</span>{avg.toFixed(1)}
         </div>
-        <div style={{ fontSize: 16, marginBottom: 8 }}>{items.length} reviews</div>
+        <div style={{ fontSize: 15, margin: "4px 0 10px" }}>{items.length} Reviews</div>
         <div style={{ display: "flex", flexDirection: "column", gap: 5, width: "100%", maxWidth: 300 }}>
           {[5, 4, 3, 2, 1].map((r) => (
             <div key={r} style={{ display: "flex", alignItems: "center", gap: 8, fontSize: 13 }}>
-              <Stars n={r} />
-              <span style={{ flex: 1, height: 7, borderRadius: 99, background: "#ececec", overflow: "hidden" }}>
+              <Stars n={r} size={15} />
+              <span style={{ flex: 1, height: 6, borderRadius: 3, background: "#ececec", overflow: "hidden" }}>
                 <span style={{ display: "block", height: "100%", width: `${Math.round((dist[r] / items.length) * 100)}%`, background: s.textColor || "#1a1a1a" }} />
               </span>
               <span style={{ minWidth: 30, color: muted }}>({dist[r]})</span>
@@ -380,9 +380,11 @@ function PvHappyPage({ s, items }) {
           ))}
         </div>
       </div>
-      <div style={{ display: "flex", alignItems: "center", gap: 8, marginBottom: 14 }}>
-        <span style={{ fontSize: 13, color: muted }}>Sort</span>
-        <span style={{ fontSize: 13, padding: "6px 26px 6px 10px", border: "1px solid #8A8A8A", borderRadius: s.borderRadius, background: "#fff", color: "#1a1a1a" }}>Newest ▾</span>
+      <div style={{ marginBottom: 10 }}>
+        <span style={{ display: "inline-flex", gap: 10, padding: "5px 10px", background: "#F2F2F2", fontSize: 12, fontWeight: 600 }}>Product reviews <b>{items.length}</b></span>
+      </div>
+      <div style={{ marginBottom: 14 }}>
+        <span style={{ fontSize: 12, padding: "6px 26px 6px 10px", border: "1px solid #8A8A8A", borderRadius: s.borderRadius, background: "#fff", color: "#1a1a1a" }}>Newest First ▾</span>
       </div>
       <div style={{ columnCount: s.columns, columnGap: s.cardGap }}>
         {list.map((r, i) => (
@@ -391,13 +393,18 @@ function PvHappyPage({ s, items }) {
             <div style={{ padding: s.cardPadding, display: "flex", flexDirection: "column", gap: 7 }}>
               <div style={{ display: "flex", flexWrap: "wrap", alignItems: "center", gap: 6, fontSize: s.metaSize }}>
                 <strong>{r.customer}</strong>
-                {s.showVerified && <span style={{ fontSize: 11, fontWeight: 600, color: "#107837" }}>✓ Verified</span>}
+                {s.showVerified && (
+                  <span style={{ display: "inline-flex", alignItems: "center", gap: 4, fontSize: 11, color: muted }}>
+                    <span aria-hidden="true" style={{ width: 12, height: 12, borderRadius: "50%", background: "#5AA832", color: "#fff", fontSize: 8, display: "inline-flex", alignItems: "center", justifyContent: "center" }}>✓</span>
+                    Verified
+                  </span>
+                )}
               </div>
               <Stars n={r.rating} />
               <div style={{ fontSize: s.reviewSize, lineHeight: 1.5 }}>{r.comment}</div>
               {s.showDate && <div style={{ fontSize: 11, color: muted }}>{r.createdAt}</div>}
               <div style={{ display: "flex", alignItems: "center", gap: 8, marginTop: 4, paddingTop: 10, borderTop: `1px solid ${s.borderColor}`, fontSize: 12, color: muted }}>
-                <span aria-hidden="true" style={{ width: 34, height: 34, borderRadius: 6, flexShrink: 0, background: PV_TILES[(i + 2) % PV_TILES.length] }} />
+                <span aria-hidden="true" style={{ width: 32, height: 32, flexShrink: 0, background: PV_TILES[(i + 2) % PV_TILES.length] }} />
                 {HP_PRODUCTS[i % HP_PRODUCTS.length]}
               </div>
             </div>
@@ -405,7 +412,7 @@ function PvHappyPage({ s, items }) {
         ))}
       </div>
       {shown < items.length * 2 && (
-        <button type="button" onClick={() => setShown(items.length * 2)} style={{ display: "block", margin: "16px auto 0", padding: "10px 20px", fontSize: 13, fontWeight: 600, color: "#fff", background: s.writeBtnColor || "#1a1a1a", border: 0, borderRadius: s.borderRadius, cursor: "pointer" }}>
+        <button type="button" onClick={() => setShown(items.length * 2)} style={{ display: "block", margin: "20px auto 0", padding: "8px 12px", fontSize: 12, fontWeight: 500, color: "#fff", background: s.writeBtnColor || "#1a1a1a", border: 0, borderRadius: s.borderRadius, cursor: "pointer" }}>
           Show more reviews
         </button>
       )}
@@ -1041,7 +1048,10 @@ export default function ReviewWidgetPreview({ style, settings, heading }) {
   if (style === "happy_page") {
     return (
       <div style={wrapStyle}>
-        <h2 style={{ ...headingStyle, textAlign: "center", fontWeight: 500 }}>{heading}</h2>
+        <div style={{ textAlign: "center", marginBottom: 10 }}>
+          <span style={{ display: "inline-block", padding: "2px 14px", border: `1px solid ${s.textColor || "#1a1a1a"}`, fontSize: 10, letterSpacing: ".06em", textTransform: "uppercase", color: s.textColor }}>Reviews</span>
+        </div>
+        <h2 style={{ ...headingStyle, textAlign: "center", fontWeight: 400, color: s.headingColor || s.textColor, margin: "0 0 24px" }}>{heading}</h2>
         <PvHappyPage s={s} items={MOCK_REVIEWS} />
       </div>
     );

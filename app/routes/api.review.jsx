@@ -12,6 +12,7 @@ import { batchRatings } from "../utils/ratings.server";
 import { getStorefrontContent } from "../utils/social-video.server";
 import { withDemoData } from "../utils/demoReviews.server";
 import { getProductCards } from "../utils/productCards.server";
+import { HAPPY_PAGE_DEFAULTS, isUntouchedWidgetRow } from "../utils/happyPageDefaults";
 
 const REVIEW_STATUSES = new Set(["pending", "approved", "rejected"]);
 
@@ -642,6 +643,8 @@ async function reviewsLoader({ request }) {
 
         popupEnabled:    true,
         popupDelay:      true,
+        createdAt:       true,
+        updatedAt:       true,
       },
     });
 
@@ -649,6 +652,12 @@ async function reviewsLoader({ request }) {
     // on that plan (e.g. it saved it, then downgraded), silently substitute
     // the free default instead of serving the locked layout.
     let finalSettings = settings || {};
+    // Happy Customers Page: shops that never saved its settings get its own layout.
+    if (widgetKey === "happy_page" && (!settings || isUntouchedWidgetRow(settings))) {
+      finalSettings = { ...finalSettings, ...HAPPY_PAGE_DEFAULTS };
+    }
+    const { createdAt: _c, updatedAt: _u, ...publicSettings } = finalSettings;
+    finalSettings = publicSettings;
     // A default heading (incl. the old French DB default) is sent as "" so the
     // widget shows its translation in the store's language instead.
     if (isStockHeading(finalSettings.heading)) finalSettings = { ...finalSettings, heading: "" };
@@ -816,6 +825,12 @@ const HAPPY_SORTS = {
   photos:  [{ createdAt: "desc" }],
 };
 
+// Default heading of the page when the merchant hasn't typed one.
+const HAPPY_HEADING = {
+  en: "Happy customers", hi: "खुश ग्राहक", es: "Clientes felices", fr: "Clients satisfaits", de: "Zufriedene Kunden",
+  it: "Clienti soddisfatti", pt: "Clientes satisfeitos", nl: "Tevreden klanten", ar: "عملاء سعداء", zh: "满意的顾客",
+  ja: "満足したお客様", ru: "Довольные покупатели", tr: "Mutlu müşteriler", pl: "Zadowoleni klienci", ko: "만족한 고객",
+};
 // "With photos" isn't in the shared translation tables yet.
 const HAPPY_WITH_PHOTOS = {
   en: "With photos", hi: "फ़ोटो वाले", es: "Con fotos", fr: "Avec photos", de: "Mit Fotos", it: "Con foto",
@@ -830,6 +845,7 @@ async function happyPage(shop, url) {
     ...(SLIDER_TRANSLATIONS[language] || SLIDER_TRANSLATIONS.en),
     ...(REVIEW_TRANSLATIONS[language] || REVIEW_TRANSLATIONS.en),
     withPhotos: HAPPY_WITH_PHOTOS[language] || HAPPY_WITH_PHOTOS.en,
+    happyHeading: HAPPY_HEADING[language] || HAPPY_HEADING.en,
   };
   const sort = HAPPY_SORTS[url.searchParams.get("sort")] ? url.searchParams.get("sort") : "newest";
   const perPage = Math.min(30, Math.max(1, parseInt(url.searchParams.get("limit"), 10) || 12));
