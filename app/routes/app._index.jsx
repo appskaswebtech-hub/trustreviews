@@ -11,6 +11,7 @@ import { confirmDialog, notify } from "../utils/dialogs";
 import { useActionFeedback } from "../utils/useActionFeedback";
 import ProBadge from "../components/ProBadge";
 import { APP_SETTINGS, isSettingOn } from "../utils/appSettings.server";
+import LocalDate from "../components/LocalDate";
 //import { syncSubscriptionStatus, isDevStore } from "../billing.server";
 
 const REVIEW_STATUSES = new Set(["pending", "approved", "rejected"]);
@@ -1482,7 +1483,7 @@ function ReviewRow({ review, onAction, t, selected, onToggleSelect }) {
               <div className="tr-dashboard-review-source" style={{ fontSize: 12, color: C.muted }}>
                 {review.source === "imported" ? "Imported" : "From your store"}
                 {" · "}
-                {new Date(review.createdAt).toLocaleDateString("en-IN", { day: "2-digit", month: "short", year: "numeric" })}
+                <LocalDate value={review.createdAt} locale="en-IN" options={{ day: "2-digit", month: "short", year: "numeric" }} />
               </div>
             </div>
             {review.mediaUrl && (

@@ -9,6 +9,18 @@ const cache = new Map(); // `${shop}:${id}` -> { at, card }
 
 const fresh = (entry) => entry && Date.now() - entry.at < TTL_MS;
 
+// When the Admin API can't be used for a shop (no offline session yet, e.g.
+// reinstall pending, or an API error), skip it for a few minutes instead of
+// failing (and logging) on every storefront request.
+const FAIL_TTL_MS = 5 * 60 * 1000;
+const failedShops = new Map(); // shop -> time of the last failure
+const recentlyFailed = (shop) => Date.now() - (failedShops.get(shop) || 0) < FAIL_TTL_MS;
+function noteFailure(shop, where, err) {
+  if (!recentlyFailed(shop)) console.error(`[productCards] ${where} failed for ${shop} (pausing 5 min):`, err?.message || err);
+  failedShops.set(shop, Date.now());
+  if (failedShops.size > 2000) failedShops.delete(failedShops.keys().next().value);
+}
+
 /**
  * @param {string} shop
  * @param {string[]} shopifyProductIds numeric Shopify product ids
@@ -22,7 +34,7 @@ export async function getProductCards(shop, shopifyProductIds) {
     if (fresh(hit)) out.set(id, hit.card);
     else missing.push(id);
   }
-  if (!missing.length) return out;
+  if (!missing.length || recentlyFailed(shop)) return out;
 
   try {
     const { admin } = await unauthenticated.admin(shop);
@@ -62,9 +74,40 @@ export async function getProductCards(shop, shopifyProductIds) {
     }
   } catch (err) {
     // Missing session / API error: cards render without the product row.
-    console.error("[productCards] lookup failed:", err?.message || err);
+    noteFailure(shop, "lookup", err);
   }
   return out;
+}
+
+// Whether a Shopify product id belongs to this shop, before a storefront
+// submission creates a Product row for it. Returns false only when Shopify
+// says the product doesn't exist; when the API can't be asked (no session,
+// error) it returns true, so real shoppers are never blocked.
+const existsCache = new Map(); // `${shop}:${id}` -> { at, exists }
+export async function productExists(shop, shopifyProductId) {
+  const id = String(shopifyProductId || "");
+  if (!/^\d+$/.test(id)) return false;
+  const key = `${shop}:${id}`;
+  const hit = existsCache.get(key);
+  if (hit && Date.now() - hit.at < TTL_MS) return hit.exists;
+  if (recentlyFailed(shop)) return true;
+  try {
+    const { admin } = await unauthenticated.admin(shop);
+    const response = await admin.graphql(
+      `#graphql
+        query ReviewProductExists($id: ID!) { product(id: $id) { id } }`,
+      { variables: { id: `gid://shopify/Product/${id}` } },
+    );
+    const json = await response.json();
+    if (json?.errors?.length) throw new Error(json.errors[0]?.message || "GraphQL error");
+    const exists = Boolean(json?.data?.product?.id);
+    if (existsCache.size >= MAX_ENTRIES) existsCache.delete(existsCache.keys().next().value);
+    existsCache.set(key, { at: Date.now(), exists });
+    return exists;
+  } catch (err) {
+    noteFailure(shop, "product check", err);
+    return true;
+  }
 }
 
 function remember(shop, id, card) {

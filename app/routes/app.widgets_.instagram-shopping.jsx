@@ -10,6 +10,7 @@ import { BRAND } from "../utils/brand";
 import { APP_SETTINGS, isSettingOn } from "../utils/appSettings.server";
 import { confirmDialog } from "../utils/dialogs";
 import { useActionFeedback } from "../utils/useActionFeedback";
+import LocalDate from "../components/LocalDate";
 
 const LABEL = { instagram: "Instagram", facebook: "Facebook" };
 
@@ -128,7 +129,7 @@ function ProviderRow({ p }) {
           <div style={{ fontWeight: 700, color: C.text }}>{LABEL[p.provider]}</div>
           <div style={{ fontSize: 13, color: C.muted }}>
             {p.connected
-              ? `Connected: ${p.accountName}${p.lastSyncedAt ? ` · synced ${new Date(p.lastSyncedAt).toLocaleString()}` : ""}`
+              ? <>Connected: {p.accountName}{p.lastSyncedAt && <> · synced <LocalDate value={p.lastSyncedAt} /></>}</>
               : p.configured ? "Not connected" : "Not available yet — the Meta app is not set up on this server."}
           </div>
         </div>

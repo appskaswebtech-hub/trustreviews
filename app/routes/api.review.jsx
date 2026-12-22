@@ -11,7 +11,8 @@ import { PRO_WIDGET_STYLES } from "../utils/proWidgets";
 import { batchRatings } from "../utils/ratings.server";
 import { getStorefrontContent } from "../utils/social-video.server";
 import { withDemoData } from "../utils/demoReviews.server";
-import { getProductCards } from "../utils/productCards.server";
+import { getProductCards, productExists } from "../utils/productCards.server";
+import { allowRequest, clientKey, TOO_MANY_MESSAGE } from "../utils/rateLimit.server";
 import { HAPPY_PAGE_DEFAULTS, isUntouchedWidgetRow } from "../utils/happyPageDefaults";
 
 const normalizeProductId = (value) => {
@@ -179,8 +180,14 @@ async function ensureStoreAndProduct(shop, rawProductId) {
     select: { id: true, autoPublish: true },
   });
 
+  // A product id the app hasn't seen before must be a real product of this
+  // shop, so random ids sent to the proxy don't pile up junk Product rows.
+  const where = { storeId_shopifyProductId: { storeId: store.id, shopifyProductId } };
+  const known = await prisma.product.findUnique({ where, select: { id: true } });
+  if (!known && !(await productExists(shop, shopifyProductId))) return null;
+
   const product = await prisma.product.upsert({
-    where: { storeId_shopifyProductId: { storeId: store.id, shopifyProductId } },
+    where,
     update: {},
     create: { storeId: store.id, shopifyProductId },
     select: { id: true, groupId: true },
@@ -943,9 +950,13 @@ async function castReviewVote(reviewId, voterId, wanted, retried = false) {
 export async function action({ request }) {
   const { shop, url } = await getScopedShop(request);
   const contentType = request.headers.get("content-type") || "";
+  // Spam protection: per shopper limits (see utils/rateLimit.server.js).
+  const limitKey = clientKey(request, shop);
+  const tooMany = () => Response.json({ success: false, message: TOO_MANY_MESSAGE, error: TOO_MANY_MESSAGE }, { status: 429 });
 
   // File upload
   if (contentType.includes("multipart/form-data")) {
+    if (!allowRequest("upload", limitKey)) return tooMany();
     try {
       const formData     = await request.formData();
       const file         = formData.get("file");
@@ -976,6 +987,7 @@ export async function action({ request }) {
 
   // Like / Dislike ("Was this review helpful?" voting)
   if (data.type === "like" || data.type === "dislike") {
+    if (!allowRequest("vote", limitKey)) return tooMany();
     const store = await prisma.store.findUnique({ where: { shop }, select: { id: true } });
     if (!store) return Response.json({ success: false }, { status: 404 });
 
@@ -997,6 +1009,7 @@ export async function action({ request }) {
 
   // Ask a question
   if (data.type === "question") {
+    if (!allowRequest("question", limitKey)) return tooMany();
     const scopedQProduct = await ensureStoreAndProduct(shop, data.productId);
     const question = clip(stripTags(data.question).trim(), 191).trim();
 
@@ -1019,6 +1032,7 @@ export async function action({ request }) {
   }
 
   // Create review
+  if (!allowRequest("review", limitKey)) return tooMany();
   const scopedProduct = await ensureStoreAndProduct(shop, data.productId);
   const comment       = normalizeComment(data.comment);
 
@@ -1070,11 +1084,17 @@ export async function action({ request }) {
 
   // Review-reward coupon (Advanced plan only): shown immediately on the
   // thank-you state, regardless of moderation status, since the point is to
-  // reward the act of reviewing.
+  // reward the act of reviewing. One code per email address per store: an
+  // email that already left a storefront review gets no second code.
   const couponSettings = await prisma.reviewCoupon.findUnique({ where: { shop } });
-  const coupon = couponSettings?.enabled && couponSettings.code && (await hasAdvancedAccess(shop))
-    ? { code: couponSettings.code, message: couponSettings.message }
-    : null;
+  const reviewerEmail = normalizeEmail(data.email);
+  let coupon = null;
+  if (couponSettings?.enabled && couponSettings.code && reviewerEmail && (await hasAdvancedAccess(shop))) {
+    const earlier = await prisma.review.count({
+      where: { storeId: scopedProduct.storeId, email: reviewerEmail, source: "storefront", id: { not: review.id } },
+    });
+    if (earlier === 0) coupon = { code: couponSettings.code, message: couponSettings.message };
+  }
 
   return Response.json({ success: true, review, coupon }, { status: 201 });
 }

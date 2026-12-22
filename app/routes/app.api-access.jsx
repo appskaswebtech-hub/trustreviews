@@ -13,6 +13,7 @@ import { BRAND } from "../utils/brand";
 import { confirmDialog, notify } from "../utils/dialogs";
 import ResultBanner from "../components/ResultBanner";
 import { useActionFeedback } from "../utils/useActionFeedback";
+import LocalDate from "../components/LocalDate";
 
 export async function loader({ request }) {
   const { session } = await authenticate.admin(request);
@@ -125,7 +126,7 @@ export default function ApiAccessPage() {
                     <button style={btn(copied === "key" ? "#1f7a4d" : "#303030")} onClick={() => copy(apiKey, "key")}>{copied === "key" ? "✓ Copied" : "Copy"}</button>
                   </div>
                   <div style={{ fontSize: 13, color: C.muted, marginTop: 10 }}>
-                    {lastUsedAt ? `Last used ${new Date(lastUsedAt).toLocaleString()}` : "Not used yet"}
+                    {lastUsedAt ? <>Last used <LocalDate value={lastUsedAt} /></> : "Not used yet"}
                   </div>
                   <div style={{ display: "flex", gap: 10, marginTop: 14 }}>
                     <button disabled={busy} style={btn("#303030")} onClick={() => run("generate", "Generate a new key? The current key stops working immediately.")}>Regenerate</button>

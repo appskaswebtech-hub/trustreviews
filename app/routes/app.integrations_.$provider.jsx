@@ -15,6 +15,7 @@ import { confirmDialog, notify } from "../utils/dialogs";
 import ResultBanner from "../components/ResultBanner";
 import { useActionFeedback } from "../utils/useActionFeedback";
 import SaveBar from "../components/SaveBar";
+import LocalDate from "../components/LocalDate";
 
 function maskKey(key) {
   if (!key || key.length <= 10) return "••••••••";
@@ -216,7 +217,7 @@ function FlowPage({ provider, connected, lastCheckedAt, fetcher, shop, adminBase
         <div style={{ display: "flex", alignItems: "center", gap: 10, marginBottom: 14 }} className="tr-app-routes-app-integrations-provider-div-4">
           <StatusDot connected={connected} />
           <strong style={{ fontSize: 14 }} className="tr-app-routes-app-integrations-provider-strong-5">{connected ? "Triggers enabled" : "Triggers disabled"}</strong>
-          {lastCheckedAt && <span style={{ fontSize: 12, color: C.muted }} className="tr-app-routes-app-integrations-provider-span-6">· since {new Date(lastCheckedAt).toLocaleString()}</span>}
+          {lastCheckedAt && <span style={{ fontSize: 12, color: C.muted }} className="tr-app-routes-app-integrations-provider-span-6">· since <LocalDate value={lastCheckedAt} /></span>}
         </div>
         <div style={{ display: "flex", gap: 8, flexWrap: "wrap" }} className="tr-app-routes-app-integrations-provider-div-7">
           {connected ? (
@@ -423,7 +424,7 @@ function ApiKeyPage({ provider, providerKey, hasKey, maskedKey, listId: savedLis
       <div style={{ display: "flex", alignItems: "center", gap: 8, marginBottom: 16 }} className="tr-app-routes-app-integrations-provider-div-55">
         <StatusDot connected={connected} />
         <strong style={{ fontSize: 13 }} className="tr-app-routes-app-integrations-provider-strong-56">{connected ? "Connected" : "Not connected"}</strong>
-        {lastCheckedAt && <span style={{ fontSize: 12, color: C.muted }} className="tr-app-routes-app-integrations-provider-span-57">· last checked {new Date(lastCheckedAt).toLocaleString()}</span>}
+        {lastCheckedAt && <span style={{ fontSize: 12, color: C.muted }} className="tr-app-routes-app-integrations-provider-span-57">· last checked <LocalDate value={lastCheckedAt} /></span>}
       </div>
 
       {/* Azure Translator: where to get a key/region, and a link to pricing */}

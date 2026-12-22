@@ -6,6 +6,7 @@ import { useState } from "react";
 import { notifyIntegrations } from "../utils/events.server";
 import { BRAND } from "../utils/brand";
 import { useActionFeedback } from "../utils/useActionFeedback";
+import LocalDate from "../components/LocalDate";
 
 export const loader = async ({ request }) => {
   const { admin, session } = await authenticate.admin(request);
@@ -213,7 +214,7 @@ function QuestionRow({ question, onAction }) {
           {question.status}
         </span>
         <span style={{ color: C.muted, fontSize: 11, whiteSpace: "nowrap" }} className="tr-app-routes-app-widgets-qa-manage-span-8">
-          {new Date(question.createdAt).toLocaleDateString("en-IN", { day: "2-digit", month: "short", year: "numeric" })}
+          <LocalDate value={question.createdAt} locale="en-IN" options={{ day: "2-digit", month: "short", year: "numeric" }} />
         </span>
       </div>
       <p style={{ fontSize: 13, color: C.text, margin: "0 0 10px" }} className="tr-app-routes-app-widgets-qa-manage-p-9">{question.question}</p>

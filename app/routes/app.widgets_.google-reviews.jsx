@@ -10,6 +10,7 @@ import WidgetCustomizeShell, {
 import GoogleReviewsPreview, { GOOGLE_REVIEWS_STYLE_OPTIONS } from "../components/GoogleReviewsPreview";
 import { hasAdvancedAccess } from "../utils/planGuard.server";
 import { useActionFeedback } from "../utils/useActionFeedback";
+import LocalDate from "../components/LocalDate";
 
 export async function loader({ request }) {
   const { session } = await authenticate.admin(request);
@@ -767,7 +768,7 @@ function GoogleReviewsWidgetPageInner({ onDiscard }) {
                   </div>
                   <div style={{ fontSize: 11.5, color: SHELL_C.muted, marginBottom: 10 }} className="tr-app-routes-app-widgets-google-reviews-div-18">
                     {fullReviewCount} review(s) synced
-                    {businessConnection.lastSyncedAt && ` · last synced ${new Date(businessConnection.lastSyncedAt).toLocaleString()}`}
+                    {businessConnection.lastSyncedAt && <> · last synced <LocalDate value={businessConnection.lastSyncedAt} /></>}
                   </div>
                   <button
                     onClick={handleSyncBusiness} data-no-dirty="true"
@@ -853,7 +854,7 @@ function GoogleReviewsWidgetPageInner({ onDiscard }) {
                 )}
                 {widget.lastFetchedAt && (
                   <div style={{ marginTop: 6, fontSize: 11, color: SHELL_C.muted }} className="tr-app-routes-app-widgets-google-reviews-div-27">
-                    Last synced {new Date(widget.lastFetchedAt).toLocaleString()}
+                    Last synced <LocalDate value={widget.lastFetchedAt} />
                   </div>
                 )}
               </div>

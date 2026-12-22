@@ -1,5 +1,15 @@
 import crypto from "crypto";
 import prisma from "../db.server";
+import { deleteUploadedFiles } from "../utils/uploads.server";
+
+// A file is kept while any remaining review still points at it.
+const fileStillUsed = async (name) =>
+  (await prisma.review.count({ where: { mediaUrl: { endsWith: `/uploads/${name}` } } })) > 0;
+
+// Media URLs of the reviews matching `where`, read before they are deleted.
+const reviewMedia = async (where) =>
+  (await prisma.review.findMany({ where: { ...where, mediaUrl: { not: null } }, select: { mediaUrl: true } }))
+    .map((r) => r.mediaUrl);
 
 // Every table keyed by the shop domain. Store-linked tables (products,
 // reviews, questions, AI summaries, translations, votes) are removed by the
@@ -13,17 +23,20 @@ const SHOP_KEYED_MODELS = [
 ];
 
 // customers/redact: erase what the app holds about one customer in one shop —
-// the reviews and questions they submitted (matched by email) and their
-// helpful/not-helpful votes (stored as "c:<customer id>").
+// the reviews and questions they submitted (matched by email), the photos and
+// videos they uploaded with those reviews, and their helpful/not-helpful
+// votes (stored as "c:<customer id>").
 async function redactCustomer(shop, data) {
   const store = await prisma.store.findUnique({ where: { shop } });
   if (!store) return;
   const email = data?.customer?.email?.trim();
   const customerId = data?.customer?.id;
   if (email) {
+    const media = await reviewMedia({ storeId: store.id, email });
     const reviews = await prisma.review.deleteMany({ where: { storeId: store.id, email } });
     const questions = await prisma.question.deleteMany({ where: { storeId: store.id, email } });
-    console.log(`[customers/redact] ${shop}: deleted ${reviews.count} reviews, ${questions.count} questions`);
+    const files = await deleteUploadedFiles(media, fileStillUsed);
+    console.log(`[customers/redact] ${shop}: deleted ${reviews.count} reviews, ${questions.count} questions, ${files} files`);
   }
   if (customerId) {
     await prisma.reviewVote.deleteMany({
@@ -32,8 +45,11 @@ async function redactCustomer(shop, data) {
   }
 }
 
-// shop/redact (sent 48 hours after uninstall): delete everything for the shop.
+// shop/redact (sent 48 hours after uninstall): delete everything for the shop,
+// including the review photos/videos in public/uploads.
 async function redactShop(shop) {
+  const store = await prisma.store.findUnique({ where: { shop }, select: { id: true } });
+  const media = store ? await reviewMedia({ storeId: store.id }) : [];
   for (const model of SHOP_KEYED_MODELS) {
     try {
       await prisma[model].deleteMany({ where: { shop } });
@@ -42,7 +58,8 @@ async function redactShop(shop) {
     }
   }
   await prisma.store.deleteMany({ where: { shop } });
-  console.log(`[shop/redact] ${shop}: all shop data deleted`);
+  const files = await deleteUploadedFiles(media, fileStillUsed);
+  console.log(`[shop/redact] ${shop}: all shop data deleted, ${files} files`);
 }
 
 export const action = async ({ request }) => {

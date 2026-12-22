@@ -71,7 +71,7 @@ function BadgePreview({ cfg, style, average = 4.7, count = 13 }) {
       <div style={{ ...shared, gap: 6, flexWrap: "wrap" }} className="tr-app-routes-app-widget-settings-div-12">
         <StarRow average={average} cfg={cfg} />
         <span style={{ fontSize: cfg.countFontSize + 2, fontWeight: 600, color: "#111827" }} className="tr-app-routes-app-widget-settings-span-13">
-          {average.toFixed(1)} Stars From {count.toLocaleString()} Reviews
+          {average.toFixed(1)} Stars From {count.toLocaleString("en-US")} Reviews
           {cfg.secondaryStat ? <span style={{ color: cfg.countColor, fontWeight: 500 }} className="tr-app-routes-app-widget-settings-span-14"> | {cfg.secondaryStat}</span> : null}
         </span>
       </div>

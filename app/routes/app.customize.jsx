@@ -8,6 +8,7 @@ import { BRAND } from "../utils/brand";
 import { confirmDialog, notify } from "../utils/dialogs";
 import { useActionFeedback } from "../utils/useActionFeedback";
 import ProBadge from "../components/ProBadge";
+import LocalDate from "../components/LocalDate";
 
 // Feeds this shop's real reviews/rating stats into BlockMockup, wherever it's
 // rendered (top-level canvas, column children, the Preview modal) — set via
@@ -815,7 +816,7 @@ function BlockMockup({ block, compact = false, editable = false, onUpdateBlock }
             {st.showAvatar!==false && <div style={{ width:12, height:12, borderRadius:"50%", background:st.accentColor||"#6B1A2C", flexShrink:0 }}  className="tr-app-routes-app-customize-div-112"/>}
             <span style={{ fontSize:7, fontWeight:600 }} className="tr-app-routes-app-customize-span-113">{r.customer||"Customer"}</span>
           </div>,
-          date: st.showDate!==false && r.createdAt && <div key="date" style={{ fontSize:6.5, color:"#6b7280" }} className="tr-app-routes-app-customize-div-114">{new Date(r.createdAt).toLocaleDateString()}</div>,
+          date: st.showDate!==false && r.createdAt && <div key="date" style={{ fontSize:6.5, color:"#6b7280" }} className="tr-app-routes-app-customize-div-114"><LocalDate value={r.createdAt} options={{ year: "numeric", month: "numeric", day: "numeric" }} /></div>,
           stars: <div key="stars" style={{ fontSize:8, color:st.accentColor||"#6B1A2C", marginBottom:2 }} className="tr-app-routes-app-customize-div-115">{"★".repeat(r.rating||5)}</div>,
           title: r.title && <div key="title" style={{ fontSize:7, fontWeight:700, marginBottom:2 }} className="tr-app-routes-app-customize-div-116">{r.title}</div>,
           comment: <div key="comment" style={{ fontSize:7, color:"#5C5F62" }} className="tr-app-routes-app-customize-div-117">{(r.comment||"Great product…").slice(0,40)}…</div>,

@@ -298,7 +298,7 @@ function SummaryBar({ s }) {
     <div style={{ display: "flex", alignItems: "center", gap: 12, marginBottom: 20, flexWrap: "wrap" }} className="tr-app-routes-app-customize-id-div-30">
       <StarsRow rating={5} s={s} size={20} />
       <span style={{ fontSize: 20, fontWeight: 600, color: s.textColor }} className="tr-app-routes-app-customize-id-span-31">{avg}</span>
-      <span style={{ fontSize: 13, color: s.mutedColor }} className="tr-app-routes-app-customize-id-span-32">based on {total.toLocaleString()} reviews</span>
+      <span style={{ fontSize: 13, color: s.mutedColor }} className="tr-app-routes-app-customize-id-span-32">based on {total.toLocaleString("en-US")} reviews</span>
       <div style={{ marginLeft: "auto" }} className="tr-app-routes-app-customize-id-div-33"><WriteBtn /></div>
     </div>
   );
@@ -309,7 +309,7 @@ function SummaryBar({ s }) {
         <div style={{ textAlign: "center" }} className="tr-app-routes-app-customize-id-div-36">
           <div style={{ fontSize: 38, fontWeight: 600, color: s.textColor, lineHeight: 1 }} className="tr-app-routes-app-customize-id-div-37">{avg}</div>
           <div style={{ margin: "4px 0 2px" }} className="tr-app-routes-app-customize-id-div-38"><StarsRow rating={5} s={s} size={16} /></div>
-          <div style={{ fontSize: 11, color: s.mutedColor }} className="tr-app-routes-app-customize-id-div-39">{total.toLocaleString()} reviews</div>
+          <div style={{ fontSize: 11, color: s.mutedColor }} className="tr-app-routes-app-customize-id-div-39">{total.toLocaleString("en-US")} reviews</div>
         </div>
       </div>
       <WriteBtn />
@@ -321,7 +321,7 @@ function SummaryBar({ s }) {
       <div style={{ textAlign: "center", minWidth: 80 }} className="tr-app-routes-app-customize-id-div-41">
         <div style={{ fontSize: 44, fontWeight: 600, color: s.textColor, lineHeight: 1 }} className="tr-app-routes-app-customize-id-div-42">{avg}</div>
         <div style={{ margin: "5px 0 3px" }} className="tr-app-routes-app-customize-id-div-43"><StarsRow rating={5} s={s} size={17} /></div>
-        <div style={{ fontSize: 11, color: s.mutedColor }} className="tr-app-routes-app-customize-id-div-44">{total.toLocaleString()} reviews</div>
+        <div style={{ fontSize: 11, color: s.mutedColor }} className="tr-app-routes-app-customize-id-div-44">{total.toLocaleString("en-US")} reviews</div>
       </div>
       {s.showRatingBars && (
         <div style={{ flex: 1, display: "flex", flexDirection: "column", gap: 5, justifyContent: "center", minWidth: 160 }} className="tr-app-routes-app-customize-id-div-45">

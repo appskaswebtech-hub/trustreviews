@@ -63,3 +63,22 @@ export function cleanStorefrontMediaUrl(value) {
   if (!url || url.length > 191 || !OWN_UPLOAD_RE.test(url) || url.includes("..")) return null;
   return url;
 }
+
+// Deletes uploaded review files from public/uploads (GDPR redact). Takes the
+// review media URLs; only names our upload endpoint generates are touched, and
+// a file still used by another review is kept.
+const OWN_NAME_RE = /\/uploads\/(\d+-[A-Za-z0-9._-]+)$/;
+export async function deleteUploadedFiles(mediaUrls, isStillUsed = async () => false) {
+  let deleted = 0;
+  for (const name of new Set((mediaUrls || []).map((u) => OWN_NAME_RE.exec(String(u || ""))?.[1]).filter(Boolean))) {
+    if (name.includes("..") || path.basename(name) !== name) continue;
+    try {
+      if (await isStillUsed(name)) continue;
+      await fs.promises.unlink(path.join(UPLOAD_DIR, name));
+      deleted++;
+    } catch (err) {
+      if (err?.code !== "ENOENT") console.error("[uploads] delete failed:", name, err?.message || err);
+    }
+  }
+  return deleted;
+}
