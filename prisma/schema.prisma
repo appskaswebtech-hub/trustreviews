@@ -588,3 +588,28 @@ model AppSetting {
   value     String
   updatedAt DateTime @default(now()) @updatedAt
 }
+
+// Merchant feedback about the app itself, collected by the admin popup
+// (components/AppFeedbackModal.jsx, routes/app.feedback.jsx).
+model AppFeedback {
+  id        Int      @id @default(autoincrement())
+  shop      String
+  rating    Int
+  message   String   @db.Text
+  createdAt DateTime @default(now())
+
+  @@index([shop])
+}
+
+// One row per shop: when the merchant first opened the app, how often the
+// feedback popup was shown today (max 3 a day), and whether it was closed
+// with the X (never again) or submitted (never again).
+model AppFeedbackPrompt {
+  shop        String    @id
+  firstSeenAt DateTime  @default(now())
+  shownDay    String?
+  shownCount  Int       @default(0)
+  dismissedAt DateTime?
+  submittedAt DateTime?
+  updatedAt   DateTime  @default(now()) @updatedAt
+}

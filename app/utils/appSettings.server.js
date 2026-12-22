@@ -28,6 +28,10 @@ export const APP_SETTINGS = {
   // "on"  = Instagram & Facebook widgets and their connect page are available.
   // "off" = they are hidden from the Widgets page and the connect page redirects.
   socialWidgets: { key: "widgets.instagram_facebook", fallback: "off" },
+  // "on"  = the admin feedback popup ("How are you finding Trust Reviews?")
+  //         opens 30 min after first use, max 3 times a day until closed with
+  //         the X or submitted. "off" = never shown. See appFeedback.server.js.
+  feedbackPopup: { key: "feedback.popup", fallback: "off" },
 };
 
 const TTL_MS = 30 * 1000;

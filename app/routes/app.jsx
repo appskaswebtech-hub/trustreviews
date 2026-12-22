@@ -16,6 +16,8 @@ import { APP_SETTINGS, isSettingOn } from "../utils/appSettings.server";
 import { connectSupportly, getSupportlyStatus } from "../supportly.server";
 import EmbeddedOnboardingModal from "../components/EmbeddedOnboardingModal";
 import FreePlanUpsellModal from "../components/FreePlanUpsellModal";
+import AppFeedbackModal from "../components/AppFeedbackModal";
+import { getFeedbackPrompt } from "../utils/appFeedback.server";
 import HelpButton from "../components/HelpButton";
 import AdminTitleBar from "../components/AdminTitleBar";
 import SetupPrompts from "../components/SetupPrompts";
@@ -161,6 +163,13 @@ export const loader = async ({ request }) => {
     supportlyChat = registered.ok;
   }
 
+  // Admin feedback popup (AppSetting "feedback.popup"): 30 min after first
+  // use, max 3 times a day, X hides it for that day, Submit for good. Not stacked on
+  // top of the onboarding or upsell popups.
+  const feedbackPrompt = onboardingUrl || onboardingModalData || showFreeUpsell
+    ? null
+    : await getFeedbackPrompt(session.shop);
+
   return {
     apiKey: process.env.SHOPIFY_API_KEY || "",
     lang: store?.language || "en",
@@ -171,11 +180,12 @@ export const loader = async ({ request }) => {
     showPromos,
     showFreeUpsell,
     supportlyChat,
+    feedbackPrompt,
   };
 };
 
 export default function App() {
-  const { apiKey, onboardingUrl, onboardingModalData, onboardingPrompt, upsellPrompt, showPromos, showFreeUpsell, supportlyChat } = useLoaderData();
+  const { apiKey, onboardingUrl, onboardingModalData, onboardingPrompt, upsellPrompt, showPromos, showFreeUpsell, supportlyChat, feedbackPrompt } = useLoaderData();
 
   // AppProvider stays mounted regardless — it's what loads the App Bridge
   // script, and App Bridge is *required* to break out of the Shopify admin
@@ -247,6 +257,7 @@ export default function App() {
 
           {onboardingModalData && <EmbeddedOnboardingModal {...onboardingModalData} />}
           {!onboardingModalData && showFreeUpsell && <FreePlanUpsellModal />}
+          {feedbackPrompt && <AppFeedbackModal showInMs={feedbackPrompt.showInMs} />}
         </PolarisProvider>
       )}
     </AppProvider>
