@@ -472,9 +472,9 @@ function WidgetCustomizePageInner({ onDiscard }) {
                   value={style}
                   onChange={setStyle}
                   options={STYLE_OPTIONS.map((o) => (PRO_WIDGET_STYLES.has(o.value)
-                    ? { ...o, label: `${o.label} ★ PRO`, disabled: !isPro && o.value !== style }
+                    ? { ...o, label: `${o.label} (Advanced)`, disabled: !isPro && o.value !== style }
                     : o))}
-                  helpText={isPro ? undefined : "Designs marked ★ PRO need the Advanced plan."}
+                  helpText={isPro ? undefined : "Designs marked (Advanced) need the Advanced plan."}
                 />
               )}
               {has("accent") && <ColorField label="Accent Color" value={accentColor} onChange={setAccentColor} />}

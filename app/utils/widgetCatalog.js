@@ -81,7 +81,7 @@ export const WIDGETS = [
     bg: "linear-gradient(135deg,#fef3c7,#fde68a)",
     badge: "NEW",
     // 8 of its layouts need the Advanced plan (homepageReviewLayouts.js).
-    proLabel: "PRO LAYOUTS",
+    proLabel: "ADVANCED LAYOUTS",
   },
   {
     key: "custom_template",
@@ -94,7 +94,7 @@ export const WIDGETS = [
     bg: "linear-gradient(135deg,#ede9fe,#c4b5fd)",
     badge: "NEW",
     // The Page Builder (Custom Template Builder) needs the Advanced plan.
-    proLabel: "PRO BUILDER",
+    proLabel: "ADVANCED BUILDER",
   },
   {
     key: "review_widget",

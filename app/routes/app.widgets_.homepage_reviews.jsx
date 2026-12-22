@@ -2090,7 +2090,7 @@ export default function HomepageReviewsSettings() {
                     }}
                     className="tr-app-routes-app-widgets-homepage-reviews-span-148"
                   >
-                    Pro
+                    Advanced
                   </span>
                 )}
 

@@ -1,11 +1,11 @@
 // app/components/ProBadge.jsx
 //
-// Small "PRO" pill shown next to every feature that needs the Advanced plan
+// Small "★ ADVANCED" pill shown next to every feature that needs the Advanced plan
 // (page titles, tabs, widget cards), so merchants can see at a glance which
-// features are Pro. Shown on every plan: it labels the feature, not a lock.
+// features are Advanced-only. Shown on every plan: it labels the feature, not a lock.
 // Colours match the widget-card badge (#8A5A00 on #FEF3DC, 5.3:1 contrast).
 
-export default function ProBadge({ size = "md", label = "PRO", style }) {
+export default function ProBadge({ size = "md", label = "ADVANCED", style }) {
   const small = size === "sm";
   return (
     <span
