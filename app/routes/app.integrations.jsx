@@ -2,7 +2,8 @@
 import { Link, useLoaderData, useNavigate } from "react-router";
 import { authenticate } from "../shopify.server";
 import db from "../db.server";
-import { PROVIDER_META } from "../utils/providers";
+import { PROVIDER_META, GOOGLE_PROVIDER_KEYS } from "../utils/providers";
+import { APP_SETTINGS, isSettingOn } from "../utils/appSettings.server";
 import { hasAdvancedAccess } from "../utils/planGuard.server";
 import AdvancedPaywall from "../components/AdvancedPaywall";
 import ProBadge from "../components/ProBadge";
@@ -18,7 +19,8 @@ export async function loader({ request }) {
   });
 
   const connectedByProvider = Object.fromEntries(rows.map((r) => [r.provider, r.connected]));
-  return { connectedByProvider, isPro };
+  const googleOn = await isSettingOn(APP_SETTINGS.googleIntegrations);
+  return { connectedByProvider, isPro, googleOn };
 }
 
 const C = {
@@ -83,7 +85,7 @@ function ProviderCard({ providerKey, provider, connected }) {
 }
 
 export default function IntegrationsGalleryPage() {
-  const { connectedByProvider, isPro } = useLoaderData();
+  const { connectedByProvider, isPro, googleOn } = useLoaderData();
 
   if (!isPro) {
     return (
@@ -93,7 +95,7 @@ export default function IntegrationsGalleryPage() {
           description="Connect an email platform to sync review and Q&A events for automations."
           features={[
             "Klaviyo, Omnisend, Mailchimp, HubSpot, Zapier/Webhook & Shopify Flow",
-            "Google Merchant Center sync",
+            ...(googleOn ? ["Google Merchant Center sync"] : []),
             "Azure Translator",
             "Everything else in Advanced",
           ]}
@@ -114,7 +116,7 @@ export default function IntegrationsGalleryPage() {
         display: "grid", gridTemplateColumns: "repeat(auto-fill, minmax(220px, 1fr))",
         gap: 16,
       }} className="tr-app-routes-app-integrations-div-12">
-        {Object.entries(PROVIDER_META).map(([key, provider]) => (
+        {Object.entries(PROVIDER_META).filter(([key]) => googleOn || !GOOGLE_PROVIDER_KEYS.has(key)).map(([key, provider]) => (
           <ProviderCard
             key={key}
             providerKey={key}

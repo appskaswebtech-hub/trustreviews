@@ -215,3 +215,6 @@ export const PROVIDER_META = {
     ],
   },
 };
+
+// Integrations hidden unless AppSetting "integrations.google" is on.
+export const GOOGLE_PROVIDER_KEYS = new Set(["google_merchant", "google_feed"]);

@@ -32,6 +32,11 @@ export const APP_SETTINGS = {
   //         opens 30 min after first use, max 3 times a day until closed with
   //         the X or submitted. "off" = never shown. See appFeedback.server.js.
   feedbackPopup: { key: "feedback.popup", fallback: "off" },
+  // "on"  = the Google Merchant Center and Google Reviews Feed integrations
+  //         are listed on the Integrations page. "off" = their cards are hidden
+  //         and their pages redirect. Already-connected shops keep syncing and
+  //         their feed URL keeps working either way.
+  googleIntegrations: { key: "integrations.google", fallback: "off" },
 };
 
 const TTL_MS = 30 * 1000;

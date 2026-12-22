@@ -4,7 +4,8 @@ import { useLoaderData, useFetcher, redirect } from "react-router";
 import BackLink from "../components/BackLink";
 import { authenticate } from "../shopify.server";
 import db from "../db.server";
-import { PROVIDER_META } from "../utils/providers";
+import { PROVIDER_META, GOOGLE_PROVIDER_KEYS } from "../utils/providers";
+import { APP_SETTINGS, isSettingOn } from "../utils/appSettings.server";
 import { TESTERS, getMailchimpLists } from "../utils/integrations.server";
 import { syncAllApprovedReviews } from "../utils/google-merchant.server";
 import { generateFeedToken, buildFeedUrl } from "../utils/google-feed.server";
@@ -27,6 +28,9 @@ export const loader = async ({ request, params }) => {
   const providerKey = params.provider;
   const meta = PROVIDER_META[providerKey];
   if (!meta) throw redirect("/app/integrations");
+  if (GOOGLE_PROVIDER_KEYS.has(providerKey) && !(await isSettingOn(APP_SETTINGS.googleIntegrations))) {
+    throw redirect("/app/integrations");
+  }
 
   const isPro = await hasAdvancedAccess(session.shop);
   if (!isPro) return { providerKey, provider: meta, isPro };
@@ -73,6 +77,9 @@ export const action = async ({ request, params }) => {
   const meta = PROVIDER_META[providerKey];
   const test = TESTERS[providerKey];
   if (!meta || !test) throw redirect("/app/integrations");
+  if (GOOGLE_PROVIDER_KEYS.has(providerKey) && !(await isSettingOn(APP_SETTINGS.googleIntegrations))) {
+    return { ok: false, message: "This integration isn't available right now." };
+  }
 
   const isPro = await hasAdvancedAccess(session.shop);
   if (!isPro) return { ok: false, message: "Integrations require the Advanced plan." };
