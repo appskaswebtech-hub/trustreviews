@@ -27,10 +27,11 @@ const NAV = [
 
 export const SITE_CSS = `
 html, body { margin:0; padding:0; }
-html { scroll-behavior:smooth; }
+body { overflow-x:hidden; }
+.ps [id] { scroll-margin-top:84px; }
 .ps { --text:#303030; --muted:#616161; --border:#e3e3e3; --bg:#f6f6f7; --navy:#10224A; --blue:#2B6CB0; --accent:#303030;
   background:var(--bg); color:var(--text); min-height:100vh;
-  font-family: Inter, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; line-height:1.6; overflow-x:hidden; }
+  font-family: Inter, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; line-height:1.6; overflow-x:clip; }
 .ps * { box-sizing:border-box; }
 .ps a { color:var(--blue); }
 .ps a:focus-visible, .ps button:focus-visible, .ps summary:focus-visible { outline:2px solid #005bd3; outline-offset:2px; }
@@ -81,16 +82,36 @@ html { scroll-behavior:smooth; }
 .ps-anim .rv { opacity:0; transform:translateY(26px); transition:opacity .7s cubic-bezier(.2,.7,.2,1), transform .7s cubic-bezier(.2,.7,.2,1); transition-delay:var(--d, 0s); }
 .ps-anim .rv.in { opacity:1; transform:none; }
 
+/* Mobile menu */
+.ps-burger { display:none; width:40px; height:40px; border-radius:10px; border:1px solid var(--border); background:#fff; color:var(--text); cursor:pointer; align-items:center; justify-content:center; flex-shrink:0; -webkit-tap-highlight-color:transparent; }
+.ps-burger span, .ps-burger span::before, .ps-burger span::after { display:block; width:18px; height:2px; border-radius:2px; background:currentColor; position:relative; transition:transform .25s ease, background .25s ease; }
+.ps-burger span::before, .ps-burger span::after { content:""; position:absolute; left:0; }
+.ps-burger span::before { top:-6px; } .ps-burger span::after { top:6px; }
+.ps-burger[aria-expanded="true"] span { background:transparent; }
+.ps-burger[aria-expanded="true"] span::before { transform:translateY(6px) rotate(45deg); }
+.ps-burger[aria-expanded="true"] span::after { transform:translateY(-6px) rotate(-45deg); }
+.ps-mnav { display:none; }
+
 @media (max-width:860px) {
   .ps-nav { display:none; }
   .ps-top-in .ps-btn { margin-left:auto; }
+  .ps-burger { display:inline-flex; }
+  .ps-mnav { display:block; position:absolute; left:0; right:0; top:100%; background:#fff; border-bottom:1px solid var(--border); box-shadow:0 14px 28px rgba(16,34,74,.1); padding:8px 16px 16px;
+    opacity:0; transform:translateY(-8px); visibility:hidden; transition:opacity .2s ease, transform .2s ease, visibility 0s linear .2s; }
+  .ps-mnav.open { opacity:1; transform:none; visibility:visible; transition:opacity .2s ease, transform .2s ease; }
+  .ps .ps-mnav a.lnk { display:block; padding:13px 8px; font-size:16px; color:var(--text); text-decoration:none; border-bottom:1px solid #f1f1f1; -webkit-tap-highlight-color:transparent; }
+  .ps .ps-mnav a.lnk.on { font-weight:600; }
+  .ps-mnav .ps-btn { width:100%; margin-top:14px; }
   .ps-sec { padding:64px 0; }
   .ps-h2 { font-size:30px; }
   .ps-foot-in { grid-template-columns:1fr; justify-items:center; text-align:center; }
   .ps-foot .copy { justify-self:center; }
 }
+@media (max-width:480px) {
+  .ps-top-in > .ps-btn { display:none; }
+  .ps-burger { margin-left:auto; }
+}
 @media (prefers-reduced-motion: reduce) {
-  html { scroll-behavior:auto; }
   .ps *, .ps *::before, .ps *::after { animation:none !important; transition:none !important; }
   .ps-anim .rv { opacity:1; transform:none; }
 }
@@ -114,15 +135,65 @@ export function useReveal() {
   }, []);
 }
 
+// Scroll to a section ourselves, below the sticky header. Letting the browser
+// jump to "#id" races React Router's own scroll handling, which in Safari
+// often left the page where it was.
+function scrollToSection(id, smooth = true) {
+  const el = id && document.getElementById(id);
+  if (!el) return false;
+  const header = document.querySelector(".ps-top");
+  const offset = (header ? header.getBoundingClientRect().height : 64) + 12;
+  const top = el.getBoundingClientRect().top + window.pageYOffset - offset;
+  const reduce = window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+  window.scrollTo({ top: Math.max(0, top), behavior: smooth && !reduce ? "smooth" : "auto" });
+  return true;
+}
+
 export function PublicHeader() {
   const { pathname } = useLocation();
   const [scrolled, setScrolled] = useState(false);
+  const [menuOpen, setMenuOpen] = useState(false);
+
   useEffect(() => {
     const onScroll = () => setScrolled(window.scrollY > 8);
     onScroll();
     window.addEventListener("scroll", onScroll, { passive: true });
     return () => window.removeEventListener("scroll", onScroll);
   }, []);
+
+  // Arriving from another page with a #section (e.g. /about -> /home#pricing):
+  // scroll there once the page has laid out.
+  useEffect(() => {
+    const id = window.location.hash.slice(1);
+    if (!id) return undefined;
+    const t = setTimeout(() => scrollToSection(id, false), 60);
+    return () => clearTimeout(t);
+  }, []);
+
+  // Close the mobile menu with Escape or when the screen gets wide.
+  useEffect(() => {
+    if (!menuOpen) return undefined;
+    const onKey = (e) => { if (e.key === "Escape") setMenuOpen(false); };
+    const onResize = () => { if (window.innerWidth > 860) setMenuOpen(false); };
+    window.addEventListener("keydown", onKey);
+    window.addEventListener("resize", onResize);
+    return () => { window.removeEventListener("keydown", onKey); window.removeEventListener("resize", onResize); };
+  }, [menuOpen]);
+
+  // Same-page "#section" links scroll smoothly without a navigation; links to
+  // other pages load normally.
+  const onNavClick = (e, href) => {
+    setMenuOpen(false);
+    const url = new URL(href, window.location.href);
+    if (url.pathname === window.location.pathname && url.hash) {
+      e.preventDefault();
+      if (scrollToSection(url.hash.slice(1))) {
+        window.history.replaceState(window.history.state, "", url.hash);
+      }
+    }
+  };
+
+  const isOn = (href) => (href.startsWith("/") && !href.includes("#") && pathname === href);
 
   return (
     <header className={`ps-top${scrolled ? " scrolled" : ""}`}>
@@ -133,11 +204,27 @@ export function PublicHeader() {
         </a>
         <nav className="ps-nav" aria-label="Main">
           {NAV.map((n) => (
-            <a key={n.href} href={n.href} className={pathname === n.href ? "on" : undefined}>{n.label}</a>
+            <a key={n.href} href={n.href} className={isOn(n.href) ? "on" : undefined} onClick={(e) => onNavClick(e, n.href)}>{n.label}</a>
           ))}
         </nav>
         <a className="ps-btn ps-btn-primary ps-btn-sm" href={SITE.installUrl}>Add to Shopify <span className="arr">→</span></a>
+        <button
+          type="button"
+          className="ps-burger"
+          aria-label={menuOpen ? "Close menu" : "Open menu"}
+          aria-expanded={menuOpen}
+          aria-controls="ps-mobile-menu"
+          onClick={() => setMenuOpen((o) => !o)}
+        >
+          <span />
+        </button>
       </div>
+      <nav id="ps-mobile-menu" className={`ps-mnav${menuOpen ? " open" : ""}`} aria-label="Mobile">
+        {NAV.map((n) => (
+          <a key={n.href} href={n.href} className={`lnk${isOn(n.href) ? " on" : ""}`} tabIndex={menuOpen ? undefined : -1} onClick={(e) => onNavClick(e, n.href)}>{n.label}</a>
+        ))}
+        <a className="ps-btn ps-btn-primary" href={SITE.installUrl} tabIndex={menuOpen ? undefined : -1}>Add to Shopify <span className="arr">→</span></a>
+      </nav>
     </header>
   );
 }
