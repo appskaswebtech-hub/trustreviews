@@ -9,9 +9,8 @@ export const SITE = {
   company: "KAS Web Tech Solutions",
   email: "apps.kaswebtech@gmail.com",
   logo: "/images/trust-reviews-logo.png",
-  // Where "Add to Shopify" goes. "/" is the app's own install page (enter the
-  // store domain). Replace with the App Store listing URL once it is live.
-  installUrl: "/",
+  // Where every "Add to Shopify" / pricing button goes: the App Store listing.
+  installUrl: "https://apps.shopify.com/trust-reviews",
   installGuide: "/how-to-install-widgets",
   sisterApp: { name: "WishKeeper", url: "https://wishkeeper.kaswebtechsolutions.com/home" },
 };

@@ -330,7 +330,7 @@ export default function Home() {
                 <a className="ps-btn ps-btn-primary" href={SITE.installUrl}>Start free trial <span className="arr">→</span></a>
               </div>
             </div>
-            <p className="ps-center hm-price-foot rv">Billed through Shopify. Development stores get Advanced free.</p>
+            <p className="ps-center hm-price-foot rv">Billed through Shopify. Development stores get Advanced free. <a href={SITE.installUrl}>View {SITE.appName} on the Shopify App Store →</a></p>
           </div>
         </section>
 
