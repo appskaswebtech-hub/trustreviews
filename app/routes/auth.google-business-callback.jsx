@@ -1,13 +1,15 @@
 import { exchangeCodeForTokens, resolveShopFromState } from "../utils/google-business.server";
 
+const esc = (s) => String(s).replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+
 function htmlResponse(message, ok) {
   return new Response(
-    `<!doctype html><html><body style="font-family:sans-serif;text-align:center;padding:60px 20px;">
+    `<!doctype html><html><head><meta charset="utf-8"></head><body style="font-family:sans-serif;text-align:center;padding:60px 20px;">
       <h2>${ok ? "✅ Connected" : "❌ Connection failed"}</h2>
-      <p>${message}</p>
+      <p>${esc(message)}</p>
       <p>You can close this tab and return to the app.</p>
     </body></html>`,
-    { headers: { "Content-Type": "text/html" } },
+    { headers: { "Content-Type": "text/html; charset=utf-8" } },
   );
 }
 

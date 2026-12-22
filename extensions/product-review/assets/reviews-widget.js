@@ -89,7 +89,7 @@
     // Uploaded media is stored as a relative path ("/uploads/x.mp4") served by
     // our app, not the storefront — prefix the app domain. Imported reviews
     // already carry an absolute CDN URL and are left as-is.
-    function resolveMedia(url) { return (!url || /^(https?:)?\/\//i.test(url) || url.indexOf('data:') === 0) ? url : 'https://trustreviews.kaswebtechsolutions.com' + url; }
+    function resolveMedia(url) { if (url && /["'()<>\s\\]/.test(url)) return null; return (!url || /^(https?:)?\/\//i.test(url) || url.indexOf('data:') === 0) ? url : 'https://trustreviews.kaswebtechsolutions.com' + url; }
     // Headings nobody typed (block defaults / old French DB default) are swapped for the store-language translation; the merchant's own text is kept.
     function isStockHeading(s){ s=String(s||'').trim().toLowerCase().replace(/[.!\s]+$/,''); return !s||s==='what our customers say'||s==='customer reviews'||s==="ce qu'en disent ceux qui l'ont essayé"; }
     function initials(name) { return (name || 'A').split(' ').map(function(w){ return w[0]; }).join('').toUpperCase().slice(0,2); }
@@ -103,8 +103,8 @@
     }
     function mediaHTML(r) {
       if (!r.mediaUrl) return '';
-      if ((r.mediaType || '').indexOf('video') === 0) return '<div class="trust-reviews__media"><video class="tr-extensions-product-review-assets-reviews-widget-video-2" src="' + r.mediaUrl + '" controls playsinline></video></div>';
-      return '<div class="trust-reviews__media"><img class="tr-extensions-product-review-assets-reviews-widget-img-3" src="' + r.mediaUrl + '" alt="review media" loading="lazy"></div>';
+      if ((r.mediaType || '').indexOf('video') === 0) return '<div class="trust-reviews__media"><video class="tr-extensions-product-review-assets-reviews-widget-video-2" src="' + esc(r.mediaUrl) + '" controls playsinline></video></div>';
+      return '<div class="trust-reviews__media"><img class="tr-extensions-product-review-assets-reviews-widget-img-3" src="' + esc(r.mediaUrl) + '" alt="review media" loading="lazy"></div>';
     }
 
     // Relative luminance contrast (WCAG) — keeps the accent-coloured stars at
@@ -125,15 +125,15 @@
     }
     function buildCard(r, s) {
       var card = document.createElement('div'); card.className = 'trust-reviews__card';
-      var avatarHTML   = s.showAvatar   ? '<span class="trust-reviews__avatar" style="background:' + s.accentColor + '">' + initials(r.customer) + '</span>' : '';
+      var avatarHTML   = s.showAvatar   ? '<span class="trust-reviews__avatar" style="background:' + s.accentColor + '">' + esc(initials(r.customer)) + '</span>' : '';
       var verifiedHTML = s.showVerified ? '<span class="trust-reviews__verified">' + s.t.verified + '</span>' : '';
       var dateHTML     = (s.showDate && r.createdAt) ? '<span class="tr-extensions-product-review-assets-reviews-widget-span-4">' + fmtDate(r.createdAt) + '</span>' : '';
-      var titleHTML    = r.title ? '<p class="trust-reviews__title">' + r.title + '</p>' : '';
+      var titleHTML    = r.title ? '<p class="trust-reviews__title">' + esc(r.title) + '</p>' : '';
       var likeHTML     = '<button class="trust-reviews__like-btn" data-id="' + r.id + '">+1 <span class="like-count">' + (r.likes || 0) + '</span></button>';
       if (s.style === 'editorial') {
-        card.innerHTML = avatarHTML + '<div class="trust-reviews__body"><div class="trust-reviews__stars">' + starHTML(r.rating, s.accentColor) + '</div>' + titleHTML + '<p class="trust-reviews__comment">' + r.comment + '</p>' + mediaHTML(r) + '<div class="trust-reviews__meta"><strong class="tr-extensions-product-review-assets-reviews-widget-strong-5">' + r.customer + '</strong>' + verifiedHTML + dateHTML + likeHTML + '</div>' + replyHTML(r, s) + '</div>';
+        card.innerHTML = avatarHTML + '<div class="trust-reviews__body"><div class="trust-reviews__stars">' + starHTML(r.rating, s.accentColor) + '</div>' + titleHTML + '<p class="trust-reviews__comment">' + esc(r.comment) + '</p>' + mediaHTML(r) + '<div class="trust-reviews__meta"><strong class="tr-extensions-product-review-assets-reviews-widget-strong-5">' + esc(r.customer) + '</strong>' + verifiedHTML + dateHTML + likeHTML + '</div>' + replyHTML(r, s) + '</div>';
       } else {
-        card.innerHTML = '<div class="trust-reviews__stars">' + starHTML(r.rating, cardStarColor(s)) + '</div>' + titleHTML + '<p class="trust-reviews__comment">' + r.comment + '</p>' + mediaHTML(r) + '<div class="trust-reviews__meta">' + avatarHTML + '<strong class="tr-extensions-product-review-assets-reviews-widget-strong-6">' + r.customer + '</strong>' + verifiedHTML + dateHTML + likeHTML + '</div>' + replyHTML(r, s);
+        card.innerHTML = '<div class="trust-reviews__stars">' + starHTML(r.rating, cardStarColor(s)) + '</div>' + titleHTML + '<p class="trust-reviews__comment">' + esc(r.comment) + '</p>' + mediaHTML(r) + '<div class="trust-reviews__meta">' + avatarHTML + '<strong class="tr-extensions-product-review-assets-reviews-widget-strong-6">' + esc(r.customer) + '</strong>' + verifiedHTML + dateHTML + likeHTML + '</div>' + replyHTML(r, s);
       }
       return card;
     }
@@ -204,7 +204,7 @@
       var slides = [], current = 0, total, dotBtns = [];
       for (var i=0;i<items.length;i++) {
         var r=items[i], item=document.createElement('div'); item.className='trust-reviews__quote-fade-item'+(i===0?' active':'');
-        item.innerHTML='<div class="trust-reviews__stars">'+starHTML(r.rating,s.accentColor)+'</div><p class="trust-reviews__quote-fade-text">&ldquo;'+r.comment+'&rdquo;</p><div class="trust-reviews__quote-fade-name">'+r.customer+'</div>';
+        item.innerHTML='<div class="trust-reviews__stars">'+starHTML(r.rating,s.accentColor)+'</div><p class="trust-reviews__quote-fade-text">&ldquo;'+esc(r.comment)+'&rdquo;</p><div class="trust-reviews__quote-fade-name">'+esc(r.customer)+'</div>';
         stage.appendChild(item); slides.push(item);
       }
       total = slides.length;
@@ -250,11 +250,11 @@
         listEl.innerHTML='';
         pageItems.forEach(function(r){
           var row=document.createElement('div'); row.className='trust-reviews__classic-row';
-          var avatarHTML=s.showAvatar?'<span class="trust-reviews__avatar trust-reviews__classic-avatar" style="background:'+s.accentColor+'">'+initials(r.customer)+'</span>':'';
+          var avatarHTML=s.showAvatar?'<span class="trust-reviews__avatar trust-reviews__classic-avatar" style="background:'+s.accentColor+'">'+esc(initials(r.customer))+'</span>':'';
           var verifiedHTML=s.showVerified?'<span class="trust-reviews__verified">'+(s.t?s.t.verified:'Verified')+'</span>':'';
           var dateHTML=(s.showDate&&r.createdAt)?'<span class="trust-reviews__classic-date">'+fmtDate(r.createdAt)+'</span>':'';
-          var titleHTML=r.title?'<p class="trust-reviews__classic-title">'+r.title+'</p>':'';
-          row.innerHTML='<div class="trust-reviews__classic-meta-row">'+avatarHTML+'<strong class="trust-reviews__classic-name">'+r.customer+'</strong><span class="trust-reviews__classic-stars-inline">'+starHTML(r.rating,starCol)+'</span>'+verifiedHTML+dateHTML+'</div>'+titleHTML+'<p class="trust-reviews__classic-comment">'+r.comment+'</p>'+replyHTML(r,s);
+          var titleHTML=r.title?'<p class="trust-reviews__classic-title">'+esc(r.title)+'</p>':'';
+          row.innerHTML='<div class="trust-reviews__classic-meta-row">'+avatarHTML+'<strong class="trust-reviews__classic-name">'+esc(r.customer)+'</strong><span class="trust-reviews__classic-stars-inline">'+starHTML(r.rating,starCol)+'</span>'+verifiedHTML+dateHTML+'</div>'+titleHTML+'<p class="trust-reviews__classic-comment">'+esc(r.comment)+'</p>'+replyHTML(r,s);
           listEl.appendChild(row);
         });
         pagEl.innerHTML=''; if(totalPages<=1) return;
@@ -401,10 +401,10 @@
         if(!pageItems.length){ listDiv.innerHTML='<p class="tr-extensions-product-review-assets-reviews-widget-p-63" style="color:var(--tr-muted,#888);font-size:.9rem;padding:12px 0">'+(s.t.noReviews||'No reviews yet. Be the first to write one!')+'</p>'; }
         for(var si=0;si<pageItems.length;si++){
           var r=pageItems[si], row=document.createElement('div'); row.className='trust-reviews__sl-review-row';
-          var avatarHTML2=s.showAvatar?'<span class="trust-reviews__sl-row-avatar" style="background:'+s.accentColor+'">'+initials(r.customer)+'</span>':'';
+          var avatarHTML2=s.showAvatar?'<span class="trust-reviews__sl-row-avatar" style="background:'+s.accentColor+'">'+esc(initials(r.customer))+'</span>':'';
           var verifiedHTML2=s.showVerified?'<span class="trust-reviews__verified">'+(s.t?s.t.verified:'Verified')+'</span>':'';
           var dateHTML2=(s.showDate&&r.createdAt)?'<span class="trust-reviews__sl-row-date">'+fmtDate(r.createdAt)+'</span>':'';
-          var titleHTML2=r.title?'<p class="trust-reviews__sl-row-title">'+r.title+'</p>':'';
+          var titleHTML2=r.title?'<p class="trust-reviews__sl-row-title">'+esc(r.title)+'</p>':'';
           var helpfulHTML2=s.showHelpfulVoting?('<div class="trust-reviews__sl-helpful">'+
             '<span class="trust-reviews__sl-helpful-label">'+(s.t.helpfulQuestion||'Was this review helpful?')+'</span>'+
             '<button class="trust-reviews__sl-helpful-btn trust-reviews__sl-helpful-up" data-id="'+r.id+'" aria-label="'+(s.t.helpful||'Helpful')+'">👍 <span class="trust-reviews__sl-helpful-count">'+(r.likes||0)+'</span></button>'+
@@ -413,12 +413,12 @@
           var mediaHTML2='';
           if(r.mediaUrl){
             if((r.mediaType||'').indexOf('video')===0){
-              mediaHTML2='<div class="trust-reviews__sl-row-media"><video class="tr-extensions-product-review-assets-reviews-widget-video-64" src="'+r.mediaUrl+'" controls playsinline style="max-width:100%;max-height:220px;border-radius:8px;margin-top:8px"></video></div>';
+              mediaHTML2='<div class="trust-reviews__sl-row-media"><video class="tr-extensions-product-review-assets-reviews-widget-video-64" src="'+esc(r.mediaUrl)+'" controls playsinline style="max-width:100%;max-height:220px;border-radius:8px;margin-top:8px"></video></div>';
             } else {
-              mediaHTML2='<div class="trust-reviews__sl-row-media"><img class="tr-extensions-product-review-assets-reviews-widget-img-65" src="'+r.mediaUrl+'" alt="review media" loading="lazy" style="max-width:100%;max-height:220px;border-radius:8px;margin-top:8px;object-fit:cover"></div>';
+              mediaHTML2='<div class="trust-reviews__sl-row-media"><img class="tr-extensions-product-review-assets-reviews-widget-img-65" src="'+esc(r.mediaUrl)+'" alt="review media" loading="lazy" style="max-width:100%;max-height:220px;border-radius:8px;margin-top:8px;object-fit:cover"></div>';
             }
           }
-          row.innerHTML='<div class="trust-reviews__sl-row-head"><span class="trust-reviews__sl-row-stars">'+starHTML(r.rating,starCol)+'</span>'+dateHTML2+'</div>'+titleHTML2+'<p class="trust-reviews__sl-row-comment">'+r.comment+'</p>'+mediaHTML2+'<div class="trust-reviews__sl-row-meta">'+avatarHTML2+'<span class="trust-reviews__sl-row-name">'+r.customer+'</span>'+verifiedHTML2+'</div>'+replyHTML(r,s)+helpfulHTML2;
+          row.innerHTML='<div class="trust-reviews__sl-row-head"><span class="trust-reviews__sl-row-stars">'+starHTML(r.rating,starCol)+'</span>'+dateHTML2+'</div>'+titleHTML2+'<p class="trust-reviews__sl-row-comment">'+esc(r.comment)+'</p>'+mediaHTML2+'<div class="trust-reviews__sl-row-meta">'+avatarHTML2+'<span class="trust-reviews__sl-row-name">'+esc(r.customer)+'</span>'+verifiedHTML2+'</div>'+replyHTML(r,s)+helpfulHTML2;
           listDiv.appendChild(row);
         }
         attachLikes(listDiv);
@@ -509,7 +509,7 @@
       for(var si=0;si<5;si++) starsHtml+='<span class="tr-extensions-product-review-assets-reviews-widget-span-66" style="color:'+(si<(r.rating||0)?s.accentColor:'#8a8a8a')+'">&#9733;</span>';
       var ini=(r.customer||'A').split(' ').map(function(w){return w[0]||'';}).join('').toUpperCase().slice(0,2);
       var imgHtml=r.mediaUrl&&(r.mediaType||'').indexOf('video')!==0
-        ?'<img class="trust-reviews__pm-card-img" src="'+r.mediaUrl+'" alt="review photo" loading="lazy">'
+        ?'<img class="trust-reviews__pm-card-img" src="'+esc(r.mediaUrl)+'" alt="review photo" loading="lazy">'
         :'';
       card.innerHTML=
         imgHtml+
@@ -517,12 +517,12 @@
           '<div class="trust-reviews__pm-card-stars">'+starsHtml+'</div>'+
           '<div class="trust-reviews__pm-card-meta">'+
             '<div class="trust-reviews__pm-avatar">'+
-              '<div class="trust-reviews__pm-avatar-circle">'+ini+'</div>'+
+              '<div class="trust-reviews__pm-avatar-circle">'+esc(ini)+'</div>'+
               '<div class="trust-reviews__pm-avatar-dot"></div>'+
             '</div>'+
-            '<span class="trust-reviews__pm-card-name">'+(r.customer||'Customer')+'</span>'+
+            '<span class="trust-reviews__pm-card-name">'+esc(r.customer||'Customer')+'</span>'+
           '</div>'+
-          '<div class="trust-reviews__pm-card-text pm-clamped">'+(r.comment||'')+'</div>'+
+          '<div class="trust-reviews__pm-card-text pm-clamped">'+esc(r.comment||'')+'</div>'+
           '<button class="trust-reviews__pm-show-more">'+(s.t.showFullReview||'Show full review')+'</button>'+replyHTML(r,s)+
         '</div>';
       var showMore=card.querySelector('.trust-reviews__pm-show-more');
@@ -714,7 +714,7 @@
           var verifiedHTML=(s.showVerified&&r.isVerified)?'<span class="trust-reviews__verified trust-reviews__compact-verified">'+(s.t?s.t.verified:'Verified')+'</span>':'';
           var dateHTML=(s.showDate&&r.createdAt)?'<span class="trust-reviews__compact-date">'+fmtDate(r.createdAt)+'</span>':'';
           var text=r.title?(r.title+(r.comment?' — '+r.comment:'')):(r.comment||'');
-          row.innerHTML='<span class="trust-reviews__compact-stars">'+starHTML(r.rating,starCol)+'</span>'+verifiedHTML+'<span class="trust-reviews__compact-text">'+text+'</span><span class="trust-reviews__compact-reviewer">'+(r.customer||'Anonymous')+'</span>'+dateHTML;
+          row.innerHTML='<span class="trust-reviews__compact-stars">'+starHTML(r.rating,starCol)+'</span>'+verifiedHTML+'<span class="trust-reviews__compact-text">'+esc(text)+'</span><span class="trust-reviews__compact-reviewer">'+esc(r.customer||'Anonymous')+'</span>'+dateHTML;
           listEl.appendChild(row);
         });
       }
@@ -829,14 +829,14 @@
         } else {
           media = document.createElement('div'); media.className = 'trust-reviews__insta-media trust-reviews__insta-media--text';
           media.style.background = 'linear-gradient(135deg,' + (s.accentColor || '#6B1A2C') + ',#1a1a1a)';
-          media.innerHTML = '<div class="trust-reviews__insta-quote">' + starHTML(r.rating, '#fff') + '<p class="tr-extensions-product-review-assets-reviews-widget-p-111">&ldquo;' + (r.comment || '') + '&rdquo;</p></div>';
+          media.innerHTML = '<div class="trust-reviews__insta-quote">' + starHTML(r.rating, '#fff') + '<p class="tr-extensions-product-review-assets-reviews-widget-p-111">&ldquo;' + esc(r.comment || '') + '&rdquo;</p></div>';
         }
         stage.appendChild(media);
 
         var caption = document.createElement('div'); caption.className = 'trust-reviews__insta-caption';
         caption.innerHTML = isTextOnly
-          ? '<div class="trust-reviews__insta-cap-name">' + (r.customer || 'Customer') + '</div>'
-          : '<div class="trust-reviews__insta-cap-stars">' + starHTML(r.rating, '#fff') + '</div>' + (r.comment ? '<p class="trust-reviews__insta-cap-text">' + r.comment + '</p>' : '') + '<div class="trust-reviews__insta-cap-name">' + (r.customer || 'Customer') + '</div>';
+          ? '<div class="trust-reviews__insta-cap-name">' + esc(r.customer || 'Customer') + '</div>'
+          : '<div class="trust-reviews__insta-cap-stars">' + starHTML(r.rating, '#fff') + '</div>' + (r.comment ? '<p class="trust-reviews__insta-cap-text">' + esc(r.comment) + '</p>' : '') + '<div class="trust-reviews__insta-cap-name">' + esc(r.customer || 'Customer') + '</div>';
         stage.appendChild(caption);
 
         var duration = s.autoplaySpeed || 4000;
@@ -950,8 +950,8 @@
 
         var caption = document.createElement('div'); caption.className = 'trust-reviews__reels-caption';
         caption.innerHTML = '<div class="trust-reviews__reels-cap-stars">' + starHTML(r.rating, '#fff') + '</div>' +
-          (r.comment ? '<p class="trust-reviews__reels-cap-text">' + r.comment + '</p>' : '') +
-          '<div class="trust-reviews__reels-cap-name">' + (r.customer || 'Customer') + '</div>';
+          (r.comment ? '<p class="trust-reviews__reels-cap-text">' + esc(r.comment) + '</p>' : '') +
+          '<div class="trust-reviews__reels-cap-name">' + esc(r.customer || 'Customer') + '</div>';
         slide.appendChild(caption);
 
         feed.appendChild(slide);
@@ -1744,8 +1744,8 @@
           slide.style.background = 'linear-gradient(135deg,' + (s.accentColor || '#6B1A2C') + ',#1a1a1a)';
         }
         slide.innerHTML = '<div class="trust-reviews__hero-inner"><div class="trust-reviews__hero-stars">' + starHTML(r.rating, '#fff') + '</div>' +
-          '<p class="trust-reviews__hero-quote">&ldquo;' + (r.comment || '') + '&rdquo;</p>' +
-          '<div class="trust-reviews__hero-name">' + (r.customer || 'Customer') + '</div></div>';
+          '<p class="trust-reviews__hero-quote">&ldquo;' + esc(r.comment || '') + '&rdquo;</p>' +
+          '<div class="trust-reviews__hero-name">' + esc(r.customer || 'Customer') + '</div></div>';
         stage.appendChild(slide); slides.push(slide);
       }
 
@@ -1859,9 +1859,9 @@
         var textCol = document.createElement('div'); textCol.className = 'trust-reviews__split-text-col';
         textCol.innerHTML =
           '<div class="trust-reviews__split-stars">' + starHTML(r.rating, s.accentColor) + '</div>' +
-          (r.title ? '<h3 class="trust-reviews__split-title">' + r.title + '</h3>' : '') +
-          '<p class="trust-reviews__split-comment">' + (r.comment || '') + '</p>' +
-          '<div class="trust-reviews__split-name">' + (r.customer || 'Customer') + '</div>';
+          (r.title ? '<h3 class="trust-reviews__split-title">' + esc(r.title) + '</h3>' : '') +
+          '<p class="trust-reviews__split-comment">' + esc(r.comment || '') + '</p>' +
+          '<div class="trust-reviews__split-name">' + esc(r.customer || 'Customer') + '</div>';
 
         slide.appendChild(mediaCol); slide.appendChild(textCol);
         stage.appendChild(slide); slides.push(slide);

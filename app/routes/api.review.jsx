@@ -1,8 +1,7 @@
 // app/routes/api.review.jsx
 import prisma from "../db.server";
 import { authenticate } from "../shopify.server";
-import fs from "fs";
-import path from "path";
+import { saveUpload, UploadError, cleanStorefrontMediaUrl } from "../utils/uploads.server";
 import { REVIEW_TRANSLATIONS, QA_TRANSLATIONS, SLIDER_TRANSLATIONS, resolveLanguage, isStockHeading } from "../utils/widgetTranslations.server";
 import { translateReviews, translateQuestions } from "../utils/reviewTranslation.server";
 import { notifyIntegrations } from "../utils/events.server";
@@ -14,18 +13,11 @@ import { withDemoData } from "../utils/demoReviews.server";
 import { getProductCards } from "../utils/productCards.server";
 import { HAPPY_PAGE_DEFAULTS, isUntouchedWidgetRow } from "../utils/happyPageDefaults";
 
-const REVIEW_STATUSES = new Set(["pending", "approved", "rejected"]);
-
 const normalizeProductId = (value) => {
   const normalized = String(value ?? "")
     .trim()
     .replace(/^gid:\/\/shopify\/Product\//, "");
   return normalized || null;
-};
-
-const normalizeStatus = (value) => {
-  const normalized = String(value ?? "").trim().toLowerCase();
-  return REVIEW_STATUSES.has(normalized) ? normalized : "pending";
 };
 
 const normalizeRating = (value) => {
@@ -34,16 +26,22 @@ const normalizeRating = (value) => {
   return Math.min(5, Math.max(1, Math.round(rating)));
 };
 
+// Storefront text is kept as plain text: tags are removed, and lengths are
+// capped to the database columns (VARCHAR 191) so a long value can't cause a
+// 500. Widgets also escape on display; this is the second layer.
+const stripTags = (value) => String(value ?? "").replace(/<\/?[a-zA-Z!?][^>]*>?/g, "");
+const clip = (value, max) => Array.from(value).slice(0, max).join("");
+
 const normalizeCustomer = (value) => {
-  const customer = String(value ?? "").trim();
+  const customer = clip(stripTags(value).trim(), 80).trim();
   return customer || "Anonymous";
 };
 
-const normalizeComment  = (value) => String(value ?? "").trim();
-const normalizeTitle    = (value) => String(value ?? "").trim() || null;
+const normalizeComment  = (value) => clip(stripTags(value).trim(), 5000);
+const normalizeTitle    = (value) => clip(stripTags(value).trim(), 150).trim() || null;
 const normalizeEmail    = (value) => {
   const email = String(value ?? "").trim().toLowerCase();
-  return email || null;
+  return email && email.length <= 191 ? email : null;
 };
 
 // ── Auth helper ────────────────────────────────────────────────────────────────
@@ -191,19 +189,10 @@ async function ensureStoreAndProduct(shop, rawProductId) {
 }
 
 // ── File upload ────────────────────────────────────────────────────────────────
+// Safe name, photo/video only, size limit: see uploads.server.js.
 async function handleFileUpload(file) {
   if (!file || typeof file === "string") return null;
-
-  const uploadDir = path.join(process.cwd(), "public/uploads");
-  if (!fs.existsSync(uploadDir)) fs.mkdirSync(uploadDir, { recursive: true });
-
-  const bytes    = await file.arrayBuffer();
-  const buffer   = Buffer.from(bytes);
-  const fileName = `${Date.now()}-${file.name.replace(/\s+/g, "-")}`;
-  const filePath = path.join(uploadDir, fileName);
-  fs.writeFileSync(filePath, buffer);
-
-  return { url: `/uploads/${fileName}`, fileName, mediaType: file.type };
+  return saveUpload(file);
 }
 
 // ── Loader ────────────────────────────────────────────────────────────────────
@@ -960,11 +949,23 @@ export async function action({ request }) {
       }
       return Response.json({ success: true, ...uploadedFile });
     } catch (error) {
-      return Response.json({ success: false, error: error.message }, { status: 500 });
+      if (error instanceof UploadError) {
+        return Response.json({ success: false, message: error.message }, { status: 400 });
+      }
+      console.error("[review upload] failed:", error.message);
+      return Response.json({ success: false, message: "Upload failed" }, { status: 500 });
     }
   }
 
-  const data = await request.json();
+  let data;
+  try {
+    data = await request.json();
+  } catch {
+    return Response.json({ success: false, message: "Invalid request" }, { status: 400 });
+  }
+  if (!data || typeof data !== "object") {
+    return Response.json({ success: false, message: "Invalid request" }, { status: 400 });
+  }
 
   // Like / Dislike ("Was this review helpful?" voting)
   if (data.type === "like" || data.type === "dislike") {
@@ -990,7 +991,7 @@ export async function action({ request }) {
   // Ask a question
   if (data.type === "question") {
     const scopedQProduct = await ensureStoreAndProduct(shop, data.productId);
-    const question = String(data.question || "").trim();
+    const question = clip(stripTags(data.question).trim(), 191).trim();
 
     if (!scopedQProduct || !question) {
       return Response.json({ success: false, message: "Invalid question payload" }, { status: 400 });
@@ -1019,10 +1020,17 @@ export async function action({ request }) {
   }
 
   // Auto-publish (set in Settings) skips the pending queue for new storefront
-  // submissions; explicit data.status (not used by the live form today) still wins.
-  const status = data.status
-    ? normalizeStatus(data.status)
-    : (scopedProduct.autoPublish ? "approved" : "pending");
+  // submissions. A status sent by the shopper is ignored, so nobody can
+  // publish their own review past moderation.
+  const status = scopedProduct.autoPublish ? "approved" : "pending";
+
+  // Media: only a file our upload endpoint created; the type is taken from
+  // the stored file's extension, not from the request.
+  const mediaUrl  = cleanStorefrontMediaUrl(data.mediaUrl);
+  const mediaExt  = mediaUrl ? mediaUrl.split(".").pop().toLowerCase() : "";
+  const mediaType = !mediaUrl ? null
+    : ["mp4", "mov", "webm"].includes(mediaExt) ? (mediaExt === "mov" ? "video/quicktime" : `video/${mediaExt}`)
+    : `image/${mediaExt === "jpg" ? "jpeg" : mediaExt}`;
 
   const review = await prisma.review.create({
     data: {
@@ -1035,9 +1043,9 @@ export async function action({ request }) {
       customer:  normalizeCustomer(data.customer),
       status,
       source:    "storefront",
-      mediaUrl:  data.mediaUrl  || null,
-      mediaType: data.mediaType || null,
-      fileName:  data.fileName  || null,
+      mediaUrl,
+      mediaType,
+      fileName:  mediaUrl ? mediaUrl.split("/").pop() : null,
     },
     select: { id: true, status: true, createdAt: true, mediaUrl: true, mediaType: true },
   });

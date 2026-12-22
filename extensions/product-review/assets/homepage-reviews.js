@@ -1,7 +1,9 @@
 (function () {
   // Headings nobody typed (block defaults / old French DB default) are swapped for the store-language translation; the merchant's own text is kept.
   function isStockHeading(s){ s=String(s||'').trim().toLowerCase().replace(/[.!\s]+$/,''); return !s||s==='what our customers say'||s==='customer reviews'||s==="ce qu'en disent ceux qui l'ont essayé"; }
-  function trResolveMedia(url) { return (!url || /^(https?:)?\/\//i.test(url) || url.indexOf('data:') === 0) ? url : 'https://trustreviews.kaswebtechsolutions.com' + url; }
+  function trResolveMedia(url) { if (url && /["'()<>\s\\]/.test(url)) return null; return (!url || /^(https?:)?\/\//i.test(url) || url.indexOf('data:') === 0) ? url : 'https://trustreviews.kaswebtechsolutions.com' + url; }
+  // Review text goes into innerHTML, so it is always escaped first.
+  function esc(v) { return String(v == null ? '' : v).replace(/[&<>"']/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]; }); }
   var D_ACCENT = '#f59e0b', D_TEXT = '#111111', D_PANEL_BG = '#111111';
 
   // Review media can be a photo or a video. A video URL in an <img src> shows
@@ -11,7 +13,7 @@
     return /^video\//i.test(r.mediaType || '') || /\.(mp4|webm|mov|m4v|ogv)(\?|#|$)/i.test(r.mediaUrl || '');
   }
   function mediaTag(r, cls, preview) {
-    var src = String(r.mediaUrl).replace(/"/g, '&quot;');
+    var src = esc(r.mediaUrl);
     if (isVideo(r)) {
       return '<video class="' + cls + '" src="' + src + '" ' +
         (preview ? 'muted autoplay loop playsinline' : 'controls playsinline preload="metadata"') + '></video>';
@@ -48,9 +50,9 @@
       ? '<div class="hr-card-img">' + mediaTag(r, 'tr-extensions-product-review-assets-homepage-reviews-img-3') + '</div>' : '';
 
     div.innerHTML =
-      '<div class="hr-card-header"><span class="hr-card-name">' + (r.customer || 'Customer') + '</span><span class="hr-card-stars">' + starsHtml + '</span></div>' +
+      '<div class="hr-card-header"><span class="hr-card-name">' + esc(r.customer || 'Customer') + '</span><span class="hr-card-stars">' + starsHtml + '</span></div>' +
       verifiedHtml +
-      '<div class="hr-card-text">' + (r.comment || '') + '</div>' +
+      '<div class="hr-card-text">' + esc(r.comment || '') + '</div>' +
       imgHtml;
     return div;
   }
@@ -192,8 +194,8 @@
       card.className = 'hr-spotlight-card';
       card.innerHTML =
         '<div class="tr-extensions-product-review-assets-homepage-reviews-div-4" style="font-size:.85rem;margin-bottom:4px">' + starHTML(r.rating, s.starColor) + '</div>' +
-        '<div class="hr-spotlight-text">"' + (r.comment || '') + '"</div>' +
-        '<div class="hr-spotlight-meta"><strong class="tr-extensions-product-review-assets-homepage-reviews-strong-5">' + (r.customer || 'Customer') + '</strong>' +
+        '<div class="hr-spotlight-text">"' + esc(r.comment || '') + '"</div>' +
+        '<div class="hr-spotlight-meta"><strong class="tr-extensions-product-review-assets-homepage-reviews-strong-5">' + esc(r.customer || 'Customer') + '</strong>' +
         (s.showVerified ? ' &middot; &#10003; ' + (t.verified || 'Verified') : '') + '</div>';
       right.appendChild(card);
     }
@@ -215,8 +217,8 @@
         item.className = 'hr-ticker-item';
         item.innerHTML =
           '<span class="tr-extensions-product-review-assets-homepage-reviews-span-6">' + starHTML(r.rating, s.starColor) + '</span>' +
-          '<span class="hr-ticker-name">' + (r.customer || 'Customer') + '</span>' +
-          '<span class="tr-extensions-product-review-assets-homepage-reviews-span-7">' + (r.comment || '').slice(0, 60) + (r.comment && r.comment.length > 60 ? '…' : '') + '</span>';
+          '<span class="hr-ticker-name">' + esc(r.customer || 'Customer') + '</span>' +
+          '<span class="tr-extensions-product-review-assets-homepage-reviews-span-7">' + esc((r.comment || '').slice(0, 60)) + (r.comment && r.comment.length > 60 ? '…' : '') + '</span>';
         inner.appendChild(item);
       }
     }
@@ -248,8 +250,8 @@
       row.innerHTML =
         '<div class="hr-ss-media">' + imgHtml + '</div>' +
         '<div class="hr-ss-content"><div class="hr-ss-stars">' + starHTML(r.rating, s.starColor) + '</div>' +
-        '<p class="hr-ss-text">' + (r.comment || '') + '</p>' +
-        '<strong class="tr-extensions-product-review-assets-homepage-reviews-strong-9">' + (r.customer || 'Customer') + '</strong></div>';
+        '<p class="hr-ss-text">' + esc(r.comment || '') + '</p>' +
+        '<strong class="tr-extensions-product-review-assets-homepage-reviews-strong-9">' + esc(r.customer || 'Customer') + '</strong></div>';
       wrap.appendChild(row);
     }
     return wrap;
@@ -266,7 +268,7 @@
       for (var i = 0; i < items.length; i++) {
         var r = items[i];
         html += '<span class="hr-marquee-item">' + starHTML(r.rating, s.starColor) + ' "' +
-          (r.comment || '').slice(0, 50) + '" &mdash; ' + (r.customer || 'Customer') + '</span>';
+          esc((r.comment || '').slice(0, 50)) + '" &mdash; ' + esc(r.customer || 'Customer') + '</span>';
       }
     }
     track.innerHTML = html;
@@ -285,7 +287,7 @@
       card.className = 'hr-vs-card';
       var mediaHtml = (s.showMedia && r.mediaUrl) ? mediaTag(r, 'tr-extensions-product-review-assets-homepage-reviews-img-10') : '<div class="hr-vs-placeholder">&#9654;</div>';
       card.innerHTML = mediaHtml +
-        '<div class="hr-vs-overlay"><span class="tr-extensions-product-review-assets-homepage-reviews-span-11">' + starHTML(r.rating, s.starColor) + '</span><strong class="tr-extensions-product-review-assets-homepage-reviews-strong-12">' + (r.customer || 'Customer') + '</strong></div>';
+        '<div class="hr-vs-overlay"><span class="tr-extensions-product-review-assets-homepage-reviews-span-11">' + starHTML(r.rating, s.starColor) + '</span><strong class="tr-extensions-product-review-assets-homepage-reviews-strong-12">' + esc(r.customer || 'Customer') + '</strong></div>';
       grid.appendChild(card);
     }
     return grid;
@@ -303,7 +305,7 @@
       card.style.left = (i * 16) + 'px';
       card.style.zIndex = String(items.length - i);
       card.innerHTML = '<div class="tr-extensions-product-review-assets-homepage-reviews-div-13">' + starHTML(r.rating, s.starColor) + '</div>' +
-        '<p class="hr-stacked-text">' + (r.comment || '') + '</p><strong class="tr-extensions-product-review-assets-homepage-reviews-strong-14">' + (r.customer || 'Customer') + '</strong>';
+        '<p class="hr-stacked-text">' + esc(r.comment || '') + '</p><strong class="tr-extensions-product-review-assets-homepage-reviews-strong-14">' + esc(r.customer || 'Customer') + '</strong>';
       wrap.appendChild(card);
     }
     return wrap;
@@ -337,10 +339,10 @@
         row.className = 'hr-acc-row' + (isFirst ? ' open' : '');
         var head = document.createElement('button');
         head.type = 'button'; head.className = 'hr-acc-head';
-        head.innerHTML = '<span class="tr-extensions-product-review-assets-homepage-reviews-span-15">' + starHTML(r.rating, s.starColor) + '</span><strong class="tr-extensions-product-review-assets-homepage-reviews-strong-16">' + (r.customer || 'Customer') + '</strong><span class="hr-acc-arrow">&#9662;</span>';
+        head.innerHTML = '<span class="tr-extensions-product-review-assets-homepage-reviews-span-15">' + starHTML(r.rating, s.starColor) + '</span><strong class="tr-extensions-product-review-assets-homepage-reviews-strong-16">' + esc(r.customer || 'Customer') + '</strong><span class="hr-acc-arrow">&#9662;</span>';
         var body = document.createElement('div');
         body.className = 'hr-acc-body';
-        body.innerHTML = '<p class="tr-extensions-product-review-assets-homepage-reviews-p-17">' + (r.comment || '') + '</p>';
+        body.innerHTML = '<p class="tr-extensions-product-review-assets-homepage-reviews-p-17">' + esc(r.comment || '') + '</p>';
         head.addEventListener('click', function () { row.classList.toggle('open'); });
         row.appendChild(head); row.appendChild(body);
         wrap.appendChild(row);
@@ -357,9 +359,9 @@
       var r = items[i];
       var item = document.createElement('div');
       item.className = 'hr-story-item';
-      var mediaHtml = (s.showMedia && r.mediaUrl) ? mediaTag(r, 'tr-extensions-product-review-assets-homepage-reviews-img-18', true) : '<span class="tr-extensions-product-review-assets-homepage-reviews-span-19">' + initials(r.customer) + '</span>';
+      var mediaHtml = (s.showMedia && r.mediaUrl) ? mediaTag(r, 'tr-extensions-product-review-assets-homepage-reviews-img-18', true) : '<span class="tr-extensions-product-review-assets-homepage-reviews-span-19">' + esc(initials(r.customer)) + '</span>';
       item.innerHTML = '<div class="hr-story-ring"><div class="hr-story-avatar">' + mediaHtml + '</div></div>' +
-        '<div class="hr-story-name">' + (r.customer || 'Customer') + '</div>' +
+        '<div class="hr-story-name">' + esc(r.customer || 'Customer') + '</div>' +
         '<div class="hr-story-stars">' + starHTML(r.rating, s.starColor) + '</div>';
       wrap.appendChild(item);
     }

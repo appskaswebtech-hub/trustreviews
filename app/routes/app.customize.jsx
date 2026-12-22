@@ -75,8 +75,8 @@ export async function action({ request }) {
   if (type === "setDefault") {
     const id = fd.get("id");
     await db.widgetTemplate.updateMany({ where: { shop }, data: { isDefault: false } });
-    await db.widgetTemplate.update({ where: { id }, data: { isDefault: true } });
-    const tpl = await db.widgetTemplate.findUnique({ where: { id } });
+    await db.widgetTemplate.updateMany({ where: { id, shop }, data: { isDefault: true } });
+    const tpl = await db.widgetTemplate.findFirst({ where: { id, shop } });
     return { activated: tpl?.name || "Template", message: `"${tpl?.name || "Template"}" is now active` };
   }
   if (type === "saveBuilder") {

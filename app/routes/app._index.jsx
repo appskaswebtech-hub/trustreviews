@@ -296,7 +296,7 @@ export const action = async ({ request }) => {
     message = "Review approved";
     await db.review.updateMany({ where: { id, storeId: store.id }, data: { status: "approved", hideReason: null } });
     // Fire "Review Approved" integration events (Klaviyo, Mailchimp, Shopify Flow)
-    const approved = await db.review.findUnique({ where: { id }, select: { email: true, rating: true, comment: true, customer: true, product: { select: { shopifyProductId: true } } } });
+    const approved = await db.review.findFirst({ where: { id, storeId: store.id }, select: { email: true, rating: true, comment: true, customer: true, product: { select: { shopifyProductId: true } } } });
     if (approved?.email) {
       notifyIntegrations(session.shop, {
         metricName: "Review Approved",

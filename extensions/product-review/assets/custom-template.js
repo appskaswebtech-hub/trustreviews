@@ -13,7 +13,7 @@
   }
   // Headings nobody typed (block defaults / old French DB default) are swapped for the store-language translation; the merchant's own text is kept.
   function isStockHeading(s){ s=String(s||'').trim().toLowerCase().replace(/[.!\s]+$/,''); return !s||s==='what our customers say'||s==='customer reviews'||s==="ce qu'en disent ceux qui l'ont essayé"; }
-  function trResolveMedia(url) { return (!url || /^(https?:)?\/\//i.test(url) || url.indexOf('data:') === 0) ? url : 'https://trustreviews.kaswebtechsolutions.com' + url; }
+  function trResolveMedia(url) { if (url && /["'()<>\s\\]/.test(url)) return null; return (!url || /^(https?:)?\/\//i.test(url) || url.indexOf('data:') === 0) ? url : 'https://trustreviews.kaswebtechsolutions.com' + url; }
 
   document.querySelectorAll('.ct-widget').forEach(function (widget) {
     initCT(widget);
@@ -1104,21 +1104,21 @@
     var card = document.createElement('div');
     card.className = 'ct-card';
 
-    var avatarHTML   = s.showAvatar ? '<div class="ct-avatar" style="background:' + s.accentColor + '">' + initials(r.customer) + '</div>' : '';
+    var avatarHTML   = s.showAvatar ? '<div class="ct-avatar" style="background:' + s.accentColor + '">' + escapeHTML(initials(r.customer)) + '</div>' : '';
     var verifiedHTML = (s.showVerified && r.isVerified) ? '<span class="ct-verified">&#10003; ' + (t.verified || 'Verified') + '</span>' : '';
     var dateHTML     = (s.showDate && r.createdAt) ? '<span class="ct-date">' + fmtDate(r.createdAt) + '</span>' : '';
-    var titleHTML    = r.title ? '<div class="ct-title">' + r.title + '</div>' : '';
+    var titleHTML    = r.title ? '<div class="ct-title">' + escapeHTML(r.title) + '</div>' : '';
     var mediaHTML    = (r.mediaUrl && r.mediaType && r.mediaType.startsWith('image'))
-      ? '<img class="ct-media" src="' + r.mediaUrl + '" alt="Review photo" loading="lazy">' : '';
+      ? '<img class="ct-media" src="' + escapeHTML(r.mediaUrl) + '" alt="Review photo" loading="lazy">' : '';
 
     card.innerHTML =
       '<div class="ct-card-header">' + avatarHTML +
       '<div class="ct-card-meta">' +
-        '<div class="ct-name-row"><span class="ct-name">' + (r.customer || 'Anonymous') + '</span>' + verifiedHTML + dateHTML + '</div>' +
+        '<div class="ct-name-row"><span class="ct-name">' + escapeHTML(r.customer || 'Anonymous') + '</span>' + verifiedHTML + dateHTML + '</div>' +
         '<div class="ct-stars">' + starsHtml(r.rating, s.starColor, 14) + '</div>' +
       '</div></div>' +
       titleHTML +
-      '<p class="ct-comment">' + (r.comment || '') + '</p>' +
+      '<p class="ct-comment">' + escapeHTML(r.comment || '') + '</p>' +
       mediaHTML;
 
     return card;
@@ -1358,8 +1358,8 @@
         row.innerHTML =
           '<span class="ct-compact-stars">' + starsHtml(r.rating, s.starColor, 13) + '</span>' +
           verifiedHTML +
-          '<span class="ct-compact-text">' + text + '</span>' +
-          '<span class="ct-compact-name">' + (r.customer || 'Anonymous') + '</span>' +
+          '<span class="ct-compact-text">' + escapeHTML(text) + '</span>' +
+          '<span class="ct-compact-name">' + escapeHTML(r.customer || 'Anonymous') + '</span>' +
           dateHTML;
         listEl.appendChild(row);
       });

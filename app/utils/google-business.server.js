@@ -51,6 +51,10 @@ export async function resolveShopFromState(state) {
   const row = await db.googleOAuthState.findUnique({ where: { state } });
   if (!row) throw new Error("Invalid or expired OAuth state.");
   await db.googleOAuthState.delete({ where: { state } }).catch(() => {});
+  // A state older than 10 minutes is not accepted, even once.
+  if (row.createdAt && Date.now() - new Date(row.createdAt).getTime() > 10 * 60 * 1000) {
+    throw new Error("Invalid or expired OAuth state.");
+  }
   await db.googleOAuthState
     .deleteMany({ where: { createdAt: { lt: new Date(Date.now() - 10 * 60 * 1000) } } })
     .catch(() => {});

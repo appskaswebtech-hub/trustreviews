@@ -1,7 +1,14 @@
 import { authenticate } from "../shopify.server";
 import db from "../db.server";
 
-const toCSVCell = (value) => `"${String(value ?? "").replace(/"/g, '""')}"`;
+// A cell that starts with = + - @ (or a tab / CR) can run as a formula when
+// the CSV is opened in Excel, so it gets a leading apostrophe. Plain numbers
+// such as -5 are left alone.
+const toCSVCell = (value) => {
+  let s = String(value ?? "");
+  if (/^[=+@\t\r]/.test(s) || (/^-/.test(s) && !/^-\d+(\.\d+)?$/.test(s))) s = `'${s}`;
+  return `"${s.replace(/"/g, '""')}"`;
+};
 
 const csvResponse = (csv) =>
   new Response(csv, {
