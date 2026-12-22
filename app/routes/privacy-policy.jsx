@@ -2,267 +2,270 @@
 // No loader and no authenticate.admin(), so anyone can open it without a
 // shop session (Shopify App Store listing, merchants, shoppers).
 //
-// Keep this text in step with what the app really does. When a new service
-// starts receiving data, add it to the "Services we use" list below.
+// Same structure as our other apps' policies (KAS Web Tech Solutions), with
+// Trust Reviews' own facts. Keep the text in step with what the app really
+// does: when a new service starts receiving data, add it to SERVICES.
 
 const LOGO_URL = "/images/trust-reviews-logo.png";
 const APP_NAME = "Trust Reviews";
-const WEBSITE = "https://trustreviews.kaswebtechsolutions.com";
-const LAST_UPDATED = "December 22, 2026";
-// Privacy questions go here. Leave empty to point people to the in-app
-// support chat instead.
+const COMPANY = "KAS Web Tech Solutions";
+const HOME_URL = "/";
+const LAST_UPDATED = "22 December 2026";
 const CONTACT_EMAIL = "apps.kaswebtech@gmail.com";
 
 export const links = () => [{ rel: "icon", type: "image/png", href: LOGO_URL }];
 
 export const meta = () => [
   { title: `Privacy Policy | ${APP_NAME}` },
-  { name: "description", content: `How ${APP_NAME} collects, uses, shares and deletes information for Shopify merchants and their customers.` },
+  { name: "description", content: `How ${APP_NAME} by ${COMPANY} collects, uses, stores and deletes information.` },
   { name: "robots", content: "index, follow" },
 ];
 
-const SECTIONS = [
-  { id: "overview", title: "1. Overview" },
-  { id: "collect", title: "2. Information we collect" },
-  { id: "use", title: "3. How we use information" },
-  { id: "share", title: "4. Services we use and sharing" },
-  { id: "cookies", title: "5. Cookies and browser storage" },
-  { id: "retention", title: "6. Data retention and deletion" },
-  { id: "rights", title: "7. Your rights" },
-  { id: "security", title: "8. Security" },
-  { id: "transfers", title: "9. International transfers" },
-  { id: "children", title: "10. Children" },
-  { id: "changes", title: "11. Changes to this policy" },
-  { id: "contact", title: "12. Contact us" },
-];
-
 const SERVICES = [
-  ["Shopify", "Hosts your store, handles app installation and billing, and sends us the store, product and customer information the app needs.", "Always"],
-  ["Our hosting provider", "Runs our servers and database where app data and uploaded review photos and videos are stored.", "Always"],
-  ["Anthropic (Claude AI)", "Review text, to write review summaries and detect review sentiment.", "Only if the merchant uses AI summary or sentiment features"],
-  ["Microsoft Azure Translator", "Review, reply and Q&A text, to show it in the shopper's language.", "Only if the merchant connects it"],
-  ["Klaviyo, Omnisend, Mailchimp, HubSpot", "Reviewer name, email, rating, review text and product, so the merchant can run email and SMS automations.", "Only if the merchant connects them"],
-  ["Zapier or a custom webhook URL", "Review events (reviewer name, email, rating, review text, product) sent to the address the merchant enters.", "Only if the merchant sets it up"],
-  ["Shopify Flow", "Review events, to trigger the merchant's own Flow workflows.", "Only if the merchant enables it"],
-  ["Google (Merchant Center, Business Profile, Places)", "Approved reviews for Google Shopping, and importing the store's public Google reviews.", "Only if the merchant connects them"],
-  ["Instagram and Facebook (Meta)", "Access to the merchant's own media, to show it in storefront widgets.", "Only if the merchant connects them"],
-  ["Supportly", "Messages and files the merchant sends through the in-app support chat.", "Only when the merchant uses support chat"],
+  ["Shopify", <>We use the Shopify Admin API to authenticate merchants and read the store, product and customer email data the app needs. Shopify&apos;s own <a href="https://www.shopify.com/legal/privacy" target="_blank" rel="noreferrer">Privacy Policy</a> applies to data processed through their platform.</>],
+  ["Anthropic (Claude AI)", "Review text is sent to write review summaries and detect review sentiment, only when the merchant uses these features."],
+  ["Microsoft Azure Translator", "Review, reply and Q&A text is sent to show it in the shopper's language, only if the merchant connects it."],
+  ["Klaviyo, Omnisend, Mailchimp, HubSpot", "Reviewer name, email, rating, review text and product are sent so the merchant can run email and SMS automations, only if the merchant connects them."],
+  ["Zapier or a custom webhook URL", "Review events are sent to the address the merchant enters, only if the merchant sets it up."],
+  ["Shopify Flow", "Review events trigger the merchant's own Flow workflows, only if the merchant enables it."],
+  ["Google (Merchant Center, Business Profile, Places)", "Approved reviews are shared with Google Shopping, and the store's public Google reviews can be imported, only if the merchant connects them."],
+  ["Instagram and Facebook (Meta)", "Used to show the merchant's own media in storefront widgets, only if the merchant connects them."],
+  ["Supportly", "Handles messages and files the merchant sends through the in-app support chat."],
 ];
 
 const CSS = `
 html, body { margin:0; padding:0; }
-.pp-table-wrap { overflow-x:auto; -webkit-overflow-scrolling:touch; }
-.pp { --text:#303030; --muted:#616161; --border:#e3e3e3; --bg:#f1f1f1; --navy:#10224A;
-  margin:0; min-height:100vh; background:var(--bg); color:var(--text);
-  font-family: Inter, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; line-height:1.65; }
+.pp { --text:#303030; --muted:#616161; --border:#e3e3e3; --bg:#f1f1f1; --navy:#10224A; --accent:#303030;
+  min-height:100vh; background:var(--bg); color:var(--text);
+  font-family: Inter, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; line-height:1.7; }
 .pp * { box-sizing:border-box; }
-.pp-top { background:#fff; border-bottom:1px solid var(--border); }
-.pp-top-in { max-width:960px; margin:0 auto; padding:14px 20px; display:flex; align-items:center; gap:10px; }
-.pp-logo { width:32px; height:32px; border-radius:8px; object-fit:contain; }
-.pp-brand { font-weight:600; font-size:16px; color:var(--navy); text-decoration:none; }
-.pp-wrap { max-width:960px; margin:0 auto; padding:28px 20px 56px; display:grid; grid-template-columns:220px minmax(0,1fr); gap:24px; align-items:start; }
-.pp-toc { position:sticky; top:20px; background:#fff; border:1px solid var(--border); border-radius:12px; padding:14px; }
-.pp-toc strong { display:block; font-size:12px; text-transform:uppercase; letter-spacing:.04em; color:var(--muted); margin-bottom:8px; }
-.pp-toc a { display:block; font-size:13px; color:var(--text); text-decoration:none; padding:4px 6px; border-radius:6px; }
-.pp-toc a:hover { background:#f7f7f7; }
-.pp-card { background:#fff; border:1px solid var(--border); border-radius:12px; padding:28px 32px; }
-.pp h1 { font-size:28px; line-height:1.25; color:var(--navy); margin:0 0 6px; }
-.pp-updated { font-size:13px; color:var(--muted); margin:0 0 20px; }
-.pp-summary { background:#f7f7f7; border:1px solid var(--border); border-radius:10px; padding:14px 18px; margin:0 0 8px; font-size:14px; }
-.pp-summary ul { margin:6px 0 0; padding-left:20px; }
-.pp h2 { font-size:18px; color:var(--navy); margin:30px 0 8px; scroll-margin-top:16px; }
-.pp h3 { font-size:15px; margin:18px 0 6px; }
-.pp p, .pp li { font-size:14.5px; }
-.pp ul { padding-left:22px; margin:6px 0 12px; }
-.pp li { margin:3px 0; }
 .pp a { color:#2B6CB0; }
-.pp-table { width:100%; border-collapse:collapse; margin:10px 0 6px; font-size:13.5px; }
-.pp-table th, .pp-table td { text-align:left; vertical-align:top; padding:10px 12px; border-bottom:1px solid var(--border); }
-.pp-table th { background:#f7f7f7; font-weight:600; }
-.pp-table td:first-child { font-weight:600; width:28%; }
-.pp-table td:last-child { width:24%; color:var(--muted); }
-.pp-foot { max-width:960px; margin:0 auto; padding:0 20px 40px; font-size:12.5px; color:var(--muted); text-align:center; }
-@media (max-width:780px) {
-  .pp-wrap { grid-template-columns:minmax(0,1fr); padding:16px 12px 40px; }
-  .pp-toc { position:static; }
-  .pp-card { padding:22px 18px; }
-  .pp-table { min-width:560px; }
+.pp a:focus-visible { outline:2px solid #005bd3; outline-offset:2px; }
+
+.pp-top { background:#fff; border-bottom:1px solid var(--border); }
+.pp-top-in { max-width:1120px; margin:0 auto; padding:12px 24px; display:grid; grid-template-columns:1fr auto 1fr; align-items:center; gap:12px; }
+.pp .pp-brand { display:inline-flex; align-items:center; gap:10px; font-weight:700; font-size:17px; color:var(--navy); text-decoration:none; }
+.pp-brand img { width:30px; height:30px; border-radius:8px; object-fit:contain; }
+.pp .pp-back { font-size:13px; color:var(--muted); text-decoration:none; }
+.pp .pp-back:hover { color:var(--text); }
+.pp .pp-cta { justify-self:end; display:inline-flex; align-items:center; min-height:34px; padding:0 16px; border-radius:8px; background:var(--accent); color:#fff; font-size:13px; font-weight:600; text-decoration:none; }
+.pp .pp-cta:hover { background:#1a1a1a; }
+
+.pp-hero { text-align:center; padding:48px 20px 36px; }
+.pp-pill { display:inline-block; font-size:11px; font-weight:700; letter-spacing:.12em; text-transform:uppercase; color:var(--muted); background:#fff; border:1px solid var(--border); border-radius:999px; padding:4px 12px; }
+.pp-hero h1 { font-size:40px; line-height:1.2; color:var(--navy); margin:18px 0 10px; letter-spacing:-.01em; }
+.pp-hero h1 span { color:#2B6CB0; font-style:italic; }
+.pp-updated { font-size:13px; color:var(--muted); margin:0; }
+
+.pp-main { max-width:720px; margin:0 auto; padding:0 20px 56px; display:flex; flex-direction:column; gap:20px; }
+.pp-sec { background:#fff; border:1px solid var(--border); border-radius:14px; padding:26px 30px; }
+.pp-sec h2 { font-size:20px; color:var(--navy); margin:0 0 16px; padding-bottom:14px; border-bottom:1px solid var(--border); }
+.pp-sec h2 .n { color:#2B6CB0; margin-right:4px; }
+.pp-sec p, .pp-sec li { font-size:14.5px; }
+.pp-sec p { margin:0 0 12px; }
+.pp-sec p:last-child { margin-bottom:0; }
+.pp-sec ul { list-style:none; padding:0; margin:0 0 14px; display:flex; flex-direction:column; gap:10px; }
+.pp-sec li { position:relative; padding-left:18px; }
+.pp-sec li::before { content:""; position:absolute; left:2px; top:.7em; width:6px; height:6px; border-radius:50%; background:#2B6CB0; }
+.pp-sec code { font-size:12.5px; background:#f1f1f1; border:1px solid var(--border); border-radius:4px; padding:1px 5px; }
+
+.pp-mail { display:flex; align-items:center; gap:14px; background:#f7f7f7; border:1px solid var(--border); border-radius:10px; padding:14px 16px; margin:4px 0 14px; }
+.pp-mail-icon { width:38px; height:38px; border-radius:8px; background:#fff; border:1px solid var(--border); display:flex; align-items:center; justify-content:center; color:var(--text); flex-shrink:0; }
+.pp-mail small { display:block; font-size:10.5px; font-weight:700; letter-spacing:.1em; text-transform:uppercase; color:var(--muted); line-height:1.4; }
+.pp-mail a { font-weight:600; text-decoration:none; word-break:break-all; }
+
+.pp-foot { border-top:1px solid var(--border); background:#fff; }
+.pp-foot-in { max-width:1120px; margin:0 auto; padding:18px 24px; display:grid; grid-template-columns:1fr auto 1fr; align-items:center; gap:12px; font-size:12.5px; color:var(--muted); }
+.pp-foot nav { display:flex; gap:18px; }
+.pp .pp-foot nav a { color:var(--muted); text-decoration:none; }
+.pp .pp-foot nav a:hover { color:var(--text); }
+.pp-foot .copy { justify-self:end; }
+
+@media (max-width:700px) {
+  .pp-top-in { grid-template-columns:1fr auto; }
+  .pp .pp-back { display:none; }
+  .pp-hero { padding:32px 16px 24px; }
+  .pp-hero h1 { font-size:30px; }
+  .pp-main { padding:0 12px 40px; gap:14px; }
+  .pp-sec { padding:20px 18px; }
+  .pp-foot-in { grid-template-columns:1fr; justify-items:center; text-align:center; }
+  .pp-foot .copy { justify-self:center; }
+}
+@media print {
+  .pp { background:#fff; }
+  .pp .pp-cta, .pp .pp-back { display:none; }
+  .pp-sec { border:none; padding:0 0 12px; }
 }
 `;
 
-export default function PrivacyPolicy() {
-  const contact = CONTACT_EMAIL
-    ? <a href={`mailto:${CONTACT_EMAIL}`}>{CONTACT_EMAIL}</a>
-    : <>the <strong>Support</strong> chat inside the {APP_NAME} app in your Shopify admin</>;
+// Plain render helper (not a component): one card per policy section.
+function sec(n, title, children) {
+  return (
+    <section className="pp-sec" aria-labelledby={`s${n}`}>
+      <h2 id={`s${n}`}><span className="n">{n}.</span> {title}</h2>
+      {children}
+    </section>
+  );
+}
 
+const mail = <a href={`mailto:${CONTACT_EMAIL}`}>{CONTACT_EMAIL}</a>;
+
+export default function PrivacyPolicy() {
   return (
     <div className="pp">
-      <style>{CSS}</style>
+      {/* Static CSS set as HTML, so its quotes aren't escaped (that broke hydration). */}
+      <style dangerouslySetInnerHTML={{ __html: CSS }} />
 
       <header className="pp-top">
         <div className="pp-top-in">
-          <img className="pp-logo" src={LOGO_URL} alt="" width={32} height={32} />
-          <a className="pp-brand" href={WEBSITE}>{APP_NAME}</a>
+          <a className="pp-brand" href={HOME_URL}>
+            <img src={LOGO_URL} alt="" width={30} height={30} />
+            {APP_NAME}
+          </a>
+          <a className="pp-back" href={HOME_URL}>← Back to Home</a>
+          <a className="pp-cta" href={`mailto:${CONTACT_EMAIL}`}>Contact Support</a>
         </div>
       </header>
 
-      <div className="pp-wrap">
-        <nav className="pp-toc" aria-label="Contents">
-          <strong>Contents</strong>
-          {SECTIONS.map((s) => <a key={s.id} href={`#${s.id}`}>{s.title}</a>)}
-        </nav>
-
-        <main className="pp-card">
-          <h1>Privacy Policy</h1>
-          <p className="pp-updated">Last updated: {LAST_UPDATED}</p>
-
-          <div className="pp-summary">
-            <strong>In short</strong>
-            <ul>
-              <li>{APP_NAME} is a Shopify app that collects and shows product reviews and Q&amp;A on Shopify stores.</li>
-              <li>We only use data to run the app for the merchant who installed it. We do not sell personal information.</li>
-              <li>Data goes to other services only when needed to run the app, or when the merchant connects that service.</li>
-              <li>When a merchant uninstalls the app, their store&apos;s data is deleted when Shopify asks us to (48 hours after uninstall).</li>
-            </ul>
-          </div>
-
-          <h2 id="overview">1. Overview</h2>
-          <p>
-            This policy explains how {APP_NAME} (&quot;we&quot;, &quot;us&quot;, &quot;the app&quot;) handles information when a Shopify
-            merchant installs and uses the app, and when that merchant&apos;s customers (&quot;shoppers&quot;) view or write
-            reviews and questions on the merchant&apos;s store.
-          </p>
-          <p>
-            For shopper information, the merchant decides how it is used and is the data controller. We process it on the
-            merchant&apos;s behalf, as a data processor, to provide the app. Shoppers with questions about a store&apos;s
-            reviews can also contact that store directly.
-          </p>
-
-          <h2 id="collect">2. Information we collect</h2>
-          <h3>From merchants</h3>
-          <ul>
-            <li><strong>Store details from Shopify:</strong> shop domain, store name, store language, plan and the access token Shopify gives the app.</li>
-            <li><strong>Product details:</strong> product IDs, titles, images and handles, used to link reviews to products. This uses the <em>read_products</em> permission.</li>
-            <li><strong>Customer email lookup:</strong> when a merchant opens a customer in their Shopify admin, the app reads that customer&apos;s email to show the reviews they wrote. This uses the <em>read_customers</em> permission. We do not read orders or payment details.</li>
-            <li><strong>App settings:</strong> widget designs, review form settings, coupons, custom code and other choices made in the app.</li>
-            <li><strong>Integration keys:</strong> API keys or connection tokens for services the merchant connects (for example Klaviyo or Google).</li>
-            <li><strong>Support and feedback:</strong> messages sent through the in-app support chat and answers to in-app feedback questions.</li>
-          </ul>
-          <h3>From shoppers</h3>
-          <ul>
-            <li><strong>Reviews:</strong> name, email address, star rating, review title and text, photos or videos, the product reviewed and the date.</li>
-            <li><strong>Questions:</strong> name, email address and question text.</li>
-            <li><strong>Helpful votes:</strong> the Shopify customer ID of a logged-in shopper, or a random ID stored in the browser for guests, so each person votes once.</li>
-            <li><strong>Spam protection:</strong> the IP address and customer ID of a person submitting a review, question or upload. It is kept in server memory for about 10 minutes to limit repeated submissions, and is not saved to our database.</li>
-          </ul>
-          <p>We do not collect payment card details. Billing for the app is handled entirely by Shopify.</p>
-
-          <h2 id="use">3. How we use information</h2>
-          <ul>
-            <li>Show reviews, ratings, photos and Q&amp;A on the merchant&apos;s storefront.</li>
-            <li>Let the merchant approve, reply to, hide, import, export and manage reviews.</li>
-            <li>Send review-reward coupon codes and review events, when the merchant turns these features on.</li>
-            <li>Create review summaries, sentiment labels and translations, when the merchant uses these features.</li>
-            <li>Prevent spam and abuse, and keep the app secure.</li>
-            <li>Provide support, fix problems and improve the app.</li>
-          </ul>
-          <p>We do not sell personal information, and we do not use shopper data for our own advertising.</p>
-
-          <h2 id="share">4. Services we use and sharing</h2>
-          <p>We share information only with the services below, and only as described:</p>
-          <div className="pp-table-wrap">
-          <table className="pp-table">
-            <thead>
-              <tr><th scope="col">Service</th><th scope="col">What it receives and why</th><th scope="col">When</th></tr>
-            </thead>
-            <tbody>
-              {SERVICES.map(([name, what, when]) => (
-                <tr key={name}><td>{name}</td><td>{what}</td><td>{when}</td></tr>
-              ))}
-            </tbody>
-          </table>
-          </div>
-          <p>
-            Each of these services handles data under its own privacy policy. We may also share information if the law
-            requires it, to protect our rights or users, or as part of a business transfer such as a merger, under the
-            same protections described here.
-          </p>
-
-          <h2 id="cookies">5. Cookies and browser storage</h2>
-          <p>
-            The storefront widgets do not use advertising or tracking cookies. They save a random voter ID and the
-            shopper&apos;s own helpful votes in the browser&apos;s local storage, so the same vote is not counted twice. A
-            shopper can clear this at any time by clearing their browser data. Inside the Shopify admin, Shopify uses its
-            own session cookies to keep merchants signed in.
-          </p>
-
-          <h2 id="retention">6. Data retention and deletion</h2>
-          <ul>
-            <li>We keep data while the merchant has the app installed, so the reviews keep showing on their store.</li>
-            <li>A merchant can delete any review, question or photo from the app at any time.</li>
-            <li>
-              <strong>Shopper deletion requests:</strong> when Shopify sends us a customer data deletion request, we delete
-              that shopper&apos;s reviews, questions and uploaded photos or videos for that store.
-            </li>
-            <li>
-              <strong>Shopper data requests:</strong> the only shopper data we hold is the reviews and questions they
-              submitted. The merchant can see and export these in the app at any time to answer a request, and we will
-              help if asked.
-            </li>
-            <li>
-              <strong>Uninstall:</strong> 48 hours after a merchant uninstalls the app, Shopify asks us to delete the
-              store&apos;s data, and we delete the store&apos;s reviews, questions, settings, connections and uploaded files.
-            </li>
-            <li>Server logs and backups may keep copies for a limited time for security and recovery.</li>
-          </ul>
-
-          <h2 id="rights">7. Your rights</h2>
-          <p>
-            Depending on where you live (for example under the GDPR in the EU and UK, or the CCPA in California), you may
-            have the right to access, correct, delete or export your personal information, and to object to or limit some
-            uses of it.
-          </p>
-          <ul>
-            <li><strong>Shoppers:</strong> please contact the store where you left the review. The store can edit or delete it in the app, or ask us to help. You can also contact us directly.</li>
-            <li><strong>Merchants:</strong> you can manage your data in the app at any time, or contact us.</li>
-          </ul>
-          <p>We will respond within the time required by law, and we will not treat you differently for using these rights.</p>
-
-          <h2 id="security">8. Security</h2>
-          <p>
-            Data is sent over encrypted HTTPS connections. Storefront requests are verified with Shopify&apos;s signed app
-            proxy, admin access requires a valid Shopify session, and access to our servers and database is restricted.
-            No system is completely secure, but we work to protect your information and fix problems quickly.
-          </p>
-
-          <h2 id="transfers">9. International transfers</h2>
-          <p>
-            Our servers and the services listed above may be located in countries other than yours, including the United
-            States. When data moves between countries, we rely on the protections provided by those services and by
-            applicable law.
-          </p>
-
-          <h2 id="children">10. Children</h2>
-          <p>
-            The app is meant for businesses and is not directed at children. We do not knowingly collect information from
-            children under 16. If you believe a child has submitted personal information, contact us and we will delete it.
-          </p>
-
-          <h2 id="changes">11. Changes to this policy</h2>
-          <p>
-            We may update this policy when the app changes or the law requires it. The &quot;Last updated&quot; date at the top
-            shows when it last changed. Continuing to use the app after a change means the updated policy applies.
-          </p>
-
-          <h2 id="contact">12. Contact us</h2>
-          <p>
-            For privacy questions or requests, contact us through {contact}.
-            You can also visit <a href={WEBSITE}>{WEBSITE.replace("https://", "")}</a>.
-          </p>
-        </main>
+      <div className="pp-hero">
+        <span className="pp-pill">Legal</span>
+        <h1>Privacy <span>Policy</span></h1>
+        <p className="pp-updated">Last updated: {LAST_UPDATED}</p>
       </div>
 
-      <footer className="pp-foot">© 2026 {APP_NAME}. All rights reserved.</footer>
+      <main className="pp-main">
+        {sec(1, "Introduction", <>
+          <p>
+            Welcome to {APP_NAME} (&quot;the App&quot;, &quot;we&quot;, &quot;us&quot;, or &quot;our&quot;), a Shopify application developed
+            and operated by {COMPANY}. This Privacy Policy explains how we collect, use, disclose, and protect information
+            when you install and use the {APP_NAME} app on your Shopify store, and when your customers view or write
+            reviews and questions on your store.
+          </p>
+          <p>
+            By installing or using {APP_NAME}, you agree to the collection and use of information as described in this
+            policy. If you do not agree, please uninstall the app from your Shopify store.
+          </p>
+        </>)}
+
+        {sec(2, "Information We Collect", <>
+          <p>We collect the following types of information in order to provide and improve our service:</p>
+          <ul>
+            <li><strong>Store Information:</strong> your Shopify store domain (e.g. your-store.myshopify.com), store name, language, plan, installed date, and the app access token required to communicate with the Shopify Admin API.</li>
+            <li><strong>Product Data:</strong> product IDs, titles, images and handles, used to link reviews to the right products.</li>
+            <li><strong>Reviews and Questions:</strong> the name, email address, star rating, review title and text, photos or videos, and question text that your customers submit on your storefront.</li>
+            <li><strong>Customer Identifiers:</strong> Shopify customer IDs (numeric) of logged-in shoppers and an anonymous guest identifier stored in the browser&apos;s localStorage, used for helpful votes. When you open a customer in your Shopify admin, the app reads that customer&apos;s email to show the reviews they wrote.</li>
+            <li><strong>Session Data:</strong> OAuth session tokens used to authenticate your merchant account with Shopify.</li>
+            <li><strong>Store Settings:</strong> configuration preferences you set within the app (e.g. widget designs, colours, review form, coupons, custom code) and API keys for services you choose to connect.</li>
+            <li><strong>Spam Protection:</strong> the IP address of a person submitting a review, question or upload, kept in server memory for about 10 minutes to limit repeated submissions. It is not saved to our database.</li>
+          </ul>
+          <p>We do not collect payment card details. Billing for the app is handled entirely by Shopify.</p>
+        </>)}
+
+        {sec(3, "How We Use Your Information", <>
+          <p>The information we collect is used exclusively to provide the {APP_NAME} service:</p>
+          <ul>
+            <li>To collect, display and manage product reviews, ratings, photos and Q&amp;A on your storefront.</li>
+            <li>To let you approve, reply to, hide, import and export reviews from your merchant dashboard.</li>
+            <li>To send review-reward coupon codes and review events when you turn these features on.</li>
+            <li>To create review summaries, sentiment labels and translations when you use these features.</li>
+            <li>To prevent spam and abuse, and to maintain your store&apos;s customisation settings within the app.</li>
+            <li>To authenticate and maintain a secure session between the app and your Shopify store.</li>
+          </ul>
+          <p>We do not sell, rent, or share your data or your customers&apos; data with any third parties for marketing or advertising purposes.</p>
+        </>)}
+
+        {sec(4, "Data Storage & Security", <>
+          <p>All data collected by {APP_NAME}, including uploaded review photos and videos, is stored in a secured database and storage on our servers. We implement industry-standard security measures including:</p>
+          <ul>
+            <li>HTTPS/TLS encryption for all data in transit.</li>
+            <li>Signed Shopify app proxy requests for the storefront, and a valid Shopify session for the admin.</li>
+            <li>Access controls limiting who can access the production database.</li>
+          </ul>
+          <p>While we take all reasonable precautions to protect your data, no method of transmission over the internet is 100% secure. We cannot guarantee absolute security.</p>
+        </>)}
+
+        {sec(5, "Data Retention", <>
+          <p>We retain your store&apos;s data for as long as {APP_NAME} is installed on your Shopify store, so your reviews keep showing. You can delete any review, question or photo from the app at any time.</p>
+          <ul>
+            <li>When a customer asks Shopify to delete their data, we delete that customer&apos;s reviews, questions and uploaded photos or videos for your store.</li>
+            <li>When you uninstall the app, OAuth session tokens are invalidated by Shopify automatically.</li>
+            <li>48 hours after you uninstall, Shopify asks us to delete your store&apos;s data, and we permanently delete your store&apos;s reviews, questions, settings, connections and uploaded files.</li>
+          </ul>
+          <p>To request earlier deletion of your store&apos;s data, please contact us at {mail}.</p>
+        </>)}
+
+        {sec(6, "Third-Party Services", <>
+          <p>{APP_NAME} works with the following third-party services. Apart from Shopify and Supportly, each one is used only when you turn on or connect the related feature:</p>
+          <ul>
+            {SERVICES.map(([name, text]) => (
+              <li key={name}><strong>{name}:</strong> {text}</li>
+            ))}
+          </ul>
+          <p>Each service handles data under its own privacy policy. We do not use any third-party analytics, advertising, or tracking services within the {APP_NAME} app.</p>
+        </>)}
+
+        {sec(7, "Cookies & Local Storage", <>
+          <p>
+            {APP_NAME} uses the browser&apos;s <code>localStorage</code> on your customers&apos; devices to store an anonymous voter
+            identifier and their own helpful votes, so the same vote is not counted twice.
+          </p>
+          <p>No tracking cookies are placed on your customers&apos; devices by {APP_NAME}. Inside the Shopify admin, Shopify uses its own session cookies to keep you signed in.</p>
+        </>)}
+
+        {sec(8, "Your Rights", <>
+          <p>As a merchant using {APP_NAME}, you have the right to:</p>
+          <ul>
+            <li>Access the data we hold about your store at any time by contacting us.</li>
+            <li>Request correction of any inaccurate data.</li>
+            <li>Request deletion of all your store&apos;s data by uninstalling the app and contacting us.</li>
+            <li>Restrict or object to certain types of data processing.</li>
+          </ul>
+          <p>
+            Your customers also have the right to access, correct or delete the reviews and questions they submitted. You
+            can action this on their behalf in the app, or direct them to contact us. Depending on where they live (for
+            example under the GDPR or the CCPA), these rights may be protected by law, and we will not treat anyone
+            differently for using them.
+          </p>
+        </>)}
+
+        {sec(9, "Children's Privacy", <>
+          <p>{APP_NAME} is not directed at children under the age of 13. We do not knowingly collect personal information from children. If you believe a child has provided personal information through your store&apos;s use of our app, please contact us so we can delete it.</p>
+        </>)}
+
+        {sec(10, "Changes to This Policy", <>
+          <p>We may update this Privacy Policy from time to time. We will notify you of any significant changes by updating the &quot;Last updated&quot; date at the top of this page. We encourage you to review this policy periodically.</p>
+          <p>Continued use of the {APP_NAME} app after changes are made constitutes acceptance of the updated policy.</p>
+        </>)}
+
+        {sec(11, "Contact Us", <>
+          <p>If you have any questions, concerns, or requests regarding this Privacy Policy or your data, please reach out to us:</p>
+          <div className="pp-mail">
+            <span className="pp-mail-icon" aria-hidden="true">
+              <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round"><rect x="3" y="5" width="18" height="14" rx="2" /><path d="m3 7 9 6 9-6" /></svg>
+            </span>
+            <div>
+              <small>Support email</small>
+              {mail}
+            </div>
+          </div>
+          <p>We aim to respond to all enquiries within 2 business days.</p>
+        </>)}
+      </main>
+
+      <footer className="pp-foot">
+        <div className="pp-foot-in">
+          <a className="pp-brand" href={HOME_URL}>
+            <img src={LOGO_URL} alt="" width={30} height={30} />
+            {APP_NAME}
+          </a>
+          <nav aria-label="Footer">
+            <a href={HOME_URL}>Home</a>
+            <a href="/privacy-policy">Privacy Policy</a>
+            <a href={`mailto:${CONTACT_EMAIL}`}>Support</a>
+          </nav>
+          <span className="copy">© 2026 {COMPANY}. All rights reserved.</span>
+        </div>
+      </footer>
     </div>
   );
 }
