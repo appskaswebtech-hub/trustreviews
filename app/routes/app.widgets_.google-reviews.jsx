@@ -701,6 +701,7 @@ function GoogleReviewsWidgetPageInner({ onDiscard }) {
   return (
     <WidgetCustomizeShell
       title="Google Reviews"
+      pro
       onSave={handleSave}
       onDiscard={onDiscard}
       installSection={

@@ -7,6 +7,7 @@ import { hasAdvancedAccess } from "../utils/planGuard.server";
 import { BRAND } from "../utils/brand";
 import { confirmDialog, notify } from "../utils/dialogs";
 import { useActionFeedback } from "../utils/useActionFeedback";
+import ProBadge from "../components/ProBadge";
 
 // Feeds this shop's real reviews/rating stats into BlockMockup, wherever it's
 // rendered (top-level canvas, column children, the Preview modal) — set via
@@ -4187,6 +4188,7 @@ export default function CustomizePage() {
       >
         {icon}
         {label}
+        {key === "builder" && <ProBadge size="sm" style={{ marginLeft: 0 }} />}
       </button>
     ))}
   </div>

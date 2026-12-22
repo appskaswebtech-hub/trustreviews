@@ -9,6 +9,7 @@ import { SHELL_C } from "../components/WidgetCustomizeShell";
 import { useAdminT } from "../utils/adminTranslations";
 import { hasAdvancedAccess } from "../utils/planGuard.server";
 import AdvancedPaywall from "../components/AdvancedPaywall";
+import ProBadge from "../components/ProBadge";
 import StarBadgeSettings, { DEFAULT_BADGE_SETTINGS } from "../components/StarBadgeSettings";
 
 // ─── Loader ────────────────────────────────────────────────────────────────────
@@ -306,6 +307,7 @@ function TabBar({ active, onChange }) {
         </span>
 
         {TAB_LABELS[tab.id]}
+        {tab.id === "code" && <ProBadge size="sm" style={{ marginLeft: 0 }} />}
       </button>
     );
   })}

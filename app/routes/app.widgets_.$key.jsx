@@ -13,6 +13,9 @@ import WidgetCustomizeShell, {
 import { HAPPY_PAGE_DEFAULTS, isUntouchedWidgetRow } from "../utils/happyPageDefaults";
 import ReviewWidgetPreview from "../components/ReviewWidgetPreview";
 import { useActionFeedback } from "../utils/useActionFeedback";
+import { hasAdvancedAccess } from "../utils/planGuard.server";
+import { PRO_WIDGET_KEYS, PRO_WIDGET_STYLES } from "../utils/proWidgets";
+import AdvancedPaywall from "../components/AdvancedPaywall";
 
 // ── Per-card defaults ─────────────────────────────────────────────────────────
 const KEY_DEFAULTS = {
@@ -73,7 +76,8 @@ export async function loader({ request, params }) {
   // field makes clear the storefront uses the store-language default.
   if (isStockHeading(settings.heading)) settings = { ...settings, heading: "" };
 
-  return data({ settings, key, shop: session.shop, apiKey: process.env.SHOPIFY_API_KEY || "" });
+  const isPro = await hasAdvancedAccess(session.shop);
+  return data({ settings, key, isPro, shop: session.shop, apiKey: process.env.SHOPIFY_API_KEY || "" });
 }
 
 // ── Action ────────────────────────────────────────────────────────────────────
@@ -136,6 +140,11 @@ export async function action({ request, params }) {
     popupEnabled:    form.get("popupEnabled")  === "true",
     popupDelay:      parseInt(form.get("popupDelay"))   || 5000,
   };
+
+  // Pro widgets / Pro designs need the Advanced plan (utils/proWidgets.js).
+  if ((PRO_WIDGET_KEYS.has(key) || PRO_WIDGET_STYLES.has(payload.defaultStyle)) && !(await hasAdvancedAccess(session.shop))) {
+    return data({ ok: false, error: "This design needs the Advanced plan." }, { status: 403 });
+  }
 
   await db.widget.upsert({
     where:  { shop_widgetKey: { shop: session.shop, widgetKey: key } },
@@ -305,7 +314,7 @@ const STYLE_FIELDS = {
 };
 
 function WidgetCustomizePageInner({ onDiscard }) {
-  const { settings, key, shop, apiKey } = useLoaderData();
+  const { settings, key, shop, apiKey, isPro } = useLoaderData();
   const submit = useSubmit();
   const actionData = useActionData();
   useActionFeedback(actionData, { success: "Settings saved" });
@@ -439,6 +448,7 @@ function WidgetCustomizePageInner({ onDiscard }) {
   return (
     <WidgetCustomizeShell
       title={meta.label}
+      pro={PRO_WIDGET_KEYS.has(key)}
       onSave={handleSave}
       onDiscard={onDiscard}
       installSection={
@@ -456,7 +466,17 @@ function WidgetCustomizePageInner({ onDiscard }) {
           key: "style", label: "Color and styling",
           content: (
             <>
-              {key !== "happy_page" && <SelectField label="Widget Design" value={style} onChange={setStyle} options={STYLE_OPTIONS} />}
+              {key !== "happy_page" && (
+                <SelectField
+                  label="Widget Design"
+                  value={style}
+                  onChange={setStyle}
+                  options={STYLE_OPTIONS.map((o) => (PRO_WIDGET_STYLES.has(o.value)
+                    ? { ...o, label: `${o.label} ★ PRO`, disabled: !isPro && o.value !== style }
+                    : o))}
+                  helpText={isPro ? undefined : "Designs marked ★ PRO need the Advanced plan."}
+                />
+              )}
               {has("accent") && <ColorField label="Accent Color" value={accentColor} onChange={setAccentColor} />}
               {has("star") && <ColorField label="Star Color" value={starColor} onChange={setStarColor} />}
               {has("starGap") && <RangeField label="Gap Between Stars" value={starGap} onChange={setStarGap} min={0} max={12} step={1} unit="px" />}
@@ -1008,5 +1028,24 @@ function WidgetCustomizePageInner({ onDiscard }) {
 // Discard (from the save bar) remounts the page so every field goes back to the saved values.
 export default function WidgetCustomizePage() {
   const [version, setVersion] = useState(0);
+  const { key, isPro } = useLoaderData();
+  if (PRO_WIDGET_KEYS.has(key) && !isPro) {
+    const meta = defaultsFor(key);
+    return (
+      <div style={{ minHeight: "100vh", background: "#F1F1F1", fontFamily: "var(--app-font-family)", padding: "8px 16px 32px" }}>
+        <AdvancedPaywall
+          title={`${meta.label} — Advanced Plan`}
+          description="This widget is part of the Advanced plan. Upgrade to add it to your store."
+          features={[
+            "Instagram-style Stories (6 designs)",
+            "Photo + Review Slider",
+            "Google Reviews widget",
+            "Everything else in Advanced",
+          ]}
+          accentColor="#10224A"
+        />
+      </div>
+    );
+  }
   return <WidgetCustomizePageInner key={version} onDiscard={() => setVersion((v) => v + 1)} />;
 }

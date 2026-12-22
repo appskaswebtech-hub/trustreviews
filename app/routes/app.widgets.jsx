@@ -11,6 +11,7 @@ import InstallVideo from "./how-to-install-widgets/InstallVideo";
 import { WIDGETS as VIDEO_WIDGETS } from "./how-to-install-widgets/guideData";
 import { BRAND } from "../utils/brand";
 import AlertBanner from "../components/AlertBanner";
+import ProBadge from "../components/ProBadge";
 import { useActionFeedback } from "../utils/useActionFeedback";
 
 const SOCIAL_WIDGET_KEYS = ["instagram_shopping", "instagram_feed", "instagram_stories"];
@@ -245,7 +246,10 @@ function WidgetCard({ widget, installed, shop, apiKey, onInstallClick, onGuideCl
               ✓ {t.installed}
             </span>
           )}
-          {!installed && widget.badge && (
+          {widget.proLabel && <ProBadge label={widget.proLabel} style={{ marginLeft: 0 }} />}
+          {widget.badge === "PRO" ? (
+            <ProBadge style={{ marginLeft: 0 }} />
+          ) : !installed && widget.badge && (
             <span style={{ fontSize: 12, fontWeight: 600, color: C.amber, background: C.amberLt, borderRadius: 20, padding: "3px 10px", whiteSpace: "nowrap" }}>
               {widget.badge}
             </span>

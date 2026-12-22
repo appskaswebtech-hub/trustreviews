@@ -2074,7 +2074,7 @@ export default function HomepageReviewsSettings() {
                 }}
                 className="tr-app-routes-app-widgets-homepage-reviews-button-147 tr-homepage-layout-preview-button"
               >
-                {l.pro && !isPro && (
+                {l.pro && (
                   <span
                     style={{
                       position: "absolute",

@@ -80,6 +80,8 @@ export const WIDGETS = [
     blockHandle: "homepage-reviews",
     bg: "linear-gradient(135deg,#fef3c7,#fde68a)",
     badge: "NEW",
+    // 8 of its layouts need the Advanced plan (homepageReviewLayouts.js).
+    proLabel: "PRO LAYOUTS",
   },
   {
     key: "custom_template",
@@ -91,6 +93,8 @@ export const WIDGETS = [
     blockHandle: "custom-template",
     bg: "linear-gradient(135deg,#ede9fe,#c4b5fd)",
     badge: "NEW",
+    // The Page Builder (Custom Template Builder) needs the Advanced plan.
+    proLabel: "PRO BUILDER",
   },
   {
     key: "review_widget",
@@ -282,7 +286,7 @@ export const WIDGETS = [
     href: "/app/widgets/insta_stories",
     blockHandle: "showcase-insta-stories",
     bg: "linear-gradient(135deg,#feda75,#d62976,#4f5bd5)",
-    badge: "NEW",
+    badge: "PRO", // Advanced plan: see utils/proWidgets.js
   },
   {
     key: "hero_quote_carousel",
@@ -316,7 +320,7 @@ export const WIDGETS = [
     href: "/app/widgets/split_media_carousel",
     blockHandle: "showcase-split-media-carousel",
     bg: "linear-gradient(135deg,#d6e9ff,#8fb8f0)",
-    badge: "NEW",
+    badge: "PRO", // Advanced plan: see utils/proWidgets.js
   },
   {
     key: "floating_reviews_tab",

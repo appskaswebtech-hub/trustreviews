@@ -7,6 +7,7 @@ import { translateReviews, translateQuestions } from "../utils/reviewTranslation
 import { notifyIntegrations } from "../utils/events.server";
 import { LAYOUTS, PRO_LAYOUT_VALUES, DEFAULT_FREE_LAYOUT } from "../utils/homepageReviewLayouts";
 import { hasAdvancedAccess } from "../utils/planGuard.server";
+import { PRO_WIDGET_STYLES } from "../utils/proWidgets";
 import { batchRatings } from "../utils/ratings.server";
 import { getStorefrontContent } from "../utils/social-video.server";
 import { withDemoData } from "../utils/demoReviews.server";
@@ -663,9 +664,15 @@ async function reviewsLoader({ request }) {
       }
     }
 
+    // Pro designs (utils/proWidgets.js): a shop without Advanced access gets the
+    // list, and the widget falls back to a free design or hides itself. The
+    // block's design override is chosen in the browser, so the check runs there.
+    const lockedStyles = (await hasAdvancedAccess(shop)) ? [] : [...PRO_WIDGET_STYLES];
+
     return Response.json({
       settings: finalSettings,
       widgetKey,
+      lockedStyles,
       language: widgetLanguage,
       translations: SLIDER_TRANSLATIONS[widgetLanguage] || SLIDER_TRANSLATIONS.en,
     });

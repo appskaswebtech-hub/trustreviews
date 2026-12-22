@@ -2150,6 +2150,16 @@
       // must keep inheriting rather than suddenly start overriding on next page load.
       var style=(widgetKey==='custom_template'&&d.defaultStyle)?d.defaultStyle:((blockStyle&&blockStyle!==D_STYLE&&blockStyle!=='')?blockStyle:(d.defaultStyle||D_STYLE));
       if(widgetKey==='happy_page'&&!(blockStyle&&blockStyle!==D_STYLE&&blockStyle!=='')) style='happy_page';
+      // Pro designs (Advanced plan): the server lists them in lockedStyles only for
+      // stores without the plan. A locked block override falls back to the saved free
+      // design; a Pro widget or a saved Pro design hides the block (note in the editor).
+      var lockedStyles=resp.lockedStyles||[];
+      if(lockedStyles.indexOf(style)!==-1){
+        var savedStyle=d.defaultStyle||D_STYLE;
+        if(lockedStyles.indexOf(savedStyle)===-1&&widgetKey!=='insta_stories'&&widgetKey!=='split_media_carousel'){ style=savedStyle; }
+        else if(window.Shopify&&window.Shopify.designMode){ loadingEl.style.display=''; loadingEl.textContent='This design is part of the Trust Reviews Advanced plan. Upgrade in the app to show it on your store.'; return; }
+        else { widget.style.display='none'; return; }
+      }
       var columns=(blockCols&&blockCols!==D_COLS)?parseInt(blockCols,10):(d.columns||3);
       var maxRev=(blockMax&&blockMax!==D_MAX)?parseInt(blockMax,10):(d.maxReviews||6);
       var showVerified=(blockVerif==='false')?false:(d.showVerified!==false);

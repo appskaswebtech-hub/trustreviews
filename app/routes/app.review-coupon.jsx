@@ -5,6 +5,7 @@ import prisma from "../db.server";
 import { SHELL_C, ToggleField, TextFieldInput, Field } from "../components/WidgetCustomizeShell";
 import { hasAdvancedAccess } from "../utils/planGuard.server";
 import AdvancedPaywall from "../components/AdvancedPaywall";
+import ProBadge from "../components/ProBadge";
 import { useActionFeedback } from "../utils/useActionFeedback";
 import { notify } from "../utils/dialogs";
 import SaveBar from "../components/SaveBar";
@@ -156,7 +157,7 @@ export default function ReviewCouponSettings() {
           <div style={{ display: "flex", alignItems: "center", gap: 6 }} className="tr-app-routes-app-review-coupon-div-11">
             <Link to="/app" style={{ fontSize: 13, color: SHELL_C.muted, textDecoration: "none" }}>Home</Link>
             <span style={{ fontSize: 13, color: SHELL_C.muted }} className="tr-app-routes-app-review-coupon-span-12">/</span>
-            <span style={{ fontSize: 13, fontWeight: 600, color: SHELL_C.text }} className="tr-app-routes-app-review-coupon-span-13">Review Coupon</span>
+            <span style={{ fontSize: 13, fontWeight: 600, color: SHELL_C.text }} className="tr-app-routes-app-review-coupon-span-13">Review Coupon</span><ProBadge size="sm" style={{ marginLeft: 2 }} />
           </div>
         </div>
 
@@ -165,7 +166,7 @@ export default function ReviewCouponSettings() {
       {/* ── Content ── */}
       <div style={{ maxWidth: 640, margin: "0 auto", padding: "28px 24px" }} className="tr-app-routes-app-review-coupon-div-17">
         <div style={{ marginBottom: 24 }} className="tr-app-routes-app-review-coupon-div-18">
-          <h2 style={{ fontSize: 20, fontWeight: 600, color: SHELL_C.text, margin: "0 0 6px" }} className="tr-app-routes-app-review-coupon-h2-19">Review Coupon</h2>
+          <h2 style={{ fontSize: 20, fontWeight: 600, color: SHELL_C.text, margin: "0 0 6px" }} className="tr-app-routes-app-review-coupon-h2-19">Review Coupon<ProBadge /></h2>
           <p style={{ fontSize: 13, color: SHELL_C.muted, margin: 0, lineHeight: 1.6 }} className="tr-app-routes-app-review-coupon-p-20">
             Reward customers for reviewing. When this is on, a discount code you've already created in
             Shopify Discounts is shown to the customer right after they submit a review, ready to copy and use.

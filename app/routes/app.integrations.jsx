@@ -5,6 +5,7 @@ import db from "../db.server";
 import { PROVIDER_META } from "../utils/providers";
 import { hasAdvancedAccess } from "../utils/planGuard.server";
 import AdvancedPaywall from "../components/AdvancedPaywall";
+import ProBadge from "../components/ProBadge";
 import { BRAND } from "../utils/brand";
 
 export async function loader({ request }) {
@@ -104,7 +105,7 @@ export default function IntegrationsGalleryPage() {
 
   return (
     <div style={{ fontFamily: "var(--app-font-family)", background: C.bg, minHeight: "100vh", padding: 28 }} className="tr-app-routes-app-integrations-div-9">
-      <h1 style={{ fontSize: 24, fontWeight: 600, color: C.text, margin: "0 0 4px" }} className="tr-app-routes-app-integrations-h1-10">Integrations</h1>
+      <h1 style={{ fontSize: 24, fontWeight: 600, color: C.text, margin: "0 0 4px" }} className="tr-app-routes-app-integrations-h1-10">Integrations<ProBadge /></h1>
       <p style={{ fontSize: 13, color: C.muted, margin: "0 0 20px" }} className="tr-app-routes-app-integrations-p-11">
         Connect an email platform to sync review and Q&amp;A events for automations.
       </p>

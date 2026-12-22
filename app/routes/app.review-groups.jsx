@@ -5,6 +5,7 @@ import { useState, useEffect, useRef } from "react";
 import { useAdminT } from "../utils/adminTranslations";
 import { hasAdvancedAccess } from "../utils/planGuard.server";
 import AdvancedPaywall from "../components/AdvancedPaywall";
+import ProBadge from "../components/ProBadge";
 import { BRAND } from "../utils/brand";
 import { confirmDialog } from "../utils/dialogs";
 import { useActionFeedback } from "../utils/useActionFeedback";
@@ -527,7 +528,7 @@ export default function ReviewGroupsPage() {
           lineHeight: 1.2,
         }}
       >
-        {t.groupsTitle}
+        {t.groupsTitle}<ProBadge />
       </h1>
 
       <p

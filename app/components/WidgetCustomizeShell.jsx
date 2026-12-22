@@ -1,6 +1,7 @@
 import { useDeferredValue, useEffect, useState } from "react";
 import { Link, useActionData } from "react-router";
 import SaveBar from "./SaveBar";
+import ProBadge from "./ProBadge";
 import { BRAND } from "../utils/brand";
 
 export const SHELL_C = {
@@ -443,7 +444,7 @@ export function SelectField({ label, value, onChange, options, helpText }) {
             color: SHELL_C.text, appearance: "none", outline: "none", cursor: "pointer",
           }}
          className="tr-app-components-widgetcustomizeshell-select-22">
-          {options.map((o) => <option key={o.value} value={o.value} className="tr-app-components-widgetcustomizeshell-option-23">{o.label}</option>)}
+          {options.map((o) => <option key={o.value} value={o.value} disabled={o.disabled || undefined} className="tr-app-components-widgetcustomizeshell-option-23">{o.label}</option>)}
         </select>
         <svg width="10" height="10" viewBox="0 0 10 10" fill="none" style={{
           position: "absolute", right: 10, top: "50%", transform: "translateY(-50%)", pointerEvents: "none",
@@ -526,7 +527,7 @@ export function ToggleField({ label, checked, onChange, helpText }) {
 }
 
 export default function WidgetCustomizeShell({
-  title, backHref = "/app/widgets", installSection, sections, preview, onSave, onDiscard, saved, embedded = false,
+  title, backHref = "/app/widgets", installSection, sections, preview, onSave, onDiscard, saved, embedded = false, pro = false,
 }) {
   // Contextual Save Bar (Built for Shopify 4.1.5): it appears as soon as the
   // merchant changes any setting in the sidebar, and goes away once the save
@@ -588,6 +589,7 @@ export default function WidgetCustomizeShell({
             </Link>
             <span style={{ fontSize: 13, color: SHELL_C.muted }}>/</span>
             <span style={{ fontSize: 13, fontWeight: 600, color: SHELL_C.text }}>{title}</span>
+            {pro && <ProBadge size="sm" style={{ marginLeft: 2 }} />}
           </div>
         </div>
         <div  style={{ display: "flex", alignItems: "center", gap: 12 }}>
@@ -790,6 +792,7 @@ export default function WidgetCustomizeShell({
        className="tr-app-components-widgetcustomizeshell-span-44">
         {title}
       </span>
+      {pro && <ProBadge size="sm" style={{ marginLeft: 0 }} />}
     </div>
   </div>
 

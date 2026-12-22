@@ -8,6 +8,7 @@ import { authenticate } from "../shopify.server";
 import db from "../db.server";
 import { hasAdvancedAccess } from "../utils/planGuard.server";
 import AdvancedPaywall from "../components/AdvancedPaywall";
+import ProBadge from "../components/ProBadge";
 import { BRAND } from "../utils/brand";
 import { confirmDialog, notify } from "../utils/dialogs";
 import ResultBanner from "../components/ResultBanner";
@@ -95,7 +96,7 @@ export default function ApiAccessPage() {
       <div style={{ display: "flex", alignItems: "center", gap: 10, padding: "0 24px", height: 62, background: "#fff", borderBottom: `1px solid ${C.border}` }}>
         <Link to="/app" style={{ color: C.muted, textDecoration: "none", fontSize: 14 }}>Home</Link>
         <span style={{ color: "#5C5F62" }}>/</span>
-        <span style={{ fontSize: 16, fontWeight: 700, color: C.text }}>API Access</span>
+        <span style={{ fontSize: 16, fontWeight: 700, color: C.text }}>API Access</span><ProBadge size="sm" style={{ marginLeft: 0 }} />
       </div>
 
       <div style={{ maxWidth: 920, margin: "0 auto", padding: "26px 24px 34px" }}>
@@ -109,7 +110,7 @@ export default function ApiAccessPage() {
         ) : (
           <>
             <div style={card}>
-              <h2 style={{ margin: "0 0 6px", fontSize: 22, color: C.text }}>Reviews API</h2>
+              <h2 style={{ margin: "0 0 6px", fontSize: 22, color: C.text }}>Reviews API<ProBadge /></h2>
               <p style={{ margin: 0, color: C.muted, fontSize: 14, lineHeight: 1.65 }}>
                 Fetch this store's approved reviews from your own website, app or backend. Every store has its own key — keep it private.
               </p>

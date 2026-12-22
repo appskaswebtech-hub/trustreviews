@@ -9,6 +9,7 @@ import ThemeStatusCard from "../components/ThemeStatusCard";
 import { BRAND } from "../utils/brand";
 import { confirmDialog, notify } from "../utils/dialogs";
 import { useActionFeedback } from "../utils/useActionFeedback";
+import ProBadge from "../components/ProBadge";
 import { APP_SETTINGS, isSettingOn } from "../utils/appSettings.server";
 //import { syncSubscriptionStatus, isDevStore } from "../billing.server";
 
@@ -2265,7 +2266,7 @@ export default function ReviewsPage() {
 
           <div className="tr-dashboard-header-actions" style={{ display: "flex", flexWrap: "wrap", gap: 10 }}>
             <Link className="tr-dashboard-review-groups-link" to="/app/review-groups" style={{ ...btnSecondary, textDecoration: "none" }}>
-              Review groups
+              Review groups<ProBadge size="sm" />
             </Link>
             <button className="tr-dashboard-import-button" onClick={() => setShowImport(true)} style={btnSecondary}>
               {t.import}
