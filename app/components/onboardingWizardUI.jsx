@@ -43,13 +43,15 @@ export const WIZARD_CSS = `
 .trw-input:hover, .trw-select:hover, .trw-textarea:hover { border-color: #c7c7d1; }
 .trw-input:focus, .trw-select:focus, .trw-textarea:focus { border-color: #111827 !important; box-shadow: 0 0 0 3px rgba(17,24,39,.08); }
 .trw-btn-primary { transition: opacity 150ms ease, transform 120ms ease, box-shadow 150ms ease; }
-.trw-btn-primary:hover:not(:disabled) { opacity: .92; box-shadow: 0 6px 16px rgba(17,24,39,.2); transform: translateY(-1px); }
-.trw-btn-primary:active:not(:disabled) { transform: scale(.98); }
+.trw-btn-primary:hover:not(:disabled) { background: #1a1a1a !important; }
 .trw-btn-ghost { transition: color 150ms ease, gap 150ms ease, border-color 150ms ease; }
-.trw-btn-ghost:hover:not(:disabled) { color: #111827; border-color: #111827 !important; }
 .trw-radio { transition: border-color 160ms ease, background 160ms ease, box-shadow 160ms ease, transform 160ms ease; }
-.trw-radio:hover { border-color: #c7c7d1; transform: translateY(-1px); box-shadow: 0 4px 12px rgba(15,15,20,.06); }
-.trw-radio-selected:hover { border-color: #111827; }
+.trw-radio:hover { border-color: #8a8a8a; background: #fafafa; }
+.trw-radio:focus-visible, .trw-btn-primary:focus-visible, .trw-btn-secondary:focus-visible, .trw-btn-ghost:focus-visible { outline: 2px solid #005bd3; outline-offset: 1px; }
+.trw-radio-selected:hover { border-color: #303030; }
+.trw-btn-secondary:hover:not(:disabled) { background: #f7f7f7 !important; }
+.trw-btn-ghost:hover:not(:disabled) { background: #f1f1f1 !important; }
+@media (max-width: 520px) { .trw-dropshipper-options { flex-direction: column; } .trw-step-indicator-label { display: none; } }
 `;
 
 // Small inline icons — no icon library needed for a handful of glyphs.
@@ -57,8 +59,6 @@ const svg = (props) => ({ width: 16, height: 16, viewBox: "0 0 24 24", fill: "no
 export const IconChevronRight = () => <svg className="trw-icon-chevron-right" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={2.4} strokeLinecap="round" strokeLinejoin="round"><path className="trw-icon-chevron-right-path" d="m9 6 6 6-6 6" /></svg>;
 export const IconChevronLeft = () => <svg className="trw-icon-chevron-left" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={2.4} strokeLinecap="round" strokeLinejoin="round"><path className="trw-icon-chevron-left-path" d="m15 6-6 6 6 6" /></svg>;
 export const IconCheck = ({ size = 12 }) => <svg className="trw-icon-check" width={size} height={size} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={3} strokeLinecap="round" strokeLinejoin="round"><path className="trw-icon-check-path" d="M20 6 9 17l-5-5" /></svg>;
-const IconBriefcase = () => <svg className="trw-icon-briefcase" {...svg()}><rect className="trw-icon-briefcase-rect" x="2" y="7" width="20" height="14" rx="2.5" /><path className="trw-icon-briefcase-path" d="M8 7V5.5A2.5 2.5 0 0 1 10.5 3h3A2.5 2.5 0 0 1 16 5.5V7" /><line className="trw-icon-briefcase-line" x1="2" y1="13" x2="22" y2="13" /></svg>;
-const IconPuzzle = () => <svg className="trw-icon-puzzle" {...svg()}><path className="trw-icon-puzzle-path" d="M9 3h3.5a1.5 1.5 0 0 1 1.5 1.5V6a2 2 0 1 0 4 0V4.5A1.5 1.5 0 0 1 19.5 3H21v5.5A1.5 1.5 0 0 1 19.5 10H18a2 2 0 1 0 0 4h1.5a1.5 1.5 0 0 1 1.5 1.5V21h-5.5a1.5 1.5 0 0 1-1.5-1.5V18a2 2 0 1 0-4 0v1.5a1.5 1.5 0 0 1-1.5 1.5H3v-5.5A1.5 1.5 0 0 1 4.5 14H6a2 2 0 1 0 0-4H4.5A1.5 1.5 0 0 1 3 8.5V3h6Z" /></svg>;
 const IconRocket = () => <svg className="trw-icon-rocket" {...svg()}><path className="trw-icon-rocket-path" d="M4.5 16.5c-1.5 1.26-2 5-2 5s3.74-.5 5-2c.71-.84.7-2.13-.09-2.91a2.18 2.18 0 0 0-2.91-.09Z" /><path className="trw-icon-rocket-path-2" d="M12 15l-3-3a22 22 0 0 1 2-3.95A12.88 12.88 0 0 1 19 2c0 2.5-.5 6.5-4 9a22.35 22.35 0 0 1-3 2Z" /><path className="trw-icon-rocket-path-3" d="M9 12H4s.55-3.03 2-4a5 5 0 0 1 2.6-1" /><path className="trw-icon-rocket-path-4" d="M12 15v5s3.03-.55 4-2a5 5 0 0 0 1-2.6" /></svg>;
 const IconStorefront = () => <svg className="trw-icon-storefront" {...svg()}><path className="trw-icon-storefront-path" d="M3 9h18M4 9l1-5h14l1 5M4 9v10h16V9M9 19v-6h6v6" /></svg>;
 const IconUsers = () => <svg className="trw-icon-users" {...svg()}><path className="trw-icon-users-path" d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2" /><circle className="trw-icon-users-circle" cx="9" cy="7" r="4" /><path className="trw-icon-users-path-2" d="M23 21v-2a4 4 0 0 0-3-3.87" /><path className="trw-icon-users-path-3" d="M16 3.13a4 4 0 0 1 0 7.75" /></svg>;
@@ -77,18 +77,22 @@ export function RadioCard({ label, hint, icon, selected, onClick }) {
   return (
     <div
       onClick={onClick}
+      role="radio"
+      aria-checked={selected}
+      tabIndex={0}
+      onKeyDown={(e) => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); onClick(); } }}
       className={`trw-radio ${selected ? "trw-radio-selected" : ""}`}
       style={{
         display: "flex", alignItems: "center", gap: 13,
-        padding: "12px 14px", borderRadius: 12, cursor: "pointer",
-        border: selected ? `2px solid ${C.accent}` : `1px solid ${C.border}`,
-        background: selected ? "#f5f5ff" : "#fff",
-        boxShadow: selected ? "0 2px 10px rgba(17,24,39,.1)" : "none",
+        padding: "11px 14px", borderRadius: 10, cursor: "pointer",
+        border: selected ? `1.5px solid ${C.accent}` : "1px solid #e3e3e3",
+        background: selected ? "#f7f7f7" : "#fff",
+        boxShadow: selected ? `inset 0 0 0 0.5px ${C.accent}` : "none",
       }}
     >
       {icon && (
         <span className="trw-radio-icon" style={{
-          width: 34, height: 34, borderRadius: 9, flexShrink: 0,
+          width: 32, height: 32, borderRadius: 8, flexShrink: 0,
           display: "flex", alignItems: "center", justifyContent: "center",
           background: selected ? C.accent : "#f3f4f6",
           color: selected ? C.onAccent : "#6b7280",
@@ -102,7 +106,7 @@ export function RadioCard({ label, hint, icon, selected, onClick }) {
       <span className="trw-radio-indicator" style={{
         width: 20, height: 20, borderRadius: "50%", flexShrink: 0,
         display: "flex", alignItems: "center", justifyContent: "center",
-        border: selected ? "none" : `1.5px solid ${C.border}`,
+        border: selected ? "none" : "1.5px solid #c9c9c9",
         background: selected ? C.accent : "transparent",
         color: C.onAccent,
         boxSizing: "border-box",
@@ -114,7 +118,6 @@ export function RadioCard({ label, hint, icon, selected, onClick }) {
 }
 
 export const STEPS = ["Business", "Widgets", "Plan"];
-const STEP_ICONS = [<IconBriefcase key="b" />, <IconPuzzle key="p" />, <IconRocket key="r" />];
 
 // Flat position across the whole wizard: 0=business type, 1=dropshipper
 // question, 2=widgets, 3=plan. Persisted to Store.onboardingStep so a
@@ -127,17 +130,16 @@ export function WidgetPreviewStep() {
   const menuItems = ["Image", "Rich text", "Featured product"];
   return (
     <div className="trw-widget-preview">
-      <div className="trw-widget-preview-title" style={{ fontSize: 18, fontWeight: 600, color: C.text, marginBottom: 4 }}>
+      <div className="trw-widget-preview-title" style={{ fontSize: 16, fontWeight: 600, color: C.text, marginBottom: 4 }}>
         Your widget is already there
       </div>
-      <p className="trw-widget-preview-description" style={{ fontSize: 14, color: C.muted, marginBottom: 18, lineHeight: 1.6 }}>
+      <p className="trw-widget-preview-description" style={{ fontSize: 13, color: C.muted, margin: "0 0 16px", lineHeight: 1.55 }}>
         No code to paste anywhere. Once setup is done, open your theme&apos;s <strong className="trw-widget-preview-customize">Customize</strong> editor,
         add a block, and Trust Reviews is right there under Apps.
       </p>
 
       <div className="trw-widget-preview-window" style={{
-        border: `1px solid ${C.border}`, borderRadius: 12, overflow: "hidden", marginBottom: 18,
-        boxShadow: "0 6px 20px rgba(15,15,20,.06)",
+        border: "1px solid #e3e3e3", borderRadius: 10, overflow: "hidden", marginBottom: 16,
       }}>
         <div className="trw-widget-preview-toolbar" style={{
           background: "#f3f4f6", padding: "9px 14px", display: "flex", gap: 6, alignItems: "center",
@@ -159,7 +161,7 @@ export function WidgetPreviewStep() {
           ))}
           <div className="trw-dot-check" style={{
             padding: "8px 10px", borderRadius: 7, fontSize: 12.5, fontWeight: 600, color: C.accentText,
-            background: "#f4f4ff", border: `1.5px solid ${C.accent}`,
+            background: "#f7f7f7", border: `1.5px solid ${C.accent}`,
             display: "flex", alignItems: "center", justifyContent: "space-between",
           }}>
             <span className="trw-widget-preview-app-name">⭐ Trust Reviews</span>
@@ -173,8 +175,8 @@ export function WidgetPreviewStep() {
 
       <ul className="trw-widget-preview-benefits" style={{ listStyle: "none", padding: 0, margin: 0, display: "flex", flexDirection: "column", gap: 6 }}>
         {["No code required", "Works with any theme", "Customize colors & layout anytime"].map((f) => (
-          <li className="trw-widget-preview-benefit" key={f} style={{ fontSize: 14, color: "#374151", display: "flex", gap: 7 }}>
-            <span className="trw-widget-preview-benefit-check" style={{ color: C.accentText, fontWeight: 600 }}>✓</span>{f}
+          <li className="trw-widget-preview-benefit" key={f} style={{ fontSize: 13, color: "#303030", display: "flex", gap: 7 }}>
+            <span className="trw-widget-preview-benefit-check" style={{ color: "#1f7a4d", fontWeight: 600 }}>✓</span>{f}
           </li>
         ))}
       </ul>
@@ -191,7 +193,7 @@ export function PlanStep({ devStore, isSubmitting, pendingAction, onAdvance, onF
   const choosingFree = isSubmitting && pendingAction === "free";
   return (
     <div className="trw-plan-step" style={{ textAlign: "center" }}>
-      <div className="trw-plan-title" style={{ fontSize: 21, fontWeight: 700, color: C.text, marginBottom: 8, letterSpacing: "-.01em" }}>
+      <div className="trw-plan-title" style={{ fontSize: 18, fontWeight: 600, color: C.text, marginBottom: 6 }}>
         All set! Let&apos;s get your first review faster.
       </div>
       <p className="trw-plan-description" style={{ fontSize: 13, color: C.muted, marginBottom: 22, lineHeight: 1.6, maxWidth: 400, marginLeft: "auto", marginRight: "auto" }}>
@@ -200,8 +202,8 @@ export function PlanStep({ devStore, isSubmitting, pendingAction, onAdvance, onF
       </p>
 
       <div className="trw-plan-features-card" style={{
-        background: "#f8f9fc", border: `1px solid ${C.border}`, borderRadius: 14,
-        padding: "18px 22px", marginBottom: 24, textAlign: "left",
+        background: "#f7f7f7", border: "1px solid #e3e3e3", borderRadius: 10,
+        padding: "14px 18px", marginBottom: 20, textAlign: "left",
       }}>
         <ul className="trw-plan-features" style={{ listStyle: "none", padding: 0, margin: 0, display: "flex", flexDirection: "column", gap: 12 }}>
           {[
@@ -209,11 +211,11 @@ export function PlanStep({ devStore, isSubmitting, pendingAction, onAdvance, onF
             "Google Reviews sync + unlimited integrations",
             "Review-reward coupons to boost repeat sales",
           ].map((f) => (
-            <li className="trw-plan-feature" key={f} style={{ fontSize: 13.5, color: "#374151", display: "flex", gap: 10, alignItems: "flex-start" }}>
+            <li className="trw-plan-feature" key={f} style={{ fontSize: 13, color: "#303030", display: "flex", gap: 10, alignItems: "flex-start" }}>
               <span className="trw-plan-feature-check" style={{
-                width: 19, height: 19, borderRadius: "50%", background: "#059669", color: "#fff",
-                display: "flex", alignItems: "center", justifyContent: "center", fontSize: 11, fontWeight: 700,
-                flexShrink: 0, marginTop: 1, boxShadow: "0 2px 6px rgba(5,150,105,.3)",
+                width: 18, height: 18, borderRadius: "50%", background: "#1f7a4d", color: "#fff",
+                display: "flex", alignItems: "center", justifyContent: "center", fontSize: 10, fontWeight: 700,
+                flexShrink: 0, marginTop: 1,
               }}>✓</span>
               {f}
             </li>
@@ -223,7 +225,7 @@ export function PlanStep({ devStore, isSubmitting, pendingAction, onAdvance, onF
 
       <span className="trw-plan-trial-badge" style={{
         display: "inline-block", fontSize: 10.5, fontWeight: 700, letterSpacing: ".05em",
-        color: C.accentText, background: "#eef0ff", borderRadius: 20, padding: "4px 12px",
+        color: "#1f7a4d", background: "#e7f4ec", borderRadius: 20, padding: "4px 12px",
         marginBottom: 12, textTransform: "uppercase",
       }}>
         {devStore ? "Free for development stores" : "10-day free trial"}
@@ -237,14 +239,13 @@ export function PlanStep({ devStore, isSubmitting, pendingAction, onAdvance, onF
           className="trw-btn-primary"
           style={{
             display: "inline-flex", alignItems: "center", justifyContent: "center", gap: 8,
-            minWidth: 230, minHeight: 48,
-            border: "none", borderRadius: 10, padding: "14px 36px",
-            background: "linear-gradient(135deg, #111827, #2d3444)",
-            color: "#fff", fontSize: 14.5, fontWeight: 650,
+            minWidth: 220, minHeight: 40,
+            border: "none", borderRadius: 8, padding: "0 24px",
+            background: C.accent, fontFamily: "inherit",
+            color: "#fff", fontSize: 14, fontWeight: 600,
             cursor: isSubmitting ? "default" : "pointer",
             opacity: isSubmitting && !advancing ? 0.55 : 1,
             transition: "opacity .2s ease",
-            boxShadow: "0 6px 18px rgba(17,24,39,.22)",
           }}
         >
           {advancing ? "Starting your trial…" : devStore ? "Try Advanced" : "Try Advanced for $0"}
@@ -255,7 +256,7 @@ export function PlanStep({ devStore, isSubmitting, pendingAction, onAdvance, onF
         {devStore ? "Free for development and testing." : "Free for 10 days. Then $9.99/month. Cancel anytime."}
       </div>
 
-      <div className="trw-plan-free-action" style={{ marginTop: 20 }}>
+      <div className="trw-plan-free-action" style={{ marginTop: 14 }}>
         <button
           onClick={onFree}
           disabled={isSubmitting}
@@ -264,8 +265,8 @@ export function PlanStep({ devStore, isSubmitting, pendingAction, onAdvance, onF
           style={{
             display: "inline-flex", alignItems: "center", gap: 8,
             border: "none", background: "none", cursor: isSubmitting ? "default" : "pointer",
-            color: "#5C5F62", fontSize: 16, fontWeight: 600, padding: "6px 4px",
-            borderBottom: "1px solid transparent",
+            color: "#303030", fontSize: 13, fontWeight: 600, padding: "6px 10px", borderRadius: 8, fontFamily: "inherit",
+            textDecoration: "underline", textUnderlineOffset: 3,
             opacity: isSubmitting && !choosingFree ? 0.55 : 1, transition: "opacity .2s ease",
           }}
         >
@@ -285,253 +286,55 @@ export function OnboardingCard({
   onAdvance, onFree,
 }) {
   const lastStep = STEPS.length - 1;
+  const atStart = step === 0 && businessSubStep === 0;
+  const title = { fontSize: 16, fontWeight: 600, color: C.text, margin: "0 0 4px" };
+  const desc = { fontSize: 13, color: C.muted, margin: "0 0 16px", lineHeight: 1.55 };
 
   return (
     <>
       <style className="trw-wizard-styles">{WIZARD_CSS}</style>
 
       {/* Step indicator */}
-      {/* <div className="trw-step-indicator" style={{
-        display: "flex", alignItems: "flex-start", justifyContent: "center",
-        marginBottom: 32, flexWrap: "wrap", rowGap: 10,
-      }}>
-        {STEPS.map((label, i) => (
-          <Fragment key={label}>
-            <div className="trw-step-indicator-item" style={{ display: "flex", flexDirection: "column", alignItems: "center", gap: 6, width: 64 }}>
-              <div className="trw-dot" style={{
-                width: 38, height: 38, borderRadius: 12, flexShrink: 0,
-                display: "flex", alignItems: "center", justifyContent: "center",
-                background: i < step ? "#ecfdf5" : i === step ? C.accent : "#fff",
-                color: i < step ? "#059669" : i === step ? C.onAccent : "#a8a8b3",
-                border: i === step ? `2px solid ${C.accent}` : i < step ? "2px solid #6ee7b7" : `1.5px solid ${C.border}`,
-                boxShadow: i === step ? "0 4px 14px rgba(17,24,39,.22)" : "none",
-                transform: i === step ? "scale(1.06)" : "scale(1)",
-              }}>
-                {i < step ? <span className="trw-dot-check"><IconCheck size={16} /></span> : STEP_ICONS[i]}
+      <div className="trw-step-indicator" style={{ display: "flex", alignItems: "center", gap: 8, marginBottom: 22 }}>
+        {STEPS.map((label, i) => {
+          const done = i < step;
+          const active = i === step;
+          return (
+            <Fragment key={label}>
+              <div className="trw-step-indicator-item" style={{ display: "flex", alignItems: "center", gap: 8, flexShrink: 0 }}>
+                <span className="trw-dot" style={{
+                  width: 24, height: 24, borderRadius: "50%", flexShrink: 0,
+                  display: "flex", alignItems: "center", justifyContent: "center",
+                  fontSize: 12, fontWeight: 600, boxSizing: "border-box",
+                  background: done || active ? C.accent : "#fff",
+                  color: done || active ? C.onAccent : "#8A8A8A",
+                  border: done || active ? "none" : "1.5px solid #c9c9c9",
+                }}>
+                  {done ? <span className="trw-dot-check" style={{ display: "flex" }}><IconCheck size={13} /></span> : i + 1}
+                </span>
+                <span className="trw-step-indicator-label" style={{ fontSize: 13, fontWeight: active ? 600 : 500, color: done || active ? C.text : "#8A8A8A", whiteSpace: "nowrap" }}>
+                  {label}
+                </span>
               </div>
-              <div className="trw-step-indicator-label" style={{
-                fontSize: 11.5, fontWeight: 600, whiteSpace: "nowrap",
-                color: i <= step ? C.text : "#a8a8b3",
-              }}>{label}</div>
-            </div>
-            {i < STEPS.length - 1 && (
-              <div className="trw-step-connector" style={{ width: 32, height: 2, margin: "18px 4px 0", background: C.border, overflow: "hidden" }}>
-                <div className="trw-connector-fill" style={{
-                  height: "100%", background: "#6ee7b7",
-                  transform: i < step ? "scaleX(1)" : "scaleX(0)",
-                }} />
-              </div>
-            )}
-          </Fragment>
-        ))}
-      </div> */}
-      <div
-  className="trw-step-indicator"
-  style={{
-    display: "flex",
-    alignItems: "flex-start",
-    justifyContent: "center",
-    marginBottom: 34,
-    flexWrap: "wrap",
-    rowGap: 14,
-    padding: "16px 18px",
-    background: "linear-gradient(135deg, #EAF3FE 0%, #FFFFFF 100%)",
-    border: "1px solid #D5E6FB",
-    borderRadius: 18,
-    boxShadow: "0 10px 28px rgba(42,116,201,.08)",
-  }}
->
-  {STEPS.map((label, i) => {
-    const isCompleted = i < step;
-    const isActive = i === step;
-    const isPending = i > step;
+              {i < STEPS.length - 1 && (
+                <div className="trw-step-connector" style={{ flex: 1, minWidth: 16, height: 2, borderRadius: 2, background: "#e3e3e3", overflow: "hidden" }}>
+                  <div className="trw-connector-fill" style={{ height: "100%", background: C.accent, transform: done ? "scaleX(1)" : "scaleX(0)" }} />
+                </div>
+              )}
+            </Fragment>
+          );
+        })}
+      </div>
 
-    return (
-      <Fragment key={label}>
-        <div
-          className="trw-step-indicator-item"
-          style={{
-            display: "flex",
-            flexDirection: "column",
-            alignItems: "center",
-            gap: 7,
-            width: 78,
-            position: "relative",
-          }}
-        >
-          <div
-            className="trw-dot"
-            style={{
-              width: 42,
-              height: 42,
-              borderRadius: 13,
-              flexShrink: 0,
-              display: "flex",
-              alignItems: "center",
-              justifyContent: "center",
-              background: isCompleted
-                ? "#D5E6FB"
-                : isActive
-                ? "linear-gradient(135deg, #2A74C9 0%, #AFCBE2 100%)"
-                : "#FFFFFF",
-
-              color: isCompleted
-                ? "#10224A"
-                : isActive
-                ? "#FFFFFF"
-                : "#A8BAC8",
-
-              border: isActive
-                ? "2px solid #2A74C9"
-                : isCompleted
-                ? "1.5px solid #2A74C9"
-                : "1.5px solid #D5E6FB",
-
-              boxShadow: isActive
-                ? "0 8px 20px rgba(42,116,201,.28)"
-                : isCompleted
-                ? "0 5px 14px rgba(42,116,201,.14)"
-                : "0 3px 10px rgba(42,116,201,.06)",
-
-              transform: isActive ? "scale(1.08)" : "scale(1)",
-
-              transition:
-                "all 220ms cubic-bezier(.2,.8,.3,1)",
-
-              position: "relative",
-            }}
-          >
-            {isCompleted ? (
-              <span
-                className="trw-dot-check"
-                style={{
-                  display: "flex",
-                  alignItems: "center",
-                  justifyContent: "center",
-                }}
-              >
-                <IconCheck size={17} />
-              </span>
-            ) : (
-              STEP_ICONS[i]
-            )}
-
-            {/* active glow dot */}
-            {isActive && (
-              <span
-                style={{
-                  position: "absolute",
-                  width: 7,
-                  height: 7,
-                  borderRadius: "50%",
-                  background: "#FFFFFF",
-                  border: "2px solid #2A74C9",
-                  bottom: -4,
-                  right: -3,
-                  boxShadow: "0 2px 7px rgba(42,116,201,.3)",
-                }}
-               className="tr-app-components-onboardingwizardui-span-1"/>
-            )}
-          </div>
-          <div
-            className="trw-step-indicator-label"
-            style={{
-              fontSize: 11.5,
-              fontWeight: isActive ? 700 : 600,
-              whiteSpace: "nowrap",
-              color: isActive
-                ? "#10224A"
-                : isCompleted
-                ? "#5B6B85"
-                : "#A3B4C1",
-
-              letterSpacing: "-.01em",
-              transition: "color 180ms ease",
-            }}
-          >
-            {label}
-          </div>
-          {/* small status text */}
-          <div
-            style={{
-              fontSize: 9.5,
-              fontWeight: 600,
-              lineHeight: 1,
-              color: isCompleted
-                ? "#2A74C9"
-                : isActive
-                ? "#2A74C9"
-                : "#C0CDD6",
-              textTransform: "uppercase",
-              letterSpacing: ".06em",
-            }}
-           className="tr-app-components-onboardingwizardui-div-2">
-            {isCompleted
-              ? "Done"
-              : isActive
-              ? "Current"
-              : `Step ${i + 1}`}
-          </div>
-        </div>
-        {i < STEPS.length - 1 && (
-          <div
-            className="trw-step-connector"
-            style={{
-              width: 40,
-              height: 3,
-              margin: "20px 3px 0",
-              borderRadius: 999,
-              background: "#EAF2F8",
-              overflow: "hidden",
-              position: "relative",
-            }}
-          >
-            <div
-              className="trw-connector-fill"
-              style={{
-                width: "100%",
-                height: "100%",
-                borderRadius: 999,
-                background:
-                  "linear-gradient(90deg, #2A74C9, #D5E6FB)",
-                transform: isCompleted
-                  ? "scaleX(1)"
-                  : "scaleX(0)",
-
-                transformOrigin: "left center",
-                transition:
-                  "transform 320ms cubic-bezier(.2,.8,.3,1)",
-              }}
-            />
-          </div>
-        )}
-      </Fragment>
-    );
-  })}
-</div>
-
-      {/* <div className="trw-onboarding-card" style={{
-        background: C.surface, borderRadius: 18, border: `1px solid ${C.border}`,
-        padding: "32px 28px 28px", boxShadow: "0 10px 34px rgba(15,15,20,.08)",
-        overflow: "hidden", position: "relative",
-      }}>
-        <div className="trw-onboarding-card-accent" style={{
-          position: "absolute", top: 0, left: 0, right: 0, height: 3,
-          background: "linear-gradient(90deg, #111827, #4b5563)",
-        }} />
+      <div className="trw-onboarding-card">
         <div key={`${step}-${businessSubStep}`} className="trw-step">
           {step === 0 && businessSubStep === 0 && (
-            <div className="trw-business-step" style={{ marginBottom: 4 }}>
-              <div className="trw-business-title" style={{ fontSize: 17, fontWeight: 700, color: C.text, marginBottom: 4 }}>
-                What best describes your business?
-              </div>
-              <p className="trw-business-description" style={{ fontSize: 12.5, color: C.muted, marginBottom: 18, lineHeight: 1.6 }}>
-                This just helps us tailor setup tips and benchmarks to your store — nothing here affects your plan or pricing.
+            <div className="trw-business-step">
+              <h2 className="trw-business-title" style={title}>What best describes your business?</h2>
+              <p className="trw-business-description" style={desc}>
+                This just helps us tailor setup tips to your store. Nothing here affects your plan or pricing.
               </p>
-              <div className="trw-business-options" style={{
-                display: "flex", flexDirection: "column", gap: 9,
-                maxHeight: 320, overflowY: "auto", paddingRight: 2,
-              }}>
+              <div className="trw-business-options" role="radiogroup" style={{ display: "flex", flexDirection: "column", gap: 8 }}>
                 {BUSINESS_TYPES.map((t) => (
                   <RadioCard
                     key={t.value}
@@ -547,42 +350,26 @@ export function OnboardingCard({
           )}
 
           {step === 0 && businessSubStep === 1 && (
-            <div className="trw-dropshipper-step" style={{ marginBottom: 4 }}>
-              <div className="trw-dropshipper-title" style={{ fontSize: 17, fontWeight: 700, color: C.text, textAlign: "center", marginBottom: 4 }}>
-                Are you a dropshipper?
-              </div>
-              <p className="trw-dropshipper-description" style={{ fontSize: 12.5, color: C.muted, textAlign: "center", marginBottom: 24, lineHeight: 1.6, maxWidth: 340, marginLeft: "auto", marginRight: "auto" }}>
-                We&apos;ll fine-tune review-collection timing to match how orders actually reach your customers.
+            <div className="trw-dropshipper-step">
+              <h2 className="trw-dropshipper-title" style={title}>Are you a dropshipper?</h2>
+              <p className="trw-dropshipper-description" style={desc}>
+                We&apos;ll match review-request timing to how orders reach your customers.
               </p>
-              <div className="trw-dropshipper-options" style={{ display: "flex", gap: 12 }}>
+              <div className="trw-dropshipper-options" role="radiogroup" style={{ display: "flex", gap: 8 }}>
                 {[
                   { opt: "Yes", icon: <IconTruck />, hint: "Ships from a supplier" },
                   { opt: "No", icon: <IconBox />, hint: "I ship it myself" },
-                ].map(({ opt, icon, hint }) => {
-                  const selected = form.isDropshipper === opt;
-                  return (
-                    <div
-                      key={opt}
+                ].map(({ opt, icon, hint }) => (
+                  <div key={opt} style={{ flex: 1 }}>
+                    <RadioCard
+                      label={opt}
+                      hint={hint}
+                      icon={icon}
+                      selected={form.isDropshipper === opt}
                       onClick={() => setForm((f) => ({ ...f, isDropshipper: opt }))}
-                      className={`trw-radio ${selected ? "trw-radio-selected" : ""}`}
-                      style={{
-                        flex: 1, textAlign: "center", padding: "20px 14px", borderRadius: 12, cursor: "pointer",
-                        border: selected ? `2px solid ${C.accent}` : `1px solid ${C.border}`,
-                        background: selected ? "#f5f5ff" : "#fff",
-                        boxShadow: selected ? "0 2px 10px rgba(17,24,39,.1)" : "none",
-                      }}
-                    >
-                      <span className="trw-dropshipper-option-icon" style={{
-                        width: 40, height: 40, borderRadius: 10, margin: "0 auto 10px",
-                        display: "flex", alignItems: "center", justifyContent: "center",
-                        background: selected ? C.accent : "#f3f4f6",
-                        color: selected ? C.onAccent : "#6b7280",
-                      }}>{icon}</span>
-                      <div className="trw-dropshipper-option-label" style={{ fontSize: 14, fontWeight: 700, color: C.text, marginBottom: 2 }}>{opt}</div>
-                      <div className="trw-dropshipper-option-hint" style={{ fontSize: 11, color: C.muted }}>{hint}</div>
-                    </div>
-                  );
-                })}
+                    />
+                  </div>
+                ))}
               </div>
             </div>
           )}
@@ -601,39 +388,46 @@ export function OnboardingCard({
         </div>
 
         {step < lastStep && (
-          <div className="trw-wizard-navigation" style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginTop: 26 }}>
+          <div className="trw-wizard-navigation" style={{
+            display: "flex", justifyContent: "space-between", alignItems: "center", gap: 12,
+            marginTop: 22, paddingTop: 16, borderTop: "1px solid #e3e3e3",
+          }}>
             <button
+              type="button"
               onClick={goBack}
-              disabled={step === 0 && businessSubStep === 0}
-              className="trw-btn-ghost"
+              disabled={atStart}
+              className="trw-btn-secondary"
               style={{
-                display: "flex", alignItems: "center", gap: 4,
-                border: "none", background: "none", cursor: (step === 0 && businessSubStep === 0) ? "default" : "pointer",
-                color: (step === 0 && businessSubStep === 0) ? "#d1d1db" : C.muted, fontSize: 13, fontWeight: 600, padding: "10px 4px",
+                display: "inline-flex", alignItems: "center", gap: 4,
+                minHeight: 32, padding: "0 12px", borderRadius: 8, fontSize: 13, fontWeight: 600, fontFamily: "inherit",
+                border: "1px solid #c9c9c9", background: "#fff",
+                color: atStart ? "#b5b5b5" : "#303030", cursor: atStart ? "default" : "pointer",
               }}
             >
               <IconChevronLeft /> Back
             </button>
-            <div className="trw-wizard-navigation-actions" style={{ display: "flex", alignItems: "center", gap: 18 }}>
+            <div className="trw-wizard-navigation-actions" style={{ display: "flex", alignItems: "center", gap: 8 }}>
               <button
+                type="button"
                 onClick={skipStep}
                 className="trw-btn-ghost"
                 style={{
-                  border: "none", background: "none", cursor: "pointer",
-                  color: C.muted, fontSize: 13, fontWeight: 600, padding: "10px 4px",
+                  minHeight: 32, padding: "0 12px", borderRadius: 8, border: "none", background: "none",
+                  cursor: "pointer", color: C.muted, fontSize: 13, fontWeight: 600, fontFamily: "inherit",
                 }}
               >
                 Skip
               </button>
               <button
+                type="button"
                 onClick={goNext}
                 disabled={!canNext}
                 className="trw-btn-primary"
                 style={{
-                  display: "flex", alignItems: "center", gap: 6,
-                  border: "none", borderRadius: 9, padding: "11px 26px",
-                  background: canNext ? C.accent : "#d1d5db",
-                  color: C.onAccent, fontSize: 13, fontWeight: 600,
+                  display: "inline-flex", alignItems: "center", gap: 4,
+                  minHeight: 32, padding: "0 14px", borderRadius: 8, border: "none",
+                  background: canNext ? C.accent : "#d4d4d4",
+                  color: C.onAccent, fontSize: 13, fontWeight: 600, fontFamily: "inherit",
                   cursor: canNext ? "pointer" : "default",
                 }}
               >
@@ -642,577 +436,7 @@ export function OnboardingCard({
             </div>
           </div>
         )}
-      </div> */}
-      <div
-  className="trw-onboarding-card"
-  style={{
-    background:
-      "linear-gradient(145deg, rgba(255,255,255,1) 0%, rgba(234,243,254,.88) 100%)",
-    borderRadius: 24,
-    border: "1px solid rgba(213,230,251,.95)",
-    padding: "34px 32px 30px",
-    boxShadow: `
-      0 20px 50px rgba(42,116,201,.12),
-      0 6px 18px rgba(16,34,74,.05),
-      inset 0 1px 0 rgba(255,255,255,.95)
-    `,
-    overflow: "hidden",
-    position: "relative",
-  }}
->
-  <style className="tr-app-components-onboardingwizardui-style-3">{`
-    .trw-business-options::-webkit-scrollbar {
-      width: 5px;
-    }
-
-    .trw-business-options::-webkit-scrollbar-track {
-      background: transparent;
-    }
-
-    .trw-business-options::-webkit-scrollbar-thumb {
-      background: #D5E6FB;
-      border-radius: 50px;
-    }
-
-    .trw-radio {
-      transition:
-        transform 180ms ease,
-        box-shadow 180ms ease,
-        border-color 180ms ease,
-        background 180ms ease;
-    }
-
-    .trw-radio:hover {
-      transform: translateY(-2px);
-      border-color: #2A74C9 !important;
-      box-shadow: 0 10px 24px rgba(42,116,201,.14) !important;
-    }
-
-    .trw-btn-primary {
-      transition:
-        transform 160ms ease,
-        box-shadow 160ms ease,
-        background 160ms ease;
-    }
-
-    .trw-btn-primary:not(:disabled):hover {
-      transform: translateY(-1px);
-      box-shadow: 0 9px 20px rgba(42,116,201,.30);
-    }
-
-    .trw-btn-ghost {
-      transition:
-        color 150ms ease,
-        background 150ms ease;
-    }
-
-    .trw-btn-ghost:not(:disabled):hover {
-      color: #10224A !important;
-    }
-
-    @media (max-width: 640px) {
-      .trw-onboarding-card {
-        padding: 26px 20px 22px !important;
-        border-radius: 20px !important;
-      }
-
-      .trw-dropshipper-options {
-        flex-direction: column !important;
-      }
-
-      .trw-wizard-navigation {
-        gap: 14px !important;
-      }
-
-      .trw-wizard-navigation-actions {
-        gap: 10px !important;
-      }
-
-      .trw-btn-primary {
-        padding: 10px 16px !important;
-      }
-    }
-  `}</style>
-
-  {/* Top accent */}
-  <div
-    className="trw-onboarding-card-accent"
-    style={{
-      position: "absolute",
-      top: 0,
-      left: "14%",
-      right: "14%",
-      height: 3,
-      borderRadius: "0 0 10px 10px",
-      background:
-        "linear-gradient(90deg, transparent, #2A74C9 30%, #D5E6FB 70%, transparent)",
-    }}
-  />
-
-  {/* Decorative glow */}
-  <div
-    style={{
-      position: "absolute",
-      width: 180,
-      height: 180,
-      borderRadius: "50%",
-      background: "rgba(213,230,251,.30)",
-      filter: "blur(25px)",
-      top: -90,
-      right: -70,
-      pointerEvents: "none",
-    }}
-   className="tr-app-components-onboardingwizardui-div-4"/>
-
-  <div
-    key={`${step}-${businessSubStep}`}
-    className="trw-step"
-    style={{
-      position: "relative",
-      zIndex: 2,
-    }}
-  >
-    {/* BUSINESS TYPE */}
-    {step === 0 && businessSubStep === 0 && (
-      <div
-        className="trw-business-step"
-        style={{
-          marginBottom: 4,
-        }}
-      >
-        {/* Heading badge */}
-        <div
-          style={{
-            display: "inline-flex",
-            alignItems: "center",
-            gap: 7,
-            padding: "6px 10px",
-            marginBottom: 13,
-            borderRadius: 999,
-            background: "#EAF3FE",
-            border: "1px solid #D5E6FB",
-            color: "#2A74C9",
-            fontSize: 10.5,
-            fontWeight: 700,
-            letterSpacing: ".04em",
-            textTransform: "uppercase",
-          }}
-         className="tr-app-components-onboardingwizardui-div-5">
-          <span
-            style={{
-              width: 6,
-              height: 6,
-              borderRadius: "50%",
-              background: "#303030",
-            }}
-           className="tr-app-components-onboardingwizardui-span-6"/>
-
-          Store details
-        </div>
-
-        <div
-          className="trw-business-title"
-          style={{
-            fontSize: 20,
-            lineHeight: 1.3,
-            fontWeight: 750,
-            color: "#10224A",
-            marginBottom: 7,
-            letterSpacing: "-.02em",
-          }}
-        >
-          What best describes your business?
-        </div>
-
-        <p
-          className="trw-business-description"
-          style={{
-            fontSize: 12.5,
-            color: "#849CAF",
-            margin: "0 0 22px",
-            lineHeight: 1.65,
-            maxWidth: 560,
-          }}
-        >
-          This just helps us tailor setup tips and benchmarks to your store —
-          nothing here affects your plan or pricing.
-        </p>
-
-        <div
-          className="trw-business-options"
-          style={{
-            display: "flex",
-            flexDirection: "column",
-            gap: 10,
-            maxHeight: 320,
-            overflowY: "auto",
-            paddingRight: 5,
-          }}
-        >
-          {BUSINESS_TYPES.map((t) => (
-            <RadioCard
-              key={t.value}
-              label={t.value}
-              hint={t.hint}
-              icon={t.icon}
-              selected={form.businessType === t.value}
-              onClick={() =>
-                setForm((f) => ({
-                  ...f,
-                  businessType: t.value,
-                }))
-              }
-            />
-          ))}
-        </div>
       </div>
-    )}
-
-    {/* DROPSHIPPER */}
-    {step === 0 && businessSubStep === 1 && (
-      <div
-        className="trw-dropshipper-step"
-        style={{
-          marginBottom: 4,
-        }}
-      >
-        <div
-          style={{
-            width: 48,
-            height: 48,
-            borderRadius: 15,
-            margin: "0 auto 15px",
-
-            display: "flex",
-            alignItems: "center",
-            justifyContent: "center",
-
-            background:
-              "linear-gradient(135deg, #2A74C9 0%, #D5E6FB 100%)",
-
-            color: "#FFFFFF",
-
-            boxShadow:
-              "0 10px 24px rgba(42,116,201,.26)",
-
-            border: "1px solid rgba(255,255,255,.9)",
-          }}
-         className="tr-app-components-onboardingwizardui-div-7">
-          <IconTruck />
-        </div>
-
-        <div
-          className="trw-dropshipper-title"
-          style={{
-            fontSize: 20,
-            fontWeight: 750,
-            color: "#10224A",
-            textAlign: "center",
-            marginBottom: 7,
-            letterSpacing: "-.02em",
-          }}
-        >
-          Are you a dropshipper?
-        </div>
-
-        <p
-          className="trw-dropshipper-description"
-          style={{
-            fontSize: 12.5,
-            color: "#849CAF",
-            textAlign: "center",
-            marginBottom: 26,
-            lineHeight: 1.65,
-            maxWidth: 390,
-            marginLeft: "auto",
-            marginRight: "auto",
-          }}
-        >
-          We&apos;ll fine-tune review-collection timing to match how orders
-          actually reach your customers.
-        </p>
-
-        <div
-          className="trw-dropshipper-options"
-          style={{
-            display: "flex",
-            gap: 14,
-          }}
-        >
-          {[
-            {
-              opt: "Yes",
-              icon: <IconTruck />,
-              hint: "Ships from a supplier",
-            },
-            {
-              opt: "No",
-              icon: <IconBox />,
-              hint: "I ship it myself",
-            },
-          ].map(({ opt, icon, hint }) => {
-            const selected = form.isDropshipper === opt;
-
-            return (
-              <div
-                key={opt}
-                onClick={() =>
-                  setForm((f) => ({
-                    ...f,
-                    isDropshipper: opt,
-                  }))
-                }
-                className={`trw-radio ${
-                  selected ? "trw-radio-selected" : ""
-                }`}
-                style={{
-                  flex: 1,
-                  textAlign: "center",
-                  padding: "22px 16px",
-                  borderRadius: 16,
-                  cursor: "pointer",
-
-                  border: selected
-                    ? "2px solid #2A74C9"
-                    : "1px solid #D5E6FB",
-
-                  background: selected
-                    ? "linear-gradient(145deg, #EAF3FE, #FFFFFF)"
-                    : "#FFFFFF",
-
-                  boxShadow: selected
-                    ? "0 12px 28px rgba(42,116,201,.16)"
-                    : "0 5px 16px rgba(42,116,201,.06)",
-
-                  position: "relative",
-                }}
-              >
-                {/* selected indicator */}
-                {selected && (
-                  <div
-                    style={{
-                      position: "absolute",
-                      top: 10,
-                      right: 10,
-
-                      width: 18,
-                      height: 18,
-
-                      borderRadius: "50%",
-
-                      background: "#303030",
-
-                      display: "flex",
-                      alignItems: "center",
-                      justifyContent: "center",
-
-                      color: "#FFFFFF",
-                    }}
-                   className="tr-app-components-onboardingwizardui-div-8">
-                    <IconCheck size={11} />
-                  </div>
-                )}
-
-                <span
-                  className="trw-dropshipper-option-icon"
-                  style={{
-                    width: 44,
-                    height: 44,
-                    borderRadius: 13,
-                    margin: "0 auto 11px",
-
-                    display: "flex",
-                    alignItems: "center",
-                    justifyContent: "center",
-
-                    background: selected
-                      ? "linear-gradient(135deg, #2A74C9, #AFCBE2)"
-                      : "#EAF3FE",
-
-                    border: selected
-                      ? "1px solid #2A74C9"
-                      : "1px solid #D5E6FB",
-
-                    color: selected
-                      ? "#FFFFFF"
-                      : "#2A74C9",
-                  }}
-                >
-                  {icon}
-                </span>
-
-                <div
-                  className="trw-dropshipper-option-label"
-                  style={{
-                    fontSize: 14,
-                    fontWeight: 700,
-                    color: selected ? "#10224A" : "#607C94",
-                    marginBottom: 4,
-                  }}
-                >
-                  {opt}
-                </div>
-
-                <div
-                  className="trw-dropshipper-option-hint"
-                  style={{
-                    fontSize: 11,
-                    color: "#93AABD",
-                  }}
-                >
-                  {hint}
-                </div>
-              </div>
-            );
-          })}
-        </div>
-      </div>
-    )}
-
-    {/* Widget preview */}
-    {step === 1 && <WidgetPreviewStep />}
-
-    {/* Plan */}
-    {step === 2 && (
-      <PlanStep
-        devStore={devStore}
-        isSubmitting={isSubmitting}
-        pendingAction={pendingAction}
-        onAdvance={onAdvance}
-        onFree={onFree}
-      />
-    )}
-  </div>
-
-  {/* NAVIGATION */}
-  {step < lastStep && (
-    <>
-      <div
-        style={{
-          height: 1,
-          width: "100%",
-          margin: "28px 0 18px",
-
-          background:
-            "linear-gradient(90deg, transparent, #D5E6FB 12%, #D5E6FB 88%, transparent)",
-        }}
-       className="tr-app-components-onboardingwizardui-div-9"/>
-
-      <div
-        className="trw-wizard-navigation"
-        style={{
-          display: "flex",
-          justifyContent: "space-between",
-          alignItems: "center",
-          gap: 20,
-        }}
-      >
-        <button
-          onClick={goBack}
-          disabled={step === 0 && businessSubStep === 0}
-          className="trw-btn-ghost"
-          style={{
-            display: "flex",
-            alignItems: "center",
-            gap: 5,
-
-            border: "none",
-            background: "transparent",
-
-            cursor:
-              step === 0 && businessSubStep === 0
-                ? "default"
-                : "pointer",
-
-            color:
-              step === 0 && businessSubStep === 0
-                ? "#CBD8E2"
-                : "#829BAF",
-
-            fontSize: 16,
-            fontWeight: 650,
-
-            padding: "10px 5px",
-          }}
-        >
-          <IconChevronLeft />
-
-          Back
-        </button>
-
-        <div
-          className="trw-wizard-navigation-actions"
-          style={{
-            display: "flex",
-            alignItems: "center",
-            gap: 14,
-          }}
-        >
-          <button
-            onClick={skipStep}
-            className="trw-btn-ghost"
-            style={{
-              border: "none",
-              background: "transparent",
-              cursor: "pointer",
-
-              color: "#8FA5B7",
-
-              fontSize: 16,
-              fontWeight: 650,
-
-              padding: "10px 5px",
-            }}
-          >
-            Skip
-          </button>
-
-          <button
-            onClick={goNext}
-            disabled={!canNext}
-            className="trw-btn-primary"
-            style={{
-              display: "flex",
-              alignItems: "center",
-              justifyContent: "center",
-              gap: 7,
-
-              minWidth: 124,
-
-              border: "none",
-              borderRadius: 11,
-
-              padding: "11px 22px",
-
-              background: canNext
-                ? "linear-gradient(135deg, #4a8fcb  0%, #82afd4  100%)"
-                : "#D8E3EB",
-
-              color: "#FFFFFF",
-
-              fontSize: 16,
-              fontWeight: 700,
-
-              cursor: canNext
-                ? "pointer"
-                : "default",
-
-              boxShadow: canNext
-                ? "0 7px 18px rgba(42,116,201,.25)"
-                : "none",
-            }}
-          >
-            {step === 1
-              ? "Got it, continue"
-              : "Continue"}
-
-            <IconChevronRight />
-          </button>
-        </div>
-      </div>
-    </>
-  )}
-</div>
     </>
   );
 }
