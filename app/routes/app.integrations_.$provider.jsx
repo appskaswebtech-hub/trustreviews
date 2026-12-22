@@ -203,6 +203,34 @@ function StatusDot({ connected }) {
   return <span style={{ width: 8, height: 8, borderRadius: "50%", flexShrink: 0, background: connected ? C.green : C.muted, display: "inline-block" }}  className="tr-app-routes-app-integrations-provider-span-1"/>;
 }
 
+// Two columns on wide screens (settings left, help right); stacks on narrow ones.
+const GRID = { display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(340px, 1fr))", gap: 20, alignItems: "start", maxWidth: 1120 };
+const CARD = { background: C.surface, borderRadius: 14, border: `1px solid ${C.border}`, padding: 20 };
+
+function SetupGuide({ provider }) {
+  if (!provider.guide) return null;
+  return (
+    <div style={CARD}>
+      <strong style={{ fontSize: 14, color: C.text, display: "block", marginBottom: 14 }}>How to set up {provider.label}</strong>
+      <div style={{ display: "flex", flexDirection: "column", gap: 12 }}>
+        {provider.guide.steps.map((step, i) => (
+          <div key={i} style={{ display: "flex", gap: 12, alignItems: "flex-start" }}>
+            <span style={{
+              flexShrink: 0, width: 24, height: 24, borderRadius: "50%",
+              background: C.text, color: "#fff", display: "flex", alignItems: "center",
+              justifyContent: "center", fontSize: 12, fontWeight: 600,
+            }}>{i + 1}</span>
+            <span style={{ fontSize: 12.5, color: C.muted, lineHeight: 1.6, paddingTop: 2 }}>{step}</span>
+          </div>
+        ))}
+      </div>
+      {provider.guide.notes?.map((note, i) => (
+        <p key={i} style={{ fontSize: 11.5, color: C.muted, margin: "14px 0 0", paddingTop: i === 0 ? 12 : 0, borderTop: i === 0 ? `1px solid ${C.border}` : "none", wordBreak: "break-word" }}>{note}</p>
+      ))}
+    </div>
+  );
+}
+
 /* ── Shopify Flow page ── */
 function FlowPage({ provider, connected, lastCheckedAt, fetcher, shop, adminBase }) {
   const busy = fetcher.state !== "idle";
@@ -218,7 +246,8 @@ function FlowPage({ provider, connected, lastCheckedAt, fetcher, shop, adminBase
   };
 
   return (
-    <div style={{ maxWidth: 620 }} className="tr-app-routes-app-integrations-provider-div-2">
+    <div style={GRID} className="tr-app-routes-app-integrations-provider-div-2">
+      <div>
       {/* Status + enable/disable */}
       <div style={{ background: C.surface, borderRadius: 14, border: `1px solid ${C.border}`, padding: 20, marginBottom: 16 }} className="tr-app-routes-app-integrations-provider-div-3">
         <div style={{ display: "flex", alignItems: "center", gap: 10, marginBottom: 14 }} className="tr-app-routes-app-integrations-provider-div-4">
@@ -292,12 +321,15 @@ function FlowPage({ provider, connected, lastCheckedAt, fetcher, shop, adminBase
           Open Shopify Flow ↗
         </a>
         <p style={{ fontSize: 12, color: C.muted, margin: "8px 0 0" }} className="tr-app-routes-app-integrations-provider-p-23">
-          Flow is installed — click above to open it, then follow the steps below.
+          Flow is installed — click above to open it, then follow the setup steps.
         </p>
       </div>
 
+      </div>
+
+      <div style={{ display: "flex", flexDirection: "column", gap: 16 }}>
       {/* Step-by-step inside Flow */}
-      <div style={{ background: "#eff6ff", border: "1px solid #bfdbfe", borderRadius: 12, padding: "18px 20px", marginBottom: 16 }} className="tr-app-routes-app-integrations-provider-div-24">
+      <div style={{ background: "#eff6ff", border: "1px solid #bfdbfe", borderRadius: 12, padding: "18px 20px" }} className="tr-app-routes-app-integrations-provider-div-24">
         <strong style={{ fontSize: 13, color: "#1e40af" }} className="tr-app-routes-app-integrations-provider-strong-25">How to create a workflow in Flow</strong>
         <div style={{ display: "flex", flexDirection: "column", gap: 14, marginTop: 12 }} className="tr-app-routes-app-integrations-provider-div-26">
           {[
@@ -341,6 +373,7 @@ function FlowPage({ provider, connected, lastCheckedAt, fetcher, shop, adminBase
           <li className="tr-app-routes-app-integrations-provider-li-53">Turn on the automation. It fires automatically on every new review.</li>
         </ol>
       </div>
+      </div>
     </div>
   );
 }
@@ -357,7 +390,8 @@ function FeedPage({ provider, feedUrl, connected, fetcher }) {
   const btn = { borderRadius: 8, padding: "8px 16px", fontSize: 13, fontWeight: 600, cursor: busy ? "default" : "pointer" };
 
   return (
-    <div style={{ background: C.surface, borderRadius: 14, border: `1px solid ${C.border}`, padding: 20, maxWidth: 520 }}>
+    <div style={GRID}>
+    <div style={CARD}>
       <div style={{ display: "flex", alignItems: "center", gap: 8, marginBottom: 16 }}>
         <StatusDot connected={connected} />
         <strong style={{ fontSize: 13 }}>{connected ? "Feed link active" : "No feed link yet"}</strong>
@@ -383,18 +417,8 @@ function FeedPage({ provider, feedUrl, connected, fetcher }) {
       )}
 
       <ResultBanner ok={result?.ok} message={result?.message} okTitle="Connected" failedTitle="Connection problem" />
-
-      {provider.guide && (
-        <div style={{ marginTop: 20, padding: "14px 16px", background: "#fff", borderRadius: 10, border: `1px solid ${C.border}` }}>
-          <strong style={{ fontSize: 12, color: C.text, display: "block", marginBottom: 8 }}>How to set up {provider.label}</strong>
-          <ol style={{ margin: 0, paddingLeft: 18, fontSize: 12.5, color: C.muted, lineHeight: 1.7 }}>
-            {provider.guide.steps.map((step, i) => <li key={i}>{step}</li>)}
-          </ol>
-          {provider.guide.notes?.map((note, i) => (
-            <p key={i} style={{ fontSize: 11.5, color: C.muted, margin: "10px 0 0" }}>{note}</p>
-          ))}
-        </div>
-      )}
+    </div>
+    <SetupGuide provider={provider} />
     </div>
   );
 }
@@ -426,7 +450,8 @@ function ApiKeyPage({ provider, providerKey, hasKey, maskedKey, listId: savedLis
   };
 
   return (
-    <div style={{ background: C.surface, borderRadius: 14, border: `1px solid ${C.border}`, padding: 20, maxWidth: 520 }} className="tr-app-routes-app-integrations-provider-div-54">
+    <div style={GRID}>
+    <div style={CARD} className="tr-app-routes-app-integrations-provider-div-54">
       <SaveBar id="integration-save-bar" dirty={dirty} saving={busy && pendingAction === "save"} onSave={() => (apiKey.trim() ? submit("save") : notify("Enter your API key to save these changes.", { isError: true }))} onDiscard={discard} saveLabel="Save" discardLabel="Discard" />
       <div style={{ display: "flex", alignItems: "center", gap: 8, marginBottom: 16 }} className="tr-app-routes-app-integrations-provider-div-55">
         <StatusDot connected={connected} />
@@ -516,21 +541,13 @@ function ApiKeyPage({ provider, providerKey, hasKey, maskedKey, listId: savedLis
       <ResultBanner ok={result?.ok} message={result?.message} okTitle="Connected" failedTitle="Connection problem" />
       {!result && lastError && <ResultBanner ok={false} message={`Last check failed: ${lastError}`} failedTitle="Connection problem" />}
 
-      {/* Step-by-step setup guide */}
-      {provider.guide && (
-        <div style={{ marginTop: 20, padding: "14px 16px", background: "#fff", borderRadius: 10, border: `1px solid ${C.border}` }}>
-          <strong style={{ fontSize: 12, color: C.text, display: "block", marginBottom: 8 }}>How to set up {provider.label}</strong>
-          <ol style={{ margin: 0, paddingLeft: 18, fontSize: 12.5, color: C.muted, lineHeight: 1.7 }}>
-            {provider.guide.steps.map((step, i) => <li key={i}>{step}</li>)}
-          </ol>
-          {provider.guide.notes?.map((note, i) => (
-            <p key={i} style={{ fontSize: 11.5, color: C.muted, margin: "10px 0 0", wordBreak: "break-word" }}>{note}</p>
-          ))}
-        </div>
-      )}
+    </div>
+
+    <div style={{ display: "flex", flexDirection: "column", gap: 20 }}>
+      <SetupGuide provider={provider} />
 
       {/* Events that fire / what gets translated */}
-      <div style={{ marginTop: 20, padding: "14px 16px", background: "#f8f9fc", borderRadius: 10, border: `1px solid ${C.border}` }} className="tr-app-routes-app-integrations-provider-div-82">
+      <div style={{ ...CARD, background: "#f8f9fc" }} className="tr-app-routes-app-integrations-provider-div-82">
         {providerKey === "azure_translator" ? (
           <>
             <strong style={{ fontSize: 12, color: C.text, display: "block", marginBottom: 8 }} className="tr-app-routes-app-integrations-provider-strong-83">What gets translated</strong>
@@ -553,6 +570,7 @@ function ApiKeyPage({ provider, providerKey, hasKey, maskedKey, listId: savedLis
           </>
         )}
       </div>
+    </div>
     </div>
   );
 }
@@ -586,12 +604,12 @@ export default function IntegrationSettingsPage() {
       <div style={{ display: "flex", alignItems: "center", gap: 10, marginBottom: 4 }} className="tr-app-routes-app-integrations-provider-div-97">
         <BackLink to="/app/integrations" label="Back to integrations" />
         <div style={{
-          width: 34, height: 34, borderRadius: "50%", background: C.accentLt || "#eaf0ff",
+          width: 40, height: 40, borderRadius: 10, background: provider.bg || "#eaf0ff",
           color: C.accentText, display: "flex", alignItems: "center", justifyContent: "center",
           fontSize: 15, fontWeight: 600,
         }} className="tr-app-routes-app-integrations-provider-div-98">
           {provider.logo
-            ? <img src={provider.logo} alt={provider.label} width={20} height={20} style={{ objectFit: "contain" }} />
+            ? <img src={provider.logo} alt={provider.label} width={24} height={24} style={{ objectFit: "contain" }} />
             : provider.label.charAt(0).toUpperCase()}
         </div>
         <h1 style={{ fontSize: 24, fontWeight: 600, color: C.text, margin: 0 }} className="tr-app-routes-app-integrations-provider-h1-99">{provider.label}</h1>
