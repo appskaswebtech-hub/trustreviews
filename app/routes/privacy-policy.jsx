@@ -9,7 +9,7 @@
 const LOGO_URL = "/images/trust-reviews-logo.png";
 const APP_NAME = "Trust Reviews";
 const COMPANY = "KAS Web Tech Solutions";
-const HOME_URL = "/";
+const HOME_URL = "/home";
 const LAST_UPDATED = "22 December 2026";
 const CONTACT_EMAIL = "apps.kaswebtech@gmail.com";
 
@@ -76,7 +76,7 @@ html, body { margin:0; padding:0; }
 
 .pp-foot { border-top:1px solid var(--border); background:#fff; }
 .pp-foot-in { max-width:1120px; margin:0 auto; padding:18px 24px; display:grid; grid-template-columns:1fr auto 1fr; align-items:center; gap:12px; font-size:12.5px; color:var(--muted); }
-.pp-foot nav { display:flex; gap:18px; }
+.pp-foot nav { display:flex; flex-wrap:wrap; justify-content:center; gap:6px 18px; }
 .pp .pp-foot nav a { color:var(--muted); text-decoration:none; }
 .pp .pp-foot nav a:hover { color:var(--text); }
 .pp-foot .copy { justify-self:end; }
@@ -260,6 +260,8 @@ export default function PrivacyPolicy() {
           </a>
           <nav aria-label="Footer">
             <a href={HOME_URL}>Home</a>
+            <a href="/about">About</a>
+            <a href="/how-to-install-widgets">Setup Guide</a>
             <a href="/privacy-policy">Privacy Policy</a>
             <a href={`mailto:${CONTACT_EMAIL}`}>Support</a>
           </nav>
