@@ -15,6 +15,13 @@ export const PURPOSES = {
 // Theme Editor template to open when installing a block — must be one the block
 // is enabled on (see `enabled_on` in extensions/product-review/blocks/*.liquid).
 const BLOCK_TEMPLATES = { "homepage-reviews": "index", "social-videos": "index", "instagram-feed": "index", "instagram-stories": "index" };
+// Widgets that need the Advanced plan as a whole (badge "PRO"). The widgets
+// gallery locks them for stores without Advanced access; their own pages and
+// the storefront already enforce the plan (proWidgets.js, google-reviews).
+export function isAdvancedWidget(widget) {
+  return widget?.badge === "PRO";
+}
+
 export function editorTemplateFor(blockHandle) {
   return BLOCK_TEMPLATES[blockHandle] || "product";
 }

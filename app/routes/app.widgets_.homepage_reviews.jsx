@@ -5,6 +5,37 @@ import db from "../db.server";
 import { LAYOUTS, PRO_LAYOUT_VALUES, DEFAULT_FREE_LAYOUT } from "../utils/homepageReviewLayouts";
 import { hasAdvancedAccess } from "../utils/planGuard.server";
 import { BRAND } from "../utils/brand";
+
+// Layouts split by plan, so merchants see at a glance what Free includes.
+const LAYOUT_GROUPS = [
+  ["free", "Free layouts", LAYOUTS.filter((l) => !l.pro)],
+  ["advanced", "Advanced layouts", LAYOUTS.filter((l) => l.pro)],
+];
+
+function LayoutGroupHeading({ group, title, count, isPro, grid }) {
+  const advanced = group === "advanced";
+  return (
+    <div
+      style={{
+        gridColumn: grid ? "1 / -1" : undefined,
+        display: "flex", alignItems: "center", gap: 6, flexWrap: "wrap",
+        margin: advanced ? "8px 0 0" : 0,
+        fontSize: 11.5, fontWeight: 800, letterSpacing: ".04em", textTransform: "uppercase",
+        color: advanced ? "#806021" : "#3D5A70",
+      }}
+    >
+      {advanced && !isPro ? "🔒 " : ""}{title} · {count}
+      {advanced && !isPro && (
+        <Link to="/app/billing" style={{ marginLeft: "auto", fontSize: 11.5, fontWeight: 750, textTransform: "none", letterSpacing: 0, color: "#806021" }}>
+          Upgrade to unlock →
+        </Link>
+      )}
+      {advanced && isPro && (
+        <span style={{ fontSize: 11, fontWeight: 700, textTransform: "none", letterSpacing: 0, color: "#0B5448" }}>✓ Included in your plan</span>
+      )}
+    </div>
+  );
+}
 import { useActionFeedback } from "../utils/useActionFeedback";
 import SaveBar from "../components/SaveBar";
 
@@ -1146,12 +1177,15 @@ export default function HomepageReviewsSettings() {
           }}
           className="tr-app-routes-app-widgets-homepage-reviews-div-107"
         >
-          {LAYOUTS.map((l) => (
+          {LAYOUT_GROUPS.flatMap(([group, title, list]) => [
+            <LayoutGroupHeading key={group} group={group} title={title} count={list.length} isPro={isPro} />,
+            ...list.map((l) => (
             <button
               key={l.key}
               onClick={() => selectLayout(l.key)}
               style={{
                 width: "100%",
+                opacity: l.pro && !isPro ? 0.72 : 1,
                 padding: "10px",
                 border:
                   s.layout === l.key
@@ -1219,7 +1253,7 @@ export default function HomepageReviewsSettings() {
                     className="tr-app-routes-app-widgets-homepage-reviews-div-109"
                   >
                     {l.label}
-                    {l.pro ? " (Advanced)" : ""}
+                    {l.pro && !isPro ? " 🔒" : ""}
                   </div>
 
                   <div
@@ -1267,7 +1301,7 @@ export default function HomepageReviewsSettings() {
                 )}
               </div>
             </button>
-          ))}
+          ))])}
         </div>
 
         {showProUpsell && (
@@ -2047,11 +2081,14 @@ export default function HomepageReviewsSettings() {
             }}
             className="tr-app-routes-app-widgets-homepage-reviews-div-146"
           >
-            {LAYOUTS.map((l) => (
+            {LAYOUT_GROUPS.flatMap(([group, title, list]) => [
+              <LayoutGroupHeading key={group} group={group} title={title} count={list.length} isPro={isPro} grid />,
+              ...list.map((l) => (
               <button
                 key={l.key}
                 onClick={() => selectLayout(l.key)}
                 style={{
+                  opacity: l.pro && !isPro ? 0.72 : 1,
                   position: "relative",
                   minHeight: 96,
                   padding: "11px 8px",
@@ -2090,7 +2127,7 @@ export default function HomepageReviewsSettings() {
                     }}
                     className="tr-app-routes-app-widgets-homepage-reviews-span-148"
                   >
-                    Advanced
+                    {isPro ? "Advanced" : "🔒 Advanced"}
                   </span>
                 )}
 
@@ -2130,7 +2167,7 @@ export default function HomepageReviewsSettings() {
                   {l.label}
                 </div>
               </button>
-            ))}
+            ))])}
           </div>
         </div>
       </div>

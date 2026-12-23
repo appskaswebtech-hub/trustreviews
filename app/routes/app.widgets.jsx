@@ -3,7 +3,8 @@ import { Link, useFetcher, useLoaderData, useNavigate, useRevalidator } from "re
 import { authenticate } from "../shopify.server";
 import db from "../db.server";
 import { useAdminT } from "../utils/adminTranslations";
-import { WIDGETS as ALL_WIDGETS, PURPOSES, editorTemplateForWidget, editorTargetFor } from "../utils/widgetCatalog";
+import { WIDGETS as ALL_WIDGETS, PURPOSES, editorTemplateForWidget, editorTargetFor, isAdvancedWidget } from "../utils/widgetCatalog";
+import { hasAdvancedAccess } from "../utils/planGuard.server";
 import { guideFor } from "../utils/widgetGuides";
 import { getThemeAppBlocks, activeWidgetKeys, showcaseAssignments } from "../utils/themeInstalls.server";
 import { APP_SETTINGS, isSettingOn } from "../utils/appSettings.server";
@@ -20,7 +21,7 @@ export async function loader({ request }) {
   const { admin, session } = await authenticate.admin(request);
 
   const socialOn = await isSettingOn(APP_SETTINGS.socialWidgets);
-  const [storeRow, installs, themeBlocks] = await Promise.all([
+  const [storeRow, installs, themeBlocks, isPro] = await Promise.all([
     db.store.findUnique({ where: { shop: session.shop }, select: { widgetsEnabled: true } }).catch(() => null),
     db.widgetInstall.findMany({
       where: { shop: session.shop },
@@ -28,6 +29,7 @@ export async function loader({ request }) {
       orderBy: { installedAt: "desc" },
     }),
     getThemeAppBlocks(admin, ALL_WIDGETS.flatMap((w) => [w.blockHandle, w.embedHandle]).filter(Boolean)),
+    hasAdvancedAccess(session.shop).catch(() => false),
   ]);
   const clickedKeys = installs.map((i) => i.widgetKey);
   const assignments = themeBlocks ? await showcaseAssignments(db, session.shop, themeBlocks) : {};
@@ -36,6 +38,9 @@ export async function loader({ request }) {
     shop: session.shop,
     apiKey: process.env.SHOPIFY_API_KEY || "",
     widgetsEnabled: storeRow ? storeRow.widgetsEnabled !== false : true,
+    // Advanced access (paid plan or grandfathered legacyAccess). Without it the
+    // Advanced-only widgets are shown locked, with an upgrade button.
+    isPro,
     // Instagram / Facebook widgets are hidden unless AppSetting "widgets.instagram_facebook" is on.
     hiddenKeys: socialOn ? [] : SOCIAL_WIDGET_KEYS,
     installedKeys: themeBlocks ? installedFromTheme(themeBlocks, clickedKeys, assignments) : clickedKeys,
@@ -75,6 +80,12 @@ export async function action({ request }) {
   }
 
   const widgetKey = form.get("widgetKey");
+
+  // Advanced-only widgets can't be added without the Advanced plan.
+  const target = ALL_WIDGETS.find((w) => w.key === widgetKey);
+  if (target && isAdvancedWidget(target) && !(await hasAdvancedAccess(session.shop))) {
+    return { ok: false, message: "This widget needs the Advanced plan." };
+  }
 
   // installedAt is refreshed on every click: the next new "Trust Reviews" block
   // rendered in the Theme Editor (Saved widget = Auto) picks this widget up.
@@ -156,7 +167,22 @@ function installUrlFor(widget, shop, apiKey) {
    (Clicking anywhere on the card still opens the widget's
    settings page, exactly like before.)
 ───────────────────────────────────────── */
-function WidgetCard({ widget, installed, shop, apiKey, onInstallClick, onGuideClick }) {
+function UpgradeAction() {
+  return (
+    <div style={{ display: "flex", flexWrap: "wrap", gap: 8, justifyContent: "flex-end" }}>
+      <button type="button" disabled aria-disabled="true" title="Available on the Advanced plan"
+        onClick={(e) => e.stopPropagation()}
+        style={{ ...btnSecondary, cursor: "not-allowed", color: C.muted, borderColor: C.border, background: C.bg }}>
+        🔒 Install
+      </button>
+      <Link to="/app/billing" onClick={(e) => e.stopPropagation()} style={btnPrimary}>
+        Upgrade to Advanced →
+      </Link>
+    </div>
+  );
+}
+
+function WidgetCard({ widget, installed, locked, shop, apiKey, onInstallClick, onGuideClick }) {
   const navigate = useNavigate();
   const t = useAdminT();
   const canInstall = Boolean(widget.blockHandle || widget.embedHandle);
@@ -168,7 +194,9 @@ function WidgetCard({ widget, installed, shop, apiKey, onInstallClick, onGuideCl
   const openCard = () => (isEmbed ? onGuideClick(widget) : navigate(widget.href));
 
   let action;
-  if (isEmbed) {
+  if (locked) {
+    action = <UpgradeAction />;
+  } else if (isEmbed) {
     action = installed ? (
       <a href={installUrl} target="_blank" rel="noreferrer" onClick={(e) => e.stopPropagation()} style={btnSecondary}>
         Customize ↗
@@ -224,6 +252,14 @@ function WidgetCard({ widget, installed, shop, apiKey, onInstallClick, onGuideCl
         }}>
           {widget.title.charAt(0).toUpperCase()}
         </div>
+        {locked && (
+          <span style={{
+            position: "absolute", top: 10, left: 10, zIndex: 1, display: "inline-flex", alignItems: "center", gap: 4,
+            fontSize: 12, fontWeight: 700, color: "#fff", background: "rgba(16,24,40,.78)", borderRadius: 20, padding: "4px 10px",
+          }}>
+            🔒 Advanced plan
+          </span>
+        )}
         {widget.image && (
           <img
             src={widget.image}
@@ -296,7 +332,7 @@ function PurposeTag({ purpose }) {
 
 // ⓘ guide: what the widget does, where it shows, how to install it — with the
 // same 20-second Theme Editor walkthrough as the public install guide.
-function WidgetGuideModal({ widget, shop, apiKey, installed, onInstallClick, onClose }) {
+function WidgetGuideModal({ widget, shop, apiKey, installed, locked, onInstallClick, onClose }) {
   const navigate = useNavigate();
   const t = useAdminT();
   const guide = guideFor(widget);
@@ -367,6 +403,12 @@ function WidgetGuideModal({ widget, shop, apiKey, installed, onInstallClick, onC
           </>
         )}
 
+        {locked ? (
+          <div style={{ marginTop: 18, padding: "12px 14px", borderRadius: 10, background: "#FFF9ED", border: "1px solid #ECD8A4", display: "flex", flexWrap: "wrap", alignItems: "center", justifyContent: "space-between", gap: 10 }}>
+            <span style={{ fontSize: 14, color: "#7A5212" }}>🔒 This widget is part of the Advanced plan. Upgrade to add it to your store.</span>
+            <UpgradeAction />
+          </div>
+        ) : (
         <div style={{ display: "flex", justifyContent: "flex-end", flexWrap: "wrap", gap: 8, marginTop: 18 }}>
           {widget.embedHandle ? (
             <a href={installUrl} target="_blank" rel="noreferrer" style={btnSecondary}>
@@ -389,6 +431,7 @@ function WidgetGuideModal({ widget, shop, apiKey, installed, onInstallClick, onC
             </a>
           )}
         </div>
+        )}
       </div>
     </div>
   );
@@ -398,7 +441,7 @@ function WidgetGuideModal({ widget, shop, apiKey, installed, onInstallClick, onC
    PAGE
 ───────────────────────────────────────── */
 export default function WidgetsGalleryPage() {
-  const { shop, apiKey, installedKeys, widgetsEnabled, hiddenKeys } = useLoaderData();
+  const { shop, apiKey, installedKeys, widgetsEnabled, hiddenKeys, isPro } = useLoaderData();
   // Shadows the module-level catalogue: the page only lists widgets that are switched on.
   const WIDGETS = useMemo(() => ALL_WIDGETS.filter((w) => !hiddenKeys.includes(w.key)), [hiddenKeys]);
   const t = useAdminT();
@@ -432,6 +475,11 @@ export default function WidgetsGalleryPage() {
   const [showAll, setShowAll] = useState(false);
   const [guideWidget, setGuideWidget] = useState(null);
 
+  // Locked = Advanced-only widget on a store without Advanced access. A widget the
+  // store has already added to its theme is never locked here, so existing stores
+  // see no change (the storefront applies its own plan check).
+  const isLocked = (w) => !isPro && isAdvancedWidget(w) && !installed.has(w.key);
+
   const markInstalled = (key) => {
     setInstalled((prev) => new Set(prev).add(key));
     const fd = new FormData();
@@ -452,7 +500,10 @@ export default function WidgetsGalleryPage() {
   // Show the first 9 until the merchant searches, filters or taps "Show all".
   const isFiltering = Boolean(search.trim()) || installedOnly || purposeFilter !== "all";
   // Unfiltered, the essentials sit in "Start here", so leave them out of the grid below.
-  const gridWidgets = isFiltering ? filteredWidgets : filteredWidgets.filter((w) => !ESSENTIAL_KEYS.has(w.key));
+  // Locked Advanced widgets get their own section below the grid.
+  const lockedWidgets = filteredWidgets.filter(isLocked);
+  const gridWidgets = (isFiltering ? filteredWidgets : filteredWidgets.filter((w) => !ESSENTIAL_KEYS.has(w.key)))
+    .filter((w) => !isLocked(w));
   const visibleWidgets = showAll || isFiltering ? gridWidgets : gridWidgets.slice(0, PAGE_SIZE);
   const hasMore = !showAll && !isFiltering && gridWidgets.length > PAGE_SIZE;
   const essentials = ESSENTIALS
@@ -615,7 +666,7 @@ export default function WidgetsGalleryPage() {
         </div>
 
         {/* Widgets */}
-        {visibleWidgets.length === 0 ? (
+        {visibleWidgets.length === 0 && lockedWidgets.length > 0 ? null : visibleWidgets.length === 0 ? (
           <div className="tr-widgets-empty-state" style={{
             textAlign: "center", padding: "56px 24px", color: C.muted, fontSize: 15,
             background: "#fff", border: `1px solid ${C.border}`, borderRadius: 16,
@@ -645,6 +696,39 @@ export default function WidgetsGalleryPage() {
           </div>
         )}
 
+        {lockedWidgets.length > 0 && (
+          <section aria-labelledby="tr-advanced-widgets" style={{
+            background: C.surface, border: "1px solid #ECD8A4", borderRadius: 16, padding: 20,
+            display: "flex", flexDirection: "column", gap: 14,
+          }}>
+            <div style={{ display: "flex", flexWrap: "wrap", alignItems: "center", justifyContent: "space-between", gap: 12 }}>
+              <div>
+                <h2 id="tr-advanced-widgets" style={{ margin: 0, fontSize: 18, fontWeight: 700, color: C.text, display: "flex", alignItems: "center", gap: 8 }}>
+                  🔒 Advanced plan widgets <ProBadge size="sm" style={{ marginLeft: 0 }} />
+                </h2>
+                <p style={{ margin: "4px 0 0", fontSize: 14, color: C.muted }}>
+                  Every widget above is included in your plan. These {lockedWidgets.length} unlock when you upgrade to Advanced.
+                </p>
+              </div>
+              <Link to="/app/billing" style={btnPrimary}>Upgrade to Advanced →</Link>
+            </div>
+            <div className="tr-widgets-grid" style={{ display: "grid", gridTemplateColumns: "repeat(auto-fill, minmax(300px, 1fr))", gap: 16 }}>
+              {lockedWidgets.map((w) => (
+                <WidgetCard
+                  key={w.key}
+                  widget={w}
+                  installed={false}
+                  locked
+                  shop={shop}
+                  apiKey={apiKey}
+                  onInstallClick={markInstalled}
+                  onGuideClick={setGuideWidget}
+                />
+              ))}
+            </div>
+          </section>
+        )}
+
         <p className="tr-widgets-install-help" style={{ margin: "8px 0 0", fontSize: 13, color: C.muted, lineHeight: 1.6, maxWidth: 760 }}>
           "Add to store" opens your Theme Editor with the block ready to add. After adding it, pick this widget&apos;s name
           from the block&apos;s "Saved widget" setting. Each widget&apos;s appearance is saved independently.
@@ -657,6 +741,7 @@ export default function WidgetsGalleryPage() {
           shop={shop}
           apiKey={apiKey}
           installed={installed.has(guideWidget.key)}
+          locked={isLocked(guideWidget)}
           onInstallClick={markInstalled}
           onClose={() => setGuideWidget(null)}
         />
