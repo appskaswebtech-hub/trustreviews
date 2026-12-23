@@ -8,7 +8,7 @@ export const SITE = {
   appName: "Trust Reviews",
   company: "KAS Web Tech Solutions",
   email: "apps.kaswebtech@gmail.com",
-  logo: "/images/trust-reviews-logo.png",
+  logo: "/images/trust-reviews-icon.png",
   // Where every "Add to Shopify" / pricing button goes: the App Store listing.
   installUrl: "https://apps.shopify.com/trust-reviews",
   installGuide: "/how-to-install-widgets",

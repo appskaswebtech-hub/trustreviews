@@ -6,7 +6,7 @@
 // Trust Reviews' own facts. Keep the text in step with what the app really
 // does: when a new service starts receiving data, add it to SERVICES.
 
-const LOGO_URL = "/images/trust-reviews-logo.png";
+const LOGO_URL = "/images/trust-reviews-icon.png";
 const APP_NAME = "Trust Reviews";
 const COMPANY = "KAS Web Tech Solutions";
 const HOME_URL = "/home";
