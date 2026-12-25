@@ -100,7 +100,7 @@ export async function action({ request }) {
   return { ok: false };
 }
 
-const C = { border: "#D5E6FB", text: BRAND.navy, muted: "#5C5F62" };
+const C = { border: "#E3E3E3", text: BRAND.navy, muted: "#5C5F62" };
 const card = { background: "#fff", border: `1px solid ${C.border}`, borderRadius: 14, padding: 20, marginBottom: 16, boxShadow: "0 7px 20px rgba(16,34,74,.05)" };
 const btn = (bg, extra = {}) => ({ border: "none", borderRadius: 9, padding: "8px 16px", background: bg, color: "#fff", fontWeight: 700, fontSize: 13, cursor: "pointer", textDecoration: "none", display: "inline-block", ...extra });
 

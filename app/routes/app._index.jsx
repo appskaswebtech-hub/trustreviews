@@ -1,4 +1,4 @@
-import { useLoaderData, useSubmit, useSearchParams, useFetcher, useActionData, Link } from "react-router";
+import { useLoaderData, useSubmit, useSearchParams, useFetcher, useActionData, useNavigate } from "react-router";
 import { authenticate } from "../shopify.server";
 import db from "../db.server";
 import { useState, useRef, useEffect } from "react";
@@ -6,27 +6,28 @@ import { notifyIntegrations } from "../utils/events.server";
 import InstallWidgetModal from "../components/InstallWidgetModal";
 import RecommendedApps from "../components/RecommendedApps";
 import ThemeStatusCard from "../components/ThemeStatusCard";
+import DashboardOverview from "../components/DashboardOverview";
+import SetupGuide from "../components/SetupGuide";
+import { getOverviewMetrics, getSetupFacts, normalizeRange } from "../utils/dashboardMetrics.server";
+import { buildReviewWhere, parseReviewFilters, FILTER_KEYS } from "../utils/reviewFilters";
+import { logReviewEvent, logReviewEvents, idsForWhere } from "../utils/reviewLog.server";
+import ReviewFiltersBar from "../components/ReviewFiltersBar";
+import ImprovementReport from "../components/ImprovementReport";
+import { hasAdvancedAccess } from "../utils/planGuard.server";
+import { isAiConfigured } from "../utils/ai.server";
+import { getLatestReport } from "../utils/insights.server";
+import { spamSignals } from "../utils/reviewSignals";
+import { HIDE_REASONS } from "../utils/hideReasons";
 import { BRAND } from "../utils/brand";
 import { confirmDialog, notify } from "../utils/dialogs";
 import { useActionFeedback } from "../utils/useActionFeedback";
-import ProBadge from "../components/ProBadge";
+import { PCheckbox, PSwitch, PSearchField, PTextField, PTextArea, PChip } from "../components/PolarisFields";
 import { APP_SETTINGS, isSettingOn } from "../utils/appSettings.server";
 import LocalDate from "../components/LocalDate";
 //import { syncSubscriptionStatus, isDevStore } from "../billing.server";
 
 const REVIEW_STATUSES = new Set(["pending", "approved", "rejected"]);
 
-const HIDE_REASONS = [
-  { value: "fake",                    label: "Fake" },
-  { value: "duplicate",                label: "Duplicated review" },
-  { value: "spam",                     label: "Spam" },
-  { value: "unrelated",                label: "Unrelated to the product" },
-  { value: "legal",                    label: "Legal reasons" },
-  { value: "inappropriate_language",   label: "Inappropriate language" },
-  { value: "foreign_language",         label: "Foreign language" },
-  { value: "private_info",             label: "Contains private information" },
-  { value: "false_misleading",         label: "False or misleading" },
-];
 
 const SENTIMENT_META = {
   positive: { color: "#1f7a4d", label: "Positive" },
@@ -114,6 +115,24 @@ function mapLocale(shopifyLocale = "en") {
 /* ─────────────────────────────────────────
    LOADER
 ───────────────────────────────────────── */
+// Local Product ids whose Shopify title contains `term` (max 50 products).
+async function productIdsMatching(admin, storeId, term) {
+  try {
+    const q = `title:*${String(term).replace(/["\\*:()]/g, " ").trim()}*`;
+    const response = await admin.graphql(
+      `query ($q: String!) { products(first: 50, query: $q) { nodes { id } } }`,
+      { variables: { q } },
+    );
+    const json = await response.json();
+    const shopifyIds = (json?.data?.products?.nodes || []).map((n) => String(n.id).split("/").pop());
+    if (!shopifyIds.length) return [];
+    const rows = await db.product.findMany({ where: { storeId, shopifyProductId: { in: shopifyIds } }, select: { id: true } });
+    return rows.map((r) => r.id);
+  } catch {
+    return [];
+  }
+}
+
 export const loader = async ({ request }) => {
   const { admin, session } = await authenticate.admin(request);
 
@@ -125,6 +144,7 @@ export const loader = async ({ request }) => {
   const page = Math.max(1, Number(url.searchParams.get("page") || 1));
   const tab = url.searchParams.get("tab") || "all";
   const search = url.searchParams.get("search") || "";
+  const filters = parseReviewFilters(url.searchParams);
   const limit = 5;
 
   const store = await db.store.findUnique({
@@ -149,22 +169,18 @@ export const loader = async ({ request }) => {
       grouped: [], total: 0, page, limit,
       allCount: 0, approvedCount: 0, pendingCount: 0, rejectedCount: 0,
       ratingBreakdown: { 5: 0, 4: 0, 3: 0, 2: 0, 1: 0 }, avgRating: 0, newThisWeek: 0,
-      tab, search, autoPublish: false,
+      tab, search, filters, autoPublish: false,
       shop: session.shop, apiKey: process.env.SHOPIFY_API_KEY || "",
+      metrics: await getOverviewMetrics(-1, { days: normalizeRange(url.searchParams.get("range")) }),
+      setupFacts: await getSetupFacts(session.shop, null),
+      isPro: await hasAdvancedAccess(session.shop), aiEnabled: await isAiConfigured(session.shop), insightReport: null,
     };
   }
 
-  const where = { storeId: store.id };
-  if (tab === "approved") where.status = "approved";
-  if (tab === "pending")  where.status = "pending";
-  if (tab === "rejected") where.status = "rejected";
-  if (search) {
-    where.OR = [
-      { customer: { contains: search } },
-      { email:    { contains: search } },
-      { comment:  { contains: search } },
-    ];
-  }
+  // Search also matches product names: look the term up in Shopify, then
+  // match reviews of those products.
+  const matchedProductIds = search ? await productIdsMatching(admin, store.id, search) : [];
+  const where = buildReviewWhere(store.id, { tab, search, filters, productIds: matchedProductIds });
 
   const reviews = await db.review.findMany({
     where,
@@ -211,6 +227,7 @@ export const loader = async ({ request }) => {
     const shopifyProductId = r.product?.shopifyProductId || null;
     return {
       ...r,
+      possibleSpam: spamSignals(r).possibleSpam,
       storefrontProductId: shopifyProductId || "unassigned",
       productTitle: shopifyProductId ? (products[shopifyProductId]?.title || "Unknown Product") : "Unassigned",
       productImage: shopifyProductId ? products[shopifyProductId]?.image : null,
@@ -265,9 +282,13 @@ export const loader = async ({ request }) => {
     total, page, limit,
     allCount, approvedCount, pendingCount, rejectedCount,
     ratingBreakdown, avgRating, newThisWeek,
-    tab, search,
+    tab, search, filters, searchProductIds: matchedProductIds,
     autoPublish: store.autoPublish,
     shop: session.shop, apiKey: process.env.SHOPIFY_API_KEY || "",
+    metrics: await getOverviewMetrics(store.id, { days: normalizeRange(url.searchParams.get("range")) }),
+    setupFacts: await getSetupFacts(session.shop, store.id),
+    isPro: await hasAdvancedAccess(session.shop), aiEnabled: await isAiConfigured(session.shop),
+    insightReport: await getLatestReport(session.shop),
   };
 };
 
@@ -296,7 +317,8 @@ export const action = async ({ request }) => {
   }
   if (actionType === "approve" && store) {
     message = "Review approved";
-    await db.review.updateMany({ where: { id, storeId: store.id }, data: { status: "approved", hideReason: null } });
+    const res = await db.review.updateMany({ where: { id, storeId: store.id }, data: { status: "approved", hideReason: null } });
+    if (res.count) await logReviewEvent(id, "approved");
     // Fire "Review Approved" integration events (Klaviyo, Mailchimp, Shopify Flow)
     const approved = await db.review.findFirst({ where: { id, storeId: store.id }, select: { email: true, rating: true, comment: true, customer: true, product: { select: { shopifyProductId: true } } } });
     if (approved?.email) {
@@ -310,10 +332,11 @@ export const action = async ({ request }) => {
   if (actionType === "reject" && store) {
     message = "Review rejected";
     const hideReason = formData.get("hideReason");
-    await db.review.updateMany({
+    const res = await db.review.updateMany({
       where: { id, storeId: store.id },
       data: { status: "rejected", hideReason: hideReason ? String(hideReason) : null },
     });
+    if (res.count) await logReviewEvent(id, "rejected", { note: hideReason ? String(hideReason) : null });
   }
   if (actionType === "delete" && store) {
     message = "Review deleted";
@@ -321,30 +344,42 @@ export const action = async ({ request }) => {
   }
   if (actionType === "edit" && store) {
     message = "Review updated";
-    await db.review.updateMany({ where: { id, storeId: store.id }, data: { comment: normalizeComment(comment) } });
+    const before = await db.review.findFirst({ where: { id, storeId: store.id }, select: { comment: true } });
+    const after = normalizeComment(comment);
+    await db.review.updateMany({ where: { id, storeId: store.id }, data: { comment: after } });
+    if (before && before.comment !== after) await logReviewEvent(id, "edited", { before: before.comment, after });
   }
   if (actionType === "reply" && store) {
     const reply = String(formData.get("reply") || "").trim();
     message = reply ? "Reply saved" : "Reply removed";
+    const before = await db.review.findFirst({ where: { id, storeId: store.id }, select: { reply: true } });
     await db.review.updateMany({
       where: { id, storeId: store.id },
       data: reply ? { reply, repliedAt: new Date() } : { reply: null, repliedAt: null },
     });
+    if (before && (before.reply || "") !== reply) {
+      await logReviewEvent(id, reply ? "replied" : "reply_removed", { before: before.reply, after: reply || null });
+    }
   }
   if (actionType === "tag" && store) {
     const tags = String(formData.get("tags") || "").trim();
     message = "Tags saved";
+    const before = await db.review.findFirst({ where: { id, storeId: store.id }, select: { tags: true } });
     await db.review.updateMany({ where: { id, storeId: store.id }, data: { tags: tags || null } });
+    if (before && (before.tags || "") !== tags) await logReviewEvent(id, "tagged", { before: before.tags, after: tags || null });
   }
   if (actionType === "bulk" && store) {
     const ids = JSON.parse(String(formData.get("ids") || "[]")).map(Number).filter(Number.isFinite);
     const bulkAction = formData.get("bulkAction");
     message = `${ids.length} review${ids.length === 1 ? "" : "s"} ${bulkVerb[bulkAction] || "updated"}`;
     if (ids.length) {
-      if (bulkAction === "approve") {
-        await db.review.updateMany({ where: { id: { in: ids }, storeId: store.id }, data: { status: "approved", hideReason: null } });
-      } else if (bulkAction === "reject") {
-        await db.review.updateMany({ where: { id: { in: ids }, storeId: store.id }, data: { status: "rejected" } });
+      if (bulkAction === "approve" || bulkAction === "reject") {
+        const owned = await idsForWhere({ id: { in: ids }, storeId: store.id });
+        await db.review.updateMany({
+          where: { id: { in: ids }, storeId: store.id },
+          data: bulkAction === "approve" ? { status: "approved", hideReason: null } : { status: "rejected" },
+        });
+        await logReviewEvents(owned.map((reviewId) => ({ reviewId, action: bulkVerb[bulkAction], note: "Bulk action" })));
       } else if (bulkAction === "delete") {
         await db.review.deleteMany({ where: { id: { in: ids }, storeId: store.id } });
       }
@@ -356,21 +391,18 @@ export const action = async ({ request }) => {
     message = `All matching reviews ${bulkVerb[bulkAction] || "updated"}`;
     const filterTab    = formData.get("filterTab")    || "all";
     const filterSearch = formData.get("filterSearch") || "";
-    const where = { storeId: store.id };
-    if (filterTab === "approved") where.status = "approved";
-    if (filterTab === "pending")  where.status = "pending";
-    if (filterTab === "rejected") where.status = "rejected";
-    if (filterSearch) {
-      where.OR = [
-        { customer: { contains: filterSearch } },
-        { email:    { contains: filterSearch } },
-        { comment:  { contains: filterSearch } },
-      ];
-    }
-    if (bulkAction === "approve") {
-      await db.review.updateMany({ where, data: { status: "approved", hideReason: null } });
-    } else if (bulkAction === "reject") {
-      await db.review.updateMany({ where, data: { status: "rejected" } });
+    let filterValues = {};
+    try { filterValues = JSON.parse(String(formData.get("filters") || "{}")); } catch { filterValues = {}; }
+    const productIds = String(formData.get("productIds") || "").split(",").map(Number).filter((n) => Number.isInteger(n) && n > 0);
+    const where = buildReviewWhere(store.id, { tab: filterTab, search: filterSearch, filters: filterValues, productIds });
+    if (bulkAction === "approve" || bulkAction === "reject") {
+      const affected = await idsForWhere(where);
+      const res = await db.review.updateMany({
+        where,
+        data: bulkAction === "approve" ? { status: "approved", hideReason: null } : { status: "rejected" },
+      });
+      message = `${res.count} review${res.count === 1 ? "" : "s"} ${bulkVerb[bulkAction]}`;
+      await logReviewEvents(affected.map((reviewId) => ({ reviewId, action: bulkVerb[bulkAction], note: "Bulk action (all pages)" })));
     } else if (bulkAction === "delete") {
       await db.review.deleteMany({ where });
     }
@@ -399,7 +431,8 @@ export const action = async ({ request }) => {
     const shopifyProductId = normalizeProductId(formData.get("shopifyProductId"));
     if (!shopifyProductId) return { ok: false, message: "Select a product to assign." };
     const newProductId = await ensureProduct(store.id, shopifyProductId);
-    await db.review.updateMany({ where: { id, storeId: store.id }, data: { productId: newProductId } });
+    const res = await db.review.updateMany({ where: { id, storeId: store.id }, data: { productId: newProductId } });
+    if (res.count) await logReviewEvent(id, "product_assigned", { after: shopifyProductId });
     message = "Product assigned";
   }
   if (actionType === "import") {
@@ -425,6 +458,8 @@ export const action = async ({ request }) => {
           comment:  normalizeComment(row.comment),
           status:   normalizeStatus(row.status),
           source:   "imported",
+          // Only when the other app's export says it was a verified buyer.
+          isVerified: row.verified === true || row.verified === "true",
           tags:     productId ? null : "Home",
           mediaUrl:  row.mediaUrl  || null,
           mediaType: row.mediaType || null,
@@ -1036,7 +1071,7 @@ const TRANSLATIONS = {
    Page-level design tokens live in `D` further down.
 ───────────────────────────────────────── */
 const C = {
-  bg: "#F1F1F1", surface: "#ffffff", border: "#E4E7EC",
+  bg: "#F1F1F1", surface: "#ffffff", border: "#e3e3e3",
   text: BRAND.navy, muted: "#5C5F62",
   accent: BRAND.blue, accentLt: BRAND.blueLight,
   green: "#1f7a4d", greenLt: "#e7f4ec",
@@ -1044,16 +1079,6 @@ const C = {
   red:   "#a5423b", redLt:   "#f7eae8",
   onAccent: BRAND.onBlue, accentText: BRAND.blueText,
 };
-
-const statusStyle = (s) =>
-  s === "approved" ? { bg: C.greenLt, color: C.green, dot: C.green }
-  : s === "pending" ? { bg: C.amberLt, color: C.amber, dot: C.amber }
-  : { bg: C.redLt, color: C.red, dot: C.red };
-
-const stars = (n) =>
-  Array.from({ length: 5 }, (_, i) => (
-    <span className="tr-dashboard-rating-star" key={i} style={{ color: i < n ? "#f59e0b" : "#d1d5db", fontSize: 14 }}>★</span>
-  ));
 
 /* ─────────────────────────────────────────
    IMPORT MODAL
@@ -1113,6 +1138,7 @@ function ImportModal({ onClose, onImport, t }) {
     status:    ["status", "published", "curated", "approved", "review_state", "state", "verified", "verified_buyer"],
     media:     ["pics", "picture_urls", "pic_urls", "images", "image_urls", "photos", "photo_urls", "videos", "video_urls", "media_urls", "media", "attachments", "photourls", "videourls"],
     date:      ["date", "created_at", "createdat", "review_date", "reviewdate", "date_created", "created", "submitted_at", "posted_at", "review_time", "timestamp"],
+    verified:  ["verified", "verified_buyer", "verified_purchase", "verified_purchaser", "is_verified", "verified_order"],
   };
 
   const pickField = (row, field) => {
@@ -1175,6 +1201,7 @@ function ImportModal({ onClose, onImport, t }) {
       mediaType: media?.mediaType || "",
       fileName:  media?.fileName  || "",
       date:      pickField(row, "date"),
+      verified:  ["true", "1", "yes", "y", "verified"].includes(String(pickField(row, "verified") || "").trim().toLowerCase()),
     };
   };
 
@@ -1360,46 +1387,47 @@ function ImportModal({ onClose, onImport, t }) {
 }
 
 /* ─────────────────────────────────────────
-   REVIEW ROW  (simple card layout — no table, no sideways scroll)
+   POLARIS PIECES (dashboard design, December 2026)
+───────────────────────────────────────── */
+const row = { direction: "inline", alignItems: "center" };
+const Sub = ({ children }) => <s-text color="subdued">{children}</s-text>;
+const Strong = ({ children }) => <s-text type="strong">{children}</s-text>;
+const Big = ({ children }) => <span style={{ fontSize: 26, lineHeight: 1.1, fontWeight: 650 }}>{children}</span>;
+const Line = ({ columns = "1fr auto", align = "center", children }) => (
+  <s-grid gridTemplateColumns={columns} gap="base" alignItems={align}>{children}</s-grid>
+);
+const flag = (v) => (v ? "" : undefined);
+
+function Stars({ rating }) {
+  const filled = Math.round(rating || 0);
+  return (
+    <s-stack {...row} gap="none" accessibilityLabel={`${filled} out of 5 stars`}>
+      {[1, 2, 3, 4, 5].map((n) => (
+        <s-icon key={n} type={n <= filled ? "star-filled" : "star"} tone={n <= filled ? "warning" : "neutral"} />
+      ))}
+    </s-stack>
+  );
+}
+
+const STATUS_TONE = { approved: "success", pending: "warning", rejected: "critical" };
+const SENTIMENT_TONE = { positive: "success", neutral: "neutral", negative: "critical" };
+const PLACEHOLDER_IMAGE = "https://cdn.shopify.com/s/files/1/0533/2089/files/placeholder-images-product-1_large.png";
+
+/* ─────────────────────────────────────────
+   REVIEW ROW
 ───────────────────────────────────────── */
 function ReviewRow({ review, onAction, t, selected, onToggleSelect }) {
-  const ss = statusStyle(review.status);
-  const [replying, setReplying]   = useState(false);
+  const navigate = useNavigate();
+  const [replying, setReplying]     = useState(false);
   const [replyDraft, setReplyDraft] = useState(review.reply || "");
-  const [tagDraft, setTagDraft]   = useState("");
-  const [analyzing, setAnalyzing] = useState(false);
-  const [sentiment, setSentiment] = useState(review.sentiment || null);
+  const [editing, setEditing]       = useState(false);
+  const [commentDraft, setCommentDraft] = useState(review.comment || "");
+  const [addingTag, setAddingTag]   = useState(false);
+  const [tagDraft, setTagDraft]     = useState("");
+  const [analyzing, setAnalyzing]   = useState(false);
+  const [sentiment, setSentiment]   = useState(review.sentiment || null);
   const [pickingProduct, setPickingProduct] = useState(false);
-  const [menuOpen, setMenuOpen]   = useState(false);
-  const [menuPos, setMenuPos]     = useState(null);
-  const moreRef = useRef(null);
-
-  // The "More" menu is drawn with position: fixed so the card's
-  // overflow: hidden can't clip it. Close it if the page scrolls.
-  useEffect(() => {
-    if (!menuOpen) return;
-    const close = () => setMenuOpen(false);
-    window.addEventListener("scroll", close, true);
-    window.addEventListener("resize", close);
-    return () => {
-      window.removeEventListener("scroll", close, true);
-      window.removeEventListener("resize", close);
-    };
-  }, [menuOpen]);
-
-  const toggleMenu = () => {
-    if (menuOpen) { setMenuOpen(false); return; }
-    const rect = moreRef.current?.getBoundingClientRect();
-    if (rect) {
-      const MENU_H = 260;
-      const openUp = rect.bottom + MENU_H > window.innerHeight && rect.top > MENU_H;
-      setMenuPos({
-        right: Math.max(8, window.innerWidth - rect.right),
-        ...(openUp ? { bottom: window.innerHeight - rect.top + 6 } : { top: rect.bottom + 6 }),
-      });
-    }
-    setMenuOpen(true);
-  };
+  const menu = `more-${review.id}`;
   const tags = (review.tags || "").split(",").map((s) => s.trim()).filter(Boolean);
 
   const saveReply = () => {
@@ -1407,24 +1435,25 @@ function ReviewRow({ review, onAction, t, selected, onToggleSelect }) {
     setReplying(false);
   };
 
-  const addTag = (e) => {
-    if (e.key !== "Enter" || !tagDraft.trim()) return;
-    e.preventDefault();
-    onAction("tag", review, { tags: [...tags, tagDraft.trim()].join(",") });
+  const saveComment = () => {
+    if (commentDraft !== review.comment) onAction("edit", review, { comment: commentDraft });
+    setEditing(false);
+  };
+
+  const addTag = (value) => {
+    const tag = value.trim();
+    if (tag && !tags.includes(tag)) onAction("tag", review, { tags: [...tags, tag].join(",") });
     setTagDraft("");
+    setAddingTag(false);
   };
 
   const removeTag = (tag) => {
     onAction("tag", review, { tags: tags.filter((x) => x !== tag).join(",") || null });
   };
 
-  // Quick toggle for the "Home" tag — the Homepage Reviews widget shows only
-  // reviews carrying this tag.
+  // The Homepage Reviews widget shows only reviews carrying the "Home" tag.
   const isHomeTagged = tags.includes("Home");
-  const toggleHomeTag = () => {
-    const nextTags = isHomeTagged ? tags.filter((x) => x !== "Home") : [...tags, "Home"];
-    onAction("tag", review, { tags: nextTags.join(",") || null });
-  };
+  const addHomeTag = () => onAction("tag", review, { tags: [...tags, "Home"].join(",") });
 
   const analyzeSentiment = async () => {
     setAnalyzing(true);
@@ -1444,241 +1473,139 @@ function ReviewRow({ review, onAction, t, selected, onToggleSelect }) {
     }
   };
 
-  const menuItem = {
-    display: "block", width: "100%", textAlign: "left", border: "none", background: "none",
-    padding: "10px 14px", fontSize: 13, fontWeight: 500, color: C.text, cursor: "pointer", fontFamily: "inherit",
-  };
-  const closeMenu = () => setMenuOpen(false);
-  const commentRows = Math.min(5, Math.max(2, Math.ceil((review.comment || "").length / 90)));
+  const isVideo = review.mediaType?.startsWith("video/");
 
   return (
-    <div
-      className="tr-dashboard-review-row"
-      onMouseEnter={(e) => (e.currentTarget.style.background = "#FAFBFC")}
-      onMouseLeave={(e) => (e.currentTarget.style.background = "transparent")}
-      style={{
-        display: "flex", alignItems: "flex-start", gap: 14, padding: "18px 18px",
-        borderTop: `1px solid ${C.border}`, transition: "background .12s",
-      }}
-    >
-      <input
-        className="tr-dashboard-review-selection-checkbox"
-        type="checkbox"
-        checked={selected}
-        onChange={() => onToggleSelect(review.id)}
-        aria-label={`Select review by ${review.customer}`}
-        style={{ accentColor: C.accent, width: 16, height: 16, marginTop: 10, flexShrink: 0 }}
-      />
+    <>
+      <s-divider />
+      <s-box padding="base" background={selected ? "subdued" : "transparent"}>
+        <s-grid gridTemplateColumns="auto 1fr" gap="base">
+          <PCheckbox accessibilityLabel={`Select review by ${review.customer}`} checked={selected} onChange={() => onToggleSelect(review.id)} />
+          <s-stack gap="small-200">
+            <Line columns="auto 1fr auto">
+              <s-avatar initials={(review.customer || "?").charAt(0).toUpperCase()} size="small" />
+              <s-stack>
+                <Strong>{review.customer}</Strong>
+                <s-text color="subdued">
+                  {review.source === "imported" ? "Imported" : "From your store"}
+                  {" · "}
+                  <LocalDate value={review.createdAt} locale="en-IN" options={{ day: "2-digit", month: "short", year: "numeric" }} />
+                </s-text>
+              </s-stack>
+              <s-stack {...row} gap="small-200">
+                <Stars rating={review.rating} />
+                <s-badge tone={STATUS_TONE[review.status]}>{t[review.status] || review.status}</s-badge>
+                {review.possibleSpam && <s-badge tone="warning">Possible spam</s-badge>}
+              </s-stack>
+            </Line>
 
-      <div style={{ flex: 1, minWidth: 0 }}>
-        {/* Top line: who + stars + date + status */}
-        <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", flexWrap: "wrap", gap: 10 }}>
-          <div className="tr-dashboard-review-customer" style={{ display: "flex", alignItems: "center", gap: 10, minWidth: 0 }}>
-            <div className="tr-dashboard-review-avatar" style={{
-              width: 36, height: 36, borderRadius: "50%", background: C.accentLt, color: C.accentText,
-              display: "flex", alignItems: "center", justifyContent: "center", fontWeight: 600, fontSize: 14, flexShrink: 0,
-            }}>{(review.customer || "?")[0].toUpperCase()}</div>
-            <div style={{ minWidth: 0 }}>
-              <div className="tr-dashboard-review-customer-name" style={{ fontWeight: 600, fontSize: 14, color: C.text }}>{review.customer}</div>
-              <div className="tr-dashboard-review-source" style={{ fontSize: 12, color: C.muted }}>
-                {review.source === "imported" ? "Imported" : "From your store"}
-                {" · "}
-                <LocalDate value={review.createdAt} locale="en-IN" options={{ day: "2-digit", month: "short", year: "numeric" }} />
-              </div>
-            </div>
+            {review.status === "rejected" && review.hideReason && (
+              <Sub>Hidden: {HIDE_REASONS.find((r) => r.value === review.hideReason)?.label || review.hideReason}</Sub>
+            )}
+
+            {review.title && <Strong>{review.title}</Strong>}
+
+            {editing ? (
+              <s-stack gap="small-200">
+                <PTextArea label="Review text" value={commentDraft} rows={4} onInput={setCommentDraft} />
+                <s-stack {...row} gap="small-200">
+                  <s-button variant="primary" onClick={saveComment}>Save</s-button>
+                  <s-button onClick={() => { setCommentDraft(review.comment || ""); setEditing(false); }}>Cancel</s-button>
+                </s-stack>
+              </s-stack>
+            ) : (
+              <s-paragraph>{review.comment}</s-paragraph>
+            )}
+
             {review.mediaUrl && (
-              <a className="tr-dashboard-review-media-link" href={review.mediaUrl} target="_blank" rel="noreferrer" title={review.fileName || "View attachment"}>
-                {review.mediaType?.startsWith("video/") ? (
-                  <video className="tr-dashboard-review-media-video" src={review.mediaUrl} style={{ width: 36, height: 36, borderRadius: 8, objectFit: "cover", display: "block" }} />
+              <a href={review.mediaUrl} target="_blank" rel="noreferrer" title={review.fileName || "View attachment"} style={{ alignSelf: "flex-start", display: "inline-block" }}>
+                {isVideo ? (
+                  <video src={review.mediaUrl} aria-label="Review video" style={{ width: 64, height: 64, borderRadius: 8, objectFit: "cover", display: "block" }} />
                 ) : (
-                  <img className="tr-dashboard-review-media-image" src={review.mediaUrl} alt="" style={{ width: 36, height: 36, borderRadius: 8, objectFit: "cover", display: "block" }} />
+                  <s-thumbnail size="base" src={review.mediaUrl} alt="Review photo" />
                 )}
               </a>
             )}
-          </div>
 
-          <div style={{ display: "flex", alignItems: "center", gap: 12 }}>
-            <div className="tr-dashboard-review-stars" style={{ display: "flex" }}>{stars(review.rating)}</div>
-            <span className="tr-dashboard-review-status-badge" style={{
-              background: ss.bg, color: ss.color, borderRadius: 20, padding: "4px 12px", fontSize: 12, fontWeight: 600,
-            }}>
-              {t[review.status] || review.status}
-            </span>
-          </div>
-        </div>
-
-        {review.status === "rejected" && review.hideReason && (
-          <div className="tr-dashboard-review-hide-reason" style={{ fontSize: 12, color: C.muted, marginTop: 6 }}>
-            Hidden: {HIDE_REASONS.find((r) => r.value === review.hideReason)?.label || review.hideReason}
-          </div>
-        )}
-
-        {/* Comment (click to edit, saves when you click away) */}
-        <textarea
-          className="tr-dashboard-review-comment-input"
-          defaultValue={review.comment}
-          rows={commentRows}
-          aria-label="Review comment"
-          style={{
-            display: "block", boxSizing: "border-box", marginTop: 12, resize: "none",
-            border: "1px solid transparent", borderRadius: 10, padding: "8px 10px", marginLeft: -10, width: "calc(100% + 20px)",
-            fontSize: 14, lineHeight: 1.55, color: C.text, background: "transparent", fontFamily: "inherit", outline: "none",
-          }}
-          onMouseEnter={(e) => { if (document.activeElement !== e.target) e.target.style.background = "#F9FAFB"; }}
-          onMouseLeave={(e) => { if (document.activeElement !== e.target) e.target.style.background = "transparent"; }}
-          onFocus={(e) => { e.target.style.borderColor = C.accent; e.target.style.background = "#fff"; e.target.style.boxShadow = `0 0 0 3px ${C.accentLt}`; }}
-          onBlur={(e)  => {
-            e.target.style.borderColor = "transparent"; e.target.style.background = "transparent"; e.target.style.boxShadow = "none";
-            if (e.target.value !== review.comment) onAction("edit", review, { comment: e.target.value });
-          }}
-        />
-
-        {review.reply && !replying && (
-          <div className="tr-dashboard-review-reply-preview" style={{ marginTop: 8, fontSize: 13, color: C.muted, background: "#F9FAFB", borderRadius: 8, padding: "8px 12px" }}>
-            <strong className="tr-dashboard-review-reply-label" style={{ color: C.text }}>Your reply:</strong> {review.reply}
-          </div>
-        )}
-
-        {/* Bottom line: tags on the left, actions on the right */}
-        <div style={{ marginTop: 12, display: "flex", alignItems: "center", justifyContent: "space-between", flexWrap: "wrap", gap: 12 }}>
-          <div className="tr-dashboard-review-tags" style={{ display: "flex", gap: 6, flexWrap: "wrap", alignItems: "center" }}>
-            <button
-              className="tr-dashboard-review-home-tag-button"
-              onClick={toggleHomeTag}
-              title={isHomeTagged ? "Remove from Homepage Reviews widget" : "Show on Homepage Reviews widget"}
-              style={{
-                border: isHomeTagged ? "none" : `1px dashed #D0D5DD`, borderRadius: 14, padding: "4px 12px",
-                fontSize: 12, fontWeight: 600, cursor: "pointer", fontFamily: "inherit",
-                background: isHomeTagged ? C.accent : "transparent", color: isHomeTagged ? C.onAccent : C.muted,
-              }}
-            >Home</button>
-            {tags.filter((tag) => tag !== "Home").map((tag) => (
-              <span className="tr-dashboard-review-tag" key={tag} style={{
-                fontSize: 12, background: C.accentLt, color: C.accentText, borderRadius: 14, padding: "4px 10px",
-                display: "inline-flex", alignItems: "center", gap: 6,
-              }}>
-                {tag}
-                <button className="tr-dashboard-review-tag-remove" aria-label={`Remove tag ${tag}`} onClick={() => removeTag(tag)}
-                  style={{ border: "none", background: "none", cursor: "pointer", fontWeight: 700, color: C.accentText, padding: 0, fontSize: 14, lineHeight: 1 }}>×</button>
-              </span>
-            ))}
-            <input
-              className="tr-dashboard-review-tag-input"
-              value={tagDraft}
-              onChange={(e) => setTagDraft(e.target.value)}
-              onKeyDown={addTag}
-              placeholder="+ Add tag"
-              aria-label="Add tag"
-              style={{
-                border: "1px dashed #D0D5DD", borderRadius: 14, padding: "4px 10px",
-                fontSize: 12, width: 78, outline: "none", background: "transparent", fontFamily: "inherit",
-              }}
-            />
-            {sentiment && (
-              <span style={{ fontSize: 12, color: C.muted, display: "inline-flex", alignItems: "center", gap: 5 }}>
-                <span style={{ width: 7, height: 7, borderRadius: "50%", background: SENTIMENT_META[sentiment]?.color }} />
-                {SENTIMENT_META[sentiment]?.label}
-              </span>
+            {review.reply && !replying && (
+              <s-box background="subdued" borderRadius="base" padding="small-100">
+                <Strong>Your reply</Strong>
+                <s-paragraph>{review.reply}</s-paragraph>
+              </s-box>
             )}
-          </div>
 
-          <div className="tr-dashboard-review-actions" style={{ display: "flex", alignItems: "center", gap: 8, position: "relative" }}>
-            {review.status !== "approved" && (
-              <button className="tr-dashboard-review-approve-button" onClick={() => onAction("approve", review)}
-                style={{ ...ABT("approve"), minHeight: 36, padding: "0 16px", fontSize: 13 }}>✓ {t.approve}</button>
+            {replying && (
+              <s-box background="subdued" borderRadius="base" padding="small-100">
+                <s-stack gap="small-200">
+                  <PTextArea label="Public reply" placeholder="Write a public reply to this review…" value={replyDraft} onInput={setReplyDraft} />
+                  <s-stack {...row} gap="small-200">
+                    <s-button variant="primary" onClick={saveReply}>Save reply</s-button>
+                    <s-button onClick={() => setReplying(false)}>Cancel</s-button>
+                  </s-stack>
+                </s-stack>
+              </s-box>
             )}
-            {review.status !== "rejected" && (
-              <button className="tr-dashboard-review-reject-button" onClick={() => onAction("reject", review)}
-                style={{ ...ABT("reject"), minHeight: 36, padding: "0 16px", fontSize: 13 }}>✕ {t.reject}</button>
-            )}
-            <button
-              className="tr-dashboard-review-more-button"
-              ref={moreRef}
-              onClick={toggleMenu}
-              aria-haspopup="menu"
-              aria-expanded={menuOpen}
-              style={{ ...ABT("neutral"), minHeight: 36, padding: "0 14px", fontSize: 13, border: `1px solid ${C.border}`, background: "#fff", color: "#344054" }}
-            >More ▾</button>
 
-            {menuOpen && (
-              <>
-                <div onClick={closeMenu} style={{ position: "fixed", inset: 0, zIndex: 999 }} />
-                <div role="menu" style={{
-                  position: "fixed", ...menuPos, zIndex: 1000, background: "#fff",
-                  border: `1px solid ${C.border}`, borderRadius: 12, boxShadow: "0 16px 40px rgba(16,24,40,.14)",
-                  minWidth: 210, overflow: "hidden",
-                }}>
-                  <button className="tr-dashboard-review-reply-button" role="menuitem" style={menuItem}
-                    onClick={() => { closeMenu(); setReplying(true); }}>Reply to review</button>
-                  <button className="tr-dashboard-review-assign-product-button" role="menuitem" style={menuItem}
-                    onClick={() => { closeMenu(); setPickingProduct(true); }}>{review.productId ? "Change" : "Assign"} product</button>
-                  <button className="tr-dashboard-review-analyze-button" role="menuitem" style={menuItem} disabled={analyzing}
-                    onClick={() => { closeMenu(); analyzeSentiment(); }}>{analyzing ? "Analyzing…" : sentiment ? "Re-check sentiment" : "Check sentiment"}</button>
+            <Line>
+              <s-stack {...row} gap="small-300">
+                {!isHomeTagged && (
+                  <s-button variant="tertiary" icon="plus" accessibilityLabel="Show on the Homepage Reviews widget" onClick={addHomeTag}>Home</s-button>
+                )}
+                {tags.map((tag) => (
+                  <PChip key={tag} removable accessibilityLabel={`Remove tag ${tag}`} onRemove={() => removeTag(tag)}>{tag}</PChip>
+                ))}
+                {addingTag ? (
+                  <div style={{ width: 160 }}>
+                    <PTextField label="New tag" hideLabel placeholder="Tag, then Enter" value={tagDraft} focusOnMount
+                      onInput={setTagDraft} onEnter={addTag} onBlur={() => { if (!tagDraft.trim()) setAddingTag(false); }} />
+                  </div>
+                ) : (
+                  <s-button variant="tertiary" icon="plus" onClick={() => setAddingTag(true)}>Add tag</s-button>
+                )}
+                {sentiment && SENTIMENT_META[sentiment] && (
+                  <s-badge tone={SENTIMENT_TONE[sentiment]}>{SENTIMENT_META[sentiment].label}</s-badge>
+                )}
+              </s-stack>
+              <s-stack {...row} gap="small-300">
+                {review.status !== "approved" && <s-button onClick={() => onAction("approve", review)}>{t.approve}</s-button>}
+                <s-button onClick={() => setReplying(true)}>Reply</s-button>
+                {review.status !== "rejected" && <s-button tone="critical" onClick={() => onAction("reject", review)}>{t.reject}</s-button>}
+                <s-button icon="menu-horizontal" commandFor={menu}>More</s-button>
+                <s-menu id={menu} accessibilityLabel={`More actions for ${review.customer}`}>
+                  <s-button onClick={() => navigate(`/app/reviews/${review.id}`)}>Details, history &amp; AI reply</s-button>
+                  <s-button onClick={() => setReplying(true)}>Reply to review</s-button>
+                  <s-button onClick={() => { setCommentDraft(review.comment || ""); setEditing(true); }}>Edit review text</s-button>
+                  <s-button onClick={() => setPickingProduct(true)}>{review.productId ? "Change" : "Assign"} product</s-button>
+                  <s-button disabled={flag(analyzing)} onClick={analyzeSentiment}>
+                    {analyzing ? "Analyzing…" : sentiment ? "Re-check sentiment" : "Check sentiment"}
+                  </s-button>
                   {review.status !== "rejected" && (
-                    <div style={{ padding: "8px 14px", borderTop: `1px solid ${C.border}` }}>
-                      <select
-                        className="tr-dashboard-review-hide-reason-select"
-                        defaultValue=""
-                        aria-label="Hide with a reason"
-                        onChange={(e) => {
-                          if (!e.target.value) return;
-                          closeMenu();
-                          onAction("reject", review, { hideReason: e.target.value });
-                        }}
-                        style={{ width: "100%", fontSize: 13, borderRadius: 8, border: `1px solid ${C.border}`, padding: "7px 8px", color: C.text, background: "#fff" }}
-                      >
-                        <option value="">Hide with a reason…</option>
-                        {HIDE_REASONS.map((r) => (
-                          <option key={r.value} value={r.value}>{r.label}</option>
-                        ))}
-                      </select>
-                    </div>
+                    <s-section heading="Hide with a reason">
+                      {HIDE_REASONS.map((h) => (
+                        <s-button key={h.value} onClick={() => onAction("reject", review, { hideReason: h.value })}>{h.label}</s-button>
+                      ))}
+                    </s-section>
                   )}
-                  <button className="tr-dashboard-review-delete-button" role="menuitem"
-                    style={{ ...menuItem, color: "#b42318", borderTop: `1px solid ${C.border}` }}
-                    onClick={() => { closeMenu(); onAction("delete", review); }}>Delete review</button>
-                </div>
-              </>
+                  <s-button tone="critical" onClick={() => onAction("delete", review)}>Delete review</s-button>
+                </s-menu>
+              </s-stack>
+            </Line>
+
+            {pickingProduct && (
+              <ProductPicker
+                onSelect={(shopifyProductId) => onAction("assignProduct", review, { shopifyProductId })}
+                onClose={() => setPickingProduct(false)}
+              />
             )}
-          </div>
-        </div>
-
-        {pickingProduct && (
-          <div className="tr-dashboard-review-product-picker-row" style={{ marginTop: 12 }}>
-            <ProductPicker
-              onSelect={(shopifyProductId) => onAction("assignProduct", review, { shopifyProductId })}
-              onClose={() => setPickingProduct(false)}
-            />
-          </div>
-        )}
-
-        {replying && (
-          <div className="tr-dashboard-review-reply-editor" style={{ marginTop: 12, display: "flex", gap: 10, alignItems: "flex-start", flexWrap: "wrap", background: "#F9FAFB", borderRadius: 10, padding: 12 }}>
-            <textarea
-              className="tr-dashboard-review-reply-input"
-              value={replyDraft}
-              onChange={(e) => setReplyDraft(e.target.value)}
-              placeholder="Write a public reply to this review…"
-              aria-label="Reply"
-              style={{
-                flex: "1 1 260px", minHeight: 64, border: `1px solid ${C.border}`, borderRadius: 8,
-                padding: "8px 10px", fontSize: 14, fontFamily: "inherit", outline: "none", resize: "vertical",
-              }}
-            />
-            <div className="tr-dashboard-review-reply-actions" style={{ display: "flex", gap: 8 }}>
-              <button className="tr-dashboard-review-reply-save" onClick={saveReply} style={{ ...ABT("approve"), minHeight: 36, padding: "0 16px", fontSize: 13 }}>Save reply</button>
-              <button className="tr-dashboard-review-reply-cancel" onClick={() => setReplying(false)} style={{ ...ABT("neutral"), minHeight: 36, padding: "0 16px", fontSize: 13 }}>Cancel</button>
-            </div>
-          </div>
-        )}
-      </div>
-    </div>
+          </s-stack>
+        </s-grid>
+      </s-box>
+    </>
   );
 }
 
 /* ─────────────────────────────────────────
-   PRODUCT PICKER — small fetcher-backed search,
-   used to assign/change which product a review belongs to.
+   PRODUCT PICKER — search, used to assign/change a review's product.
 ───────────────────────────────────────── */
 function ProductPicker({ onSelect, onClose }) {
   const fetcher = useFetcher();
@@ -1701,341 +1628,131 @@ function ProductPicker({ onSelect, onClose }) {
   };
 
   return (
-    <div className="tr-dashboard-product-picker" style={{ background: "#f9fafb", borderRadius: 8, padding: 12, maxWidth: 360 }}>
-      <input className="tr-dashboard-product-picker-search"
-        autoFocus
-        value={query}
-        onChange={(e) => setQuery(e.target.value)}
-        placeholder="Search products by name…"
-        aria-label="Search products"
-        style={{
-          width: "100%", border: `1px solid ${C.border}`, borderRadius: 8,
-          padding: "7px 10px", fontSize: 13, fontFamily: "inherit", outline: "none", boxSizing: "border-box",
-        }}
-      />
-      {fetcher.state === "loading" && (
-        <div className="tr-dashboard-product-picker-loading" style={{ fontSize: 11.5, color: C.muted, marginTop: 6 }}>Searching…</div>
-      )}
-      {results.length > 0 && (
-        <div className="tr-dashboard-product-picker-results" style={{ marginTop: 8, display: "flex", flexDirection: "column", gap: 4 }}>
-          {results.map((p) => (
-            <button className="tr-dashboard-product-picker-option"
-              key={p.id}
-              onClick={() => handleSelect(p.id)}
-              style={{
-                display: "flex", alignItems: "center", gap: 8, border: `1px solid ${C.border}`,
-                borderRadius: 6, padding: "6px 10px", background: "#fff", cursor: "pointer", textAlign: "left",
-              }}
-            >
-              <img className="tr-dashboard-product-picker-image"
-                src={p.image || "https://cdn.shopify.com/s/files/1/0533/2089/files/placeholder-images-product-1_large.png"}
-                alt="" style={{ width: 24, height: 24, objectFit: "cover", borderRadius: 4, flexShrink: 0 }}
-              />
-              <span className="tr-dashboard-product-picker-title" style={{ fontSize: 12.5, color: C.text }}>{p.title}</span>
-            </button>
-          ))}
-        </div>
-      )}
-      {query.trim() && fetcher.state !== "loading" && results.length === 0 && (
-        <div className="tr-dashboard-product-picker-empty" style={{ fontSize: 11.5, color: C.muted, marginTop: 6 }}>No products found.</div>
-      )}
-      <button className="tr-dashboard-product-picker-cancel"
-        onClick={onClose}
-        style={{ marginTop: 8, border: "none", background: "none", color: C.muted, fontSize: 11.5, cursor: "pointer", textDecoration: "underline", padding: 0, display: "block" }}
-      >
-        Cancel
-      </button>
-    </div>
-  );
-}
-
-const TD = {
-  padding: "13px 16px", fontSize: 13, color: C.text,
-  borderTop: `1px solid ${C.border}`, verticalAlign: "middle",
-};
-
-const ABT = (v) => ({
-  border: "none", borderRadius: 7, padding: "5px 11px", fontSize: 12,
-  fontWeight: 600, cursor: "pointer",
-  ...(v === "approve" ? { background: C.greenLt, color: C.green }
-    : v === "reject"  ? { background: C.redLt,   color: C.red   }
-    : { background: "#f3f4f6", color: C.muted }),
-});
-
-const EXPORT_ITEM = {
-  display: "block", width: "100%", textAlign: "left", border: "none",
-  background: "none", padding: "10px 14px", fontSize: 13, fontWeight: 600,
-  color: C.text, cursor: "pointer",
-};
-
-/* ─────────────────────────────────────────
-   SELECT-ALL CHECKBOX (supports indeterminate)
-───────────────────────────────────────── */
-function SelectAllCheckbox({ checked, indeterminate, onChange, accent }) {
-  const ref = useRef(null);
-  useEffect(() => {
-    if (ref.current) ref.current.indeterminate = !!indeterminate;
-  }, [indeterminate]);
-  return (
-    <input className="tr-dashboard-select-all-checkbox"
-      ref={ref} type="checkbox" checked={checked} onChange={onChange}
-      aria-label="Select all"
-      style={{ cursor: "pointer", width: 15, height: 15, accentColor: accent, flexShrink: 0 }}
-    />
-  );
-}
-
-/* ─────────────────────────────────────────
-   DESIGN TOKENS  (change colours here only)
-───────────────────────────────────────── */
-const D = {
-  bg: "#F1F1F1",
-  card: "#FFFFFF",
-  border: "#E4E7EC",
-  text: BRAND.navy,
-  body: "#344054",
-  muted: "#5C5F62",
-  accent: BRAND.blue,
-  accentDk: BRAND.navy,
-  accentLt: BRAND.blueLight,
-  amber: "#8A5A00",
-  amberLt: "#FEF3DC",
-  blue: "#2F55B8",
-  blueLt: "#EAF0FD",
-  grey: "#475467",
-  greyLt: "#F2F4F7",
-  track: "#EEF0F3",
-  onAccent: BRAND.onBlue,
-  accentText: BRAND.blueText,
-};
-
-const cardStyle = {
-  background: D.card,
-  border: `1px solid ${D.border}`,
-  borderRadius: 16,
-  boxShadow: "0 1px 2px rgba(16,24,40,.05), 0 4px 14px rgba(16,24,40,.04)",
-  boxSizing: "border-box",
-};
-
-const btnBase = {
-  minHeight: 44, padding: "0 18px", borderRadius: 10,
-  fontSize: 14, fontWeight: 600, cursor: "pointer", fontFamily: "inherit",
-  display: "inline-flex", alignItems: "center", justifyContent: "center", gap: 8,
-};
-const btnSecondary = { ...btnBase, border: "1px solid #8A8A8A", background: "#fff", color: D.text };
-const btnPrimary   = { ...btnBase, border: "none", background: D.accent, color: D.onAccent };
-const linkBtn = {
-  border: "none", background: "none", padding: "10px 0", cursor: "pointer",
-  color: D.accentText, fontSize: 14, fontWeight: 600, fontFamily: "inherit",
-};
-
-/* ─────────────────────────────────────────
-   SMALL HELPERS
-───────────────────────────────────────── */
-function IconChip({ bg, color, children }) {
-  return (
-    <span style={{
-      width: 36, height: 36, borderRadius: 10, background: bg, flexShrink: 0,
-      display: "inline-flex", alignItems: "center", justifyContent: "center",
-    }}>
-      <svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none"
-        stroke={color} strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
-        {children}
-      </svg>
-    </span>
-  );
-}
-
-const STAR_PATH = "M12 3l2.7 5.6 6.1.8-4.5 4.3 1.1 6.1L12 16.9 6.6 19.8l1.1-6.1L3.2 9.4l6.1-.8z";
-
-function StarRow({ value = 0, size = 16 }) {
-  return (
-    <div style={{ display: "flex", gap: 3 }} aria-label={`${value} out of 5`}>
-      {[1, 2, 3, 4, 5].map((i) => (
-        <svg key={i} aria-hidden="true" width={size} height={size} viewBox="0 0 24 24"
-          fill={i <= value ? "#F5A623" : "#D0D5DD"}>
-          <path d={STAR_PATH} />
-        </svg>
-      ))}
-    </div>
-  );
-}
-
-function StatCard({ icon, label, children, hint, onClick }) {
-  const Wrapper = onClick ? "button" : "div";
-  return (
-    <Wrapper
-      className="tr-dashboard-stat-card"
-      onClick={onClick}
-      style={{
-        ...cardStyle, padding: 20, textAlign: "left", fontFamily: "inherit",
-        cursor: onClick ? "pointer" : "default", display: "block", width: "100%",
-      }}
-    >
-      <div style={{ display: "flex", alignItems: "center", gap: 10 }}>
-        {icon}
-        <span style={{ fontSize: 14, color: D.muted, fontWeight: 500 }}>{label}</span>
-      </div>
-      <div style={{ marginTop: 12 }}>{children}</div>
-      {hint && <div style={{ marginTop: 6, fontSize: 13, color: D.muted }}>{hint}</div>}
-    </Wrapper>
-  );
-}
-
-const bigNumber = {
-  fontSize: 36, fontWeight: 700, letterSpacing: "-0.02em", color: D.text,
-  lineHeight: 1.1, fontVariantNumeric: "tabular-nums",
-};
-
-/* ─────────────────────────────────────────
-   GET STARTED (only shown while there are no reviews)
-───────────────────────────────────────── */
-function GetStartedCard({ onInstall, onImport, onAutoPublish, onDismiss }) {
-  const steps = [
-    { n: 1, title: "Add the review widget", text: "Show reviews on your product pages.", cta: "Add widget →", on: onInstall },
-    { n: 2, title: "Bring in existing reviews", text: "Import from a CSV file in one click.", cta: "Import CSV →", on: onImport },
-    { n: 3, title: "Choose how reviews go live", text: "New reviews wait for your approval by default. You can publish them automatically instead.", cta: "Turn on auto-publish →", on: onAutoPublish },
-  ];
-  return (
-    <div className="tr-dashboard-get-started" style={{ ...cardStyle, padding: 24 }}>
-      <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", gap: 12 }}>
-        <h2 style={{ margin: 0, fontSize: 17, fontWeight: 700, color: D.text }}>Get started in 3 steps</h2>
-        <button
-          type="button"
-          onClick={onDismiss}
-          aria-label="Dismiss the setup guide"
-          style={{ border: "1px solid #8A8A8A", background: "#fff", color: D.text, borderRadius: 8, minHeight: 32, padding: "0 12px", fontSize: 13, fontWeight: 600, cursor: "pointer", fontFamily: "inherit" }}
-        >Dismiss</button>
-      </div>
-      <div style={{ marginTop: 20, display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(240px, 1fr))", gap: 16 }}>
-        {steps.map((s) => (
-          <div key={s.n} style={{ display: "flex", gap: 14, alignItems: "flex-start" }}>
-            <div style={{
-              flexShrink: 0, width: 32, height: 32, borderRadius: "50%", background: D.accentLt,
-              color: D.accentText, fontWeight: 700, display: "flex", alignItems: "center", justifyContent: "center",
-            }}>{s.n}</div>
-            <div>
-              <div style={{ fontWeight: 600, fontSize: 15, color: D.text }}>{s.title}</div>
-              <div style={{ marginTop: 2, fontSize: 14, color: D.muted, lineHeight: 1.45 }}>{s.text}</div>
-              <button onClick={s.on} style={linkBtn}>{s.cta}</button>
-            </div>
-          </div>
+    <s-box background="subdued" borderRadius="base" padding="small-100" maxInlineSize="380px">
+      <s-stack gap="small-200">
+        <PSearchField label="Search products" placeholder="Search products by name…" value={query} onInput={setQuery} />
+        {fetcher.state === "loading" && <Sub>Searching…</Sub>}
+        {results.map((p) => (
+          <s-clickable key={p.id} padding="small-200" borderRadius="base" background="base" onClick={() => handleSelect(p.id)}>
+            <s-stack {...row} gap="small-200">
+              <s-thumbnail size="small-200" src={p.image || PLACEHOLDER_IMAGE} alt="" />
+              <s-text>{p.title}</s-text>
+            </s-stack>
+          </s-clickable>
         ))}
-      </div>
-    </div>
+        {query.trim() && fetcher.state !== "loading" && results.length === 0 && <Sub>No products found.</Sub>}
+        <s-stack {...row}>
+          <s-button variant="tertiary" onClick={onClose}>Cancel</s-button>
+        </s-stack>
+      </s-stack>
+    </s-box>
   );
 }
 
 /* ─────────────────────────────────────────
-   RATINGS BREAKDOWN  (replaces RatingSummaryCard)
-   Same props as before, so the call site does not change.
+   TOP NUMBERS
+───────────────────────────────────────── */
+function Numbers({ avgRating, allCount, pendingCount, autoPublish, onAutoPublish, onTab }) {
+  return (
+    <s-section accessibilityLabel="Review summary">
+      <s-grid gridTemplateColumns="repeat(auto-fit, minmax(180px, 1fr))" gap="base">
+        <s-stack gap="small-300">
+          <Sub>Average rating</Sub>
+          <s-stack {...row} gap="small-200"><Big>{avgRating.toFixed(1)}</Big><Stars rating={avgRating} /></s-stack>
+        </s-stack>
+        <s-clickable borderRadius="base" accessibilityLabel={`Total reviews: ${allCount}. Show all reviews`} onClick={() => onTab("all")}>
+          <s-stack gap="small-300"><Sub>Total reviews</Sub><Big>{allCount}</Big></s-stack>
+        </s-clickable>
+        <s-clickable borderRadius="base" accessibilityLabel={`Waiting for approval: ${pendingCount}. Show pending reviews`} onClick={() => onTab("pending")}>
+          <s-stack gap="small-300"><Sub>Waiting for approval</Sub><Big>{pendingCount}</Big></s-stack>
+        </s-clickable>
+        <PSwitch
+          label="Auto-publish"
+          details={autoPublish ? "New reviews go live right away." : "New reviews wait for your OK."}
+          checked={autoPublish}
+          onChange={onAutoPublish}
+        />
+      </s-grid>
+    </s-section>
+  );
+}
+
+/* ─────────────────────────────────────────
+   RATINGS BREAKDOWN — bars fill against the approved total.
 ───────────────────────────────────────── */
 function RatingSummaryCard({ approvedCount, ratingBreakdown, newThisWeek }) {
-  const maxCount = Math.max(1, ...Object.values(ratingBreakdown));
+  const total = approvedCount;
   return (
-    <div className="tr-dashboard-rating-summary" style={{ ...cardStyle, padding: 24 }}>
-      <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", flexWrap: "wrap", gap: 8, marginBottom: 18 }}>
-        <h2 style={{ margin: 0, fontSize: 17, fontWeight: 700, color: D.text }}>Ratings breakdown</h2>
-        <div style={{ display: "flex", alignItems: "center", gap: 10 }}>
-          <span style={{ fontSize: 13, color: D.muted }}>Based on {approvedCount} approved</span>
-          {newThisWeek > 0 && (
-            <span style={{
-              fontSize: 12, fontWeight: 600, color: D.accentDk, background: D.accentLt,
-              borderRadius: 20, padding: "3px 10px",
-            }}>+{newThisWeek} this week</span>
-          )}
-        </div>
-      </div>
-      <div style={{ display: "flex", flexDirection: "column", gap: 12 }}>
-        {[5, 4, 3, 2, 1].map((star) => {
-          const count = ratingBreakdown[star] || 0;
-          const pct = Math.round((count / maxCount) * 100);
+    <s-section accessibilityLabel="Ratings breakdown">
+      <s-stack gap="base">
+        <Line>
+          <s-heading>Ratings breakdown</s-heading>
+          <s-stack {...row} gap="small-200">
+            <Sub>Based on {total} approved</Sub>
+            {newThisWeek > 0 && <s-badge tone="info">+{newThisWeek} this week</s-badge>}
+          </s-stack>
+        </Line>
+        {[5, 4, 3, 2, 1].map((n) => {
+          const count = ratingBreakdown[n] || 0;
           return (
-            <div key={star} className="tr-dashboard-rating-breakdown-row" style={{ display: "flex", alignItems: "center", gap: 14 }}>
-              <span style={{ width: 52, fontSize: 14, fontWeight: 500, color: D.body }}>
-                {star} {star === 1 ? "star" : "stars"}
-              </span>
-              <div style={{ flex: 1, height: 10, borderRadius: 5, background: D.track, overflow: "hidden" }}>
-                <div style={{ width: `${pct}%`, height: "100%", background: D.accent, borderRadius: 5, transition: "width .25s ease" }} />
+            <Line key={n} columns="52px 1fr 32px">
+              <Sub>{n} star</Sub>
+              <div aria-hidden="true" style={{ height: 8, borderRadius: 4, background: "#ebebeb", overflow: "hidden" }}>
+                <div style={{ height: 8, width: `${total ? Math.min(100, (count / total) * 100) : 0}%`, background: "#303030" }} />
               </div>
-              <span style={{ width: 28, textAlign: "right", fontSize: 14, color: D.muted, fontVariantNumeric: "tabular-nums" }}>{count}</span>
-            </div>
+              <s-text>{count}</s-text>
+            </Line>
           );
         })}
-      </div>
-    </div>
+      </s-stack>
+    </s-section>
   );
 }
 
 /* ─────────────────────────────────────────
-   PRODUCT GROUP  (header + a simple list of reviews)
+   PRODUCT GROUP  (header + its reviews)
 ───────────────────────────────────────── */
 function ProductGroup({ group, onAction, t, selectedIds, onToggleSelect, onToggleGroupSelect }) {
   const [open, setOpen] = useState(true);
   const groupIds     = group.reviews.map((r) => r.id);
   const allSelected  = groupIds.length > 0 && groupIds.every((id) => selectedIds.includes(id));
   const someSelected = groupIds.some((id) => selectedIds.includes(id));
+  const count = group.reviews.length;
 
   return (
-    <div className="tr-dashboard-product-group" style={{
-      border: `1px solid ${D.border}`, borderRadius: 14, overflow: "hidden", background: "#fff",
-    }}>
-      <div style={{ display: "flex", alignItems: "center", gap: 14, padding: "0 18px", background: "#F9FAFB" }}>
-        <SelectAllCheckbox
-          checked={allSelected}
-          indeterminate={someSelected && !allSelected}
-          onChange={() => onToggleGroupSelect(groupIds, allSelected)}
-          accent={D.accent}
-        />
-        <button
-          className="tr-dashboard-product-group-header"
-          onClick={() => setOpen((v) => !v)}
-          aria-expanded={open}
-          style={{
-            flex: 1, minWidth: 0, display: "flex", alignItems: "center", gap: 14, padding: "14px 0",
-            border: "none", background: "transparent", cursor: "pointer", fontFamily: "inherit", textAlign: "left",
-          }}
-        >
-          <img
-            className="tr-dashboard-product-group-image"
-            src={group.productImage || "https://cdn.shopify.com/s/files/1/0533/2089/files/placeholder-images-product-1_large.png"}
-            alt=""
-            style={{ width: 44, height: 44, objectFit: "cover", borderRadius: 10, border: `1px solid ${D.border}`, flexShrink: 0, background: "#fff" }}
+    <div className="tr-dashboard-product-group">
+      <s-divider />
+      <s-box padding="small-200 base" background="subdued">
+        <Line columns="auto auto 1fr auto auto">
+          <PCheckbox
+            accessibilityLabel={`Select all reviews of ${group.productTitle}`}
+            checked={allSelected}
+            indeterminate={someSelected && !allSelected}
+            onChange={() => onToggleGroupSelect(groupIds, allSelected)}
           />
-          <span className="tr-dashboard-product-group-title" style={{
-            flex: 1, minWidth: 0, fontWeight: 600, fontSize: 15, color: D.text,
-            overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap",
-          }}>{group.productTitle}</span>
-          <span className="tr-dashboard-product-group-count" style={{
-            fontSize: 13, fontWeight: 600, background: D.accentLt, color: D.accentDk,
-            borderRadius: 20, padding: "4px 12px", whiteSpace: "nowrap",
-          }}>
-            {group.reviews.length} {group.reviews.length !== 1 ? t.reviews : t.review}
-          </span>
-          <svg aria-hidden="true" width="18" height="18" viewBox="0 0 20 20" fill="none" style={{
-            transform: open ? "rotate(180deg)" : "none", transition: "transform .2s", flexShrink: 0,
-          }}>
-            <path d="M5.5 7.5L10 12l4.5-4.5" stroke={D.muted} strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" />
-          </svg>
-        </button>
-      </div>
-
-      {open && (
-        <div className="tr-dashboard-reviews-list">
-          {group.reviews.map((r) => (
-            <ReviewRow
-              key={r.id} review={r} onAction={onAction} t={t}
-              selected={selectedIds.includes(r.id)} onToggleSelect={onToggleSelect}
-            />
-          ))}
-        </div>
-      )}
+          <s-thumbnail size="small" src={group.productImage || PLACEHOLDER_IMAGE} alt="" />
+          <Strong>{group.productTitle}</Strong>
+          <s-badge>{count} {count !== 1 ? t.reviews : t.review}</s-badge>
+          <s-button
+            variant="tertiary"
+            icon={open ? "chevron-up" : "chevron-down"}
+            accessibilityLabel={`${open ? "Hide" : "Show"} reviews of ${group.productTitle}`}
+            onClick={() => setOpen((v) => !v)}
+          />
+        </Line>
+      </s-box>
+      {open && group.reviews.map((r) => (
+        <ReviewRow
+          key={r.id} review={r} onAction={onAction} t={t}
+          selected={selectedIds.includes(r.id)} onToggleSelect={onToggleSelect}
+        />
+      ))}
     </div>
   );
 }
 
 /* ─────────────────────────────────────────
-   PAGE  (replaces ReviewsPage — logic unchanged)
+   PAGE
 ───────────────────────────────────────── */
 export default function ReviewsPage() {
   const {
@@ -2043,7 +1760,10 @@ export default function ReviewsPage() {
     allCount, approvedCount, pendingCount, rejectedCount,
     ratingBreakdown, avgRating, newThisWeek,
     tab, search, autoPublish, shop, apiKey, showPromos, getStartedDismissed,
+    metrics, setupFacts, filters = {}, searchProductIds = [], isPro, aiEnabled, insightReport,
   } = useLoaderData();
+  const navigate = useNavigate();
+  const reviewsCardRef = useRef(null);
 
   const submit = useSubmit();
   const actionData = useActionData();
@@ -2054,7 +1774,6 @@ export default function ReviewsPage() {
   const [selectedIds, setSelectedIds] = useState([]);
   const [selectAllPages, setSelectAllPages] = useState(false);
   const [bulkAssigning, setBulkAssigning] = useState(false);
-  const [showExportMenu, setShowExportMenu] = useState(false);
   const [exporting, setExporting] = useState(false);
   const [showInstallDocs, setShowInstallDocs] = useState(false);
   const [guideHidden, setGuideHidden] = useState(false);
@@ -2068,6 +1787,14 @@ export default function ReviewsPage() {
       setSearchParams(next, { replace: true });
     }
   }, [page, grouped.length]); // eslint-disable-line react-hooks/exhaustive-deps
+
+  // The search box follows the URL (back button, tab links).
+  useEffect(() => { setSearchVal(search); }, [search]);
+
+  // Links from Analytics ("What to do next") land on the filtered list.
+  useEffect(() => {
+    if (window.location.hash === "#reviews-list") reviewsCardRef.current?.scrollIntoView({ block: "start" });
+  }, []);
 
   const lang = shopLocale || "en";
   const t = TRANSLATIONS[lang] || TRANSLATIONS.en;
@@ -2104,6 +1831,19 @@ export default function ReviewsPage() {
   const handleSelectAllPages = () => { setSelectAllPages(true); setSelectedIds(allVisibleIds); };
   const clearSelection = () => { setSelectedIds([]); setSelectAllPages(false); setBulkAssigning(false); };
 
+  // Publishing or hiding many reviews at once asks first.
+  const confirmBulk = async (bulkAction) => {
+    const count = selectAllPages ? total : selectedIds.length;
+    const plural = count === 1 ? "" : "s";
+    const ok = await confirmDialog(
+      bulkAction === "approve"
+        ? `${count} review${plural} will be published on your store.`
+        : `${count} review${plural} will be hidden from your store. You can publish them again later.`,
+      { title: bulkAction === "approve" ? `Publish ${count} review${plural}?` : `Hide ${count} review${plural}?`, confirmLabel: bulkAction === "approve" ? "Publish" : "Hide" },
+    );
+    if (ok) handleBulkAction(bulkAction);
+  };
+
   const handleBulkAction = (bulkAction) => {
     if (selectAllPages) {
       const fd = new FormData();
@@ -2111,6 +1851,8 @@ export default function ReviewsPage() {
       fd.append("bulkAction", bulkAction);
       fd.append("filterTab", tab);
       fd.append("filterSearch", search);
+      fd.append("filters", JSON.stringify(filters));
+      fd.append("productIds", searchProductIds.join(","));
       submit(fd, { method: "post" });
       clearSelection();
       return;
@@ -2122,6 +1864,13 @@ export default function ReviewsPage() {
     fd.append("ids", JSON.stringify(selectedIds));
     submit(fd, { method: "post" });
     clearSelection();
+  };
+
+  const confirmBulkDelete = async () => {
+    const count = selectAllPages ? total : selectedIds.length;
+    if (await confirmDialog("This cannot be undone.", { title: `Delete ${count} review${count !== 1 ? "s" : ""}?`, confirmLabel: "Delete", destructive: true })) {
+      handleBulkAction("delete");
+    }
   };
 
   const handleBulkAssignProduct = (shopifyProductId) => {
@@ -2139,20 +1888,6 @@ export default function ReviewsPage() {
     fd.append("actionType", "toggleAutoPublish");
     fd.append("autoPublish", String(!autoPublish));
     submit(fd, { method: "post" });
-  };
-
-  // "Set up" used to flip auto-publish on the spot with no explanation. Now it
-  // says what will happen and asks first.
-  const handleAutoPublishStep = async () => {
-    if (autoPublish) {
-      notify("Auto-publish is already on. You can switch it off from the Auto-publish card below.");
-      return;
-    }
-    const ok = await confirmDialog(
-      "New reviews will go live on your store right away, without waiting for your approval. You can turn this off at any time from the Auto-publish card on this page.",
-      { title: "Turn on auto-publish?", confirmLabel: "Turn on auto-publish" },
-    );
-    if (ok) handleToggleAutoPublish();
   };
 
   const dismissGuide = () => {
@@ -2197,6 +1932,8 @@ export default function ReviewsPage() {
     } else {
       params.set("tab", tab);
       params.set("search", search);
+      for (const [k, v] of Object.entries(filters)) params.set(k, v);
+      if (searchProductIds.length) params.set("productIds", searchProductIds.join(","));
     }
     setExporting(true);
     try {
@@ -2218,10 +1955,43 @@ export default function ReviewsPage() {
   const handleExportSelected = () =>
     selectAllPages ? exportServer("all", "reviews-all.csv") : exportServer("selected", "reviews-selected.csv");
 
-  const go = (params) => setSearchParams(params);
+  // Filters and the overview date range stay in the URL when the tab,
+  // search or page changes.
+  const go = (params) => {
+    const next = new URLSearchParams();
+    for (const k of [...FILTER_KEYS, "range"]) {
+      const v = searchParams.get(k);
+      if (v) next.set(k, v);
+    }
+    for (const [k, v] of Object.entries(params)) {
+      if (v !== "" && v != null) next.set(k, String(v));
+    }
+    setSearchParams(next, { preventScrollReset: true });
+  };
+  const setFilter = (key, value) => {
+    const next = new URLSearchParams(searchParams);
+    if (value) next.set(key, value); else next.delete(key);
+    next.delete("page");
+    clearSelection();
+    setSearchParams(next, { preventScrollReset: true });
+  };
+  const clearFilters = () => {
+    const next = new URLSearchParams(searchParams);
+    FILTER_KEYS.forEach((k) => next.delete(k));
+    next.delete("page");
+    clearSelection();
+    setSearchParams(next, { preventScrollReset: true });
+  };
   const changeTab  = (tk) => go({ tab: tk, search: searchVal, page: 1 });
   const changePage = (p)  => go({ tab, search: searchVal, page: p });
-  const handleSearch = (e) => { e.preventDefault(); go({ tab, search: searchVal, page: 1 }); };
+  const runSearch = (value) => go({ tab, search: value, page: 1 });
+
+  // Search runs a moment after typing stops (Enter runs it at once).
+  useEffect(() => {
+    if (searchVal === search) return undefined;
+    const timer = setTimeout(() => runSearch(searchVal), 500);
+    return () => clearTimeout(timer);
+  }, [searchVal]); // eslint-disable-line react-hooks/exhaustive-deps
 
   const TABS = [
     { key: "all",      label: t.allReviews, count: allCount      },
@@ -2231,336 +2001,166 @@ export default function ReviewsPage() {
   ];
 
   const isFirstTime = allCount === 0;
+  const selectedCount = selectAllPages ? total : selectedIds.length;
+  const selectionLabel = selectAllPages
+    ? `All ${total} reviews selected`
+    : allPageSelected
+      ? `All ${allVisibleIds.length} on this page selected`
+      : somePageSelected
+        ? `${selectedIds.length} of ${allVisibleIds.length} selected`
+        : `Select all (${allVisibleIds.length})`;
 
   return (
-    <div className="tr-dashboard-page-main" style={{ minHeight: "100vh", background: D.bg }}>
-      <style className="tr-dashboard-layout-style">{`
-        .tr-dashboard-page button:not(:disabled):hover,
-        .tr-dashboard-page a.tr-dashboard-review-groups-link:hover { filter: brightness(.96); }
-        .tr-dashboard-page button:focus-visible,
-        .tr-dashboard-page input:focus-visible,
-        .tr-dashboard-page a:focus-visible { outline: 2px solid ${D.accent}; outline-offset: 2px; }
-        .tr-dashboard-search-input:focus { border-color: ${D.accent} !important; }
-        .tr-dashboard-filter-tabs { overflow-x: auto; }
-        @media (max-width: 700px) {
-          .tr-dashboard-page { padding: 20px 14px 40px !important; }
-          .tr-dashboard-search-form { width: 100%; }
-          .tr-dashboard-search-form .tr-dashboard-search-input { flex: 1; width: auto !important; }
-        }
-      `}</style>
+    <s-page heading={t.pageTitle}>
+      <s-menu id="export-menu" accessibilityLabel={t.exportCSV}>
+        <s-button onClick={exportCSV}>Export this page ({allVisibleIds.length})</s-button>
+        <s-button disabled={flag(!selectedIds.length)} onClick={() => { if (selectedIds.length) handleExportSelected(); }}>
+          Export selected ({selectedCount})
+        </s-button>
+        <s-button onClick={() => exportServer("all", "reviews-all.csv")}>Export all reviews ({total})</s-button>
+      </s-menu>
 
-      <div className="tr-dashboard-page" style={{
-        fontFamily: "var(--app-font-family)", maxWidth: 1100, margin: "0 auto",
-        padding: "32px 24px 56px", display: "flex", flexDirection: "column", gap: 20, boxSizing: "border-box",
-      }}>
-        {showImport && <ImportModal onClose={() => setShowImport(false)} onImport={handleImport} t={t} />}
-        {showInstallDocs && <InstallWidgetModal shop={shop} apiKey={apiKey} onClose={() => setShowInstallDocs(false)} />}
+      {showImport && <ImportModal onClose={() => setShowImport(false)} onImport={handleImport} t={t} />}
+      {showInstallDocs && <InstallWidgetModal shop={shop} apiKey={apiKey} onClose={() => setShowInstallDocs(false)} />}
 
-        {/* ── Header ── */}
-        <div className="tr-dashboard-header" style={{ display: "flex", flexWrap: "wrap", alignItems: "center", justifyContent: "space-between", gap: 16 }}>
-          <div className="tr-dashboard-heading">
-            <h1 className="tr-dashboard-title" style={{ margin: 0, fontSize: 28, fontWeight: 700, letterSpacing: "-0.02em", color: D.text }}>
-              {t.pageTitle}
-            </h1>
-            <p className="tr-dashboard-subtitle" style={{ margin: "4px 0 0", fontSize: 15, color: D.muted }}>{t.pageSubtitle}</p>
-          </div>
+      <s-stack gap="base">
+        <s-stack direction="inline" justifyContent="end" alignItems="center" gap="small-200">
+          <s-button onClick={() => navigate("/app/review-groups")}>
+            {isPro ? "Review groups" : "Review groups (Advanced)"}
+          </s-button>
+          <s-button onClick={() => setShowImport(true)}>{t.import}</s-button>
+          <s-button commandFor="export-menu" icon="chevron-down" disabled={flag(exporting)}>
+            {exporting ? "Exporting…" : t.exportCSV}
+          </s-button>
+          <s-button variant="primary" onClick={handleInstallScript}>{t.installWidget}</s-button>
+        </s-stack>
+        <Numbers
+          avgRating={avgRating}
+          allCount={allCount}
+          pendingCount={pendingCount}
+          autoPublish={autoPublish}
+          onAutoPublish={handleToggleAutoPublish}
+          onTab={changeTab}
+        />
 
-          <div className="tr-dashboard-header-actions" style={{ display: "flex", flexWrap: "wrap", gap: 10 }}>
-            <Link className="tr-dashboard-review-groups-link" to="/app/review-groups" style={{ ...btnSecondary, textDecoration: "none" }}>
-              Review groups<ProBadge size="sm" />
-            </Link>
-            <button className="tr-dashboard-import-button" onClick={() => setShowImport(true)} style={btnSecondary}>
-              {t.import}
-            </button>
-
-            <div className="tr-dashboard-export" style={{ position: "relative" }}>
-              <button
-                className="tr-dashboard-export-button"
-                onClick={() => setShowExportMenu((v) => !v)}
-                disabled={exporting}
-                aria-haspopup="menu"
-                aria-expanded={showExportMenu}
-                style={{ ...btnSecondary, opacity: exporting ? 0.7 : 1 }}
-              >
-                {exporting ? "Exporting…" : t.exportCSV}
-                <svg aria-hidden="true" width="14" height="14" viewBox="0 0 20 20" fill="none">
-                  <path d="M5.5 7.5L10 12l4.5-4.5" stroke={D.muted} strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" />
-                </svg>
-              </button>
-              {showExportMenu && (
-                <>
-                  <div className="tr-dashboard-export-backdrop" onClick={() => setShowExportMenu(false)} style={{ position: "fixed", inset: 0, zIndex: 29 }} />
-                  <div className="tr-dashboard-export-menu" style={{
-                    position: "absolute", top: "calc(100% + 8px)", right: 0, zIndex: 30, background: "#fff",
-                    border: `1px solid ${D.border}`, borderRadius: 12, boxShadow: "0 16px 40px rgba(16,24,40,.14)",
-                    minWidth: 240, overflow: "hidden",
-                  }}>
-                    <button className="tr-dashboard-export-page-button" onClick={() => { setShowExportMenu(false); exportCSV(); }} style={EXPORT_ITEM}>
-                      Export this page ({allVisibleIds.length})
-                    </button>
-                    <button
-                      className="tr-dashboard-export-selected-button"
-                      onClick={() => { if (!selectedIds.length) return; setShowExportMenu(false); handleExportSelected(); }}
-                      disabled={!selectedIds.length}
-                      style={{ ...EXPORT_ITEM, borderTop: `1px solid ${D.border}`, opacity: selectedIds.length ? 1 : 0.45, cursor: selectedIds.length ? "pointer" : "default" }}
-                    >
-                      Export selected ({selectAllPages ? total : selectedIds.length})
-                    </button>
-                    <button
-                      className="tr-dashboard-export-all-button"
-                      onClick={() => { setShowExportMenu(false); exportServer("all", "reviews-all.csv"); }}
-                      style={{ ...EXPORT_ITEM, borderTop: `1px solid ${D.border}` }}
-                    >
-                      Export all reviews ({total})
-                    </button>
-                  </div>
-                </>
-              )}
-            </div>
-
-            <button className="tr-dashboard-install-widget-button" onClick={handleInstallScript} style={btnPrimary}>
-              {t.installWidget}
-            </button>
-          </div>
-        </div>
-
-        {/* ── Get started (first-time only) ── */}
-        {isFirstTime && !getStartedDismissed && !guideHidden && (
-          <GetStartedCard
-            onInstall={handleInstallScript}
+        {/* Setup guide (until every step is done or it is dismissed) */}
+        {!getStartedDismissed && !guideHidden && (
+          <SetupGuide
+            facts={setupFacts}
+            shop={shop}
+            apiKey={apiKey}
             onImport={() => setShowImport(true)}
-            onAutoPublish={handleAutoPublishStep}
+            onOpenWidgets={() => navigate("/app/widgets")}
+            onGoToReviews={() => reviewsCardRef.current?.scrollIntoView({ behavior: "smooth", block: "start" })}
             onDismiss={dismissGuide}
           />
         )}
 
-        {/* ── Theme status: app embed + widget blocks (Built for Shopify 4.2.3) ── */}
+        {/* Store setup: app embed + widget blocks (Built for Shopify 4.2.3) */}
         <ThemeStatusCard />
 
-        {/* ── Stat cards ── */}
-        <div className="tr-dashboard-stats" style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(220px, 1fr))", gap: 16 }}>
-          <StatCard
-            label="Average rating"
-            icon={<IconChip bg={D.amberLt} color={D.amber}><path d={STAR_PATH} /></IconChip>}
-          >
-            <div style={{ display: "flex", alignItems: "baseline", gap: 6 }}>
-              <span style={bigNumber}>{avgRating.toFixed(1)}</span>
-              <span style={{ fontSize: 14, color: D.muted }}>out of 5</span>
-            </div>
-            <div style={{ marginTop: 8 }}><StarRow value={Math.round(avgRating)} /></div>
-          </StatCard>
-
-          <StatCard
-            label="Total reviews"
-            icon={<IconChip bg={D.accentLt} color={D.accentText}><path d="M21 12a8 8 0 0 1-11.6 7.1L4 20l1-4.6A8 8 0 1 1 21 12z" /></IconChip>}
-            onClick={() => changeTab("all")}
-          >
-            <span style={bigNumber}>{allCount}</span>
-          </StatCard>
-
-          <StatCard
-            label="Waiting for approval"
-            icon={<IconChip bg={D.blueLt} color={D.blue}><circle cx="12" cy="12" r="9" /><path d="M12 7v5l3 2" /></IconChip>}
-            onClick={() => changeTab("pending")}
-          >
-            <span style={bigNumber}>{pendingCount}</span>
-          </StatCard>
-
-          <StatCard
-            label="Auto-publish"
-            icon={<IconChip bg={D.greyLt} color={D.grey}><path d="M13 3L5 14h6l-1 7 8-11h-6z" /></IconChip>}
-            hint={autoPublish ? "New reviews go live right away." : "New reviews wait for your OK."}
-          >
-            <div style={{ display: "flex", alignItems: "center", gap: 12 }}>
-              <button
-                className="tr-dashboard-auto-publish-button"
-                onClick={handleToggleAutoPublish}
-                role="switch"
-                aria-checked={autoPublish}
-                aria-label="Auto-publish new reviews"
-                style={{
-                  width: 48, height: 28, padding: 3, border: "none", borderRadius: 14, cursor: "pointer",
-                  background: autoPublish ? D.accent : "#8A8A8A", display: "flex", alignItems: "center",
-                  justifyContent: autoPublish ? "flex-end" : "flex-start", transition: "background .15s",
-                }}
-              >
-                <span style={{ display: "block", width: 22, height: 22, borderRadius: "50%", background: "#fff" }} />
-              </button>
-              <span style={{ fontSize: 15, fontWeight: 600, color: D.text }}>{autoPublish ? "On" : "Off"}</span>
-            </div>
-          </StatCard>
-        </div>
-
-        {/* ── Ratings breakdown ── */}
-        <RatingSummaryCard
-          approvedCount={approvedCount}
-          ratingBreakdown={ratingBreakdown}
-          newThisWeek={newThisWeek}
+        <DashboardOverview
+          metrics={metrics}
+          onRangeChange={(range) => {
+            const next = new URLSearchParams(searchParams);
+            if (range === 30) next.delete("range"); else next.set("range", String(range));
+            setSearchParams(next, { replace: true, preventScrollReset: true });
+          }}
+          onOpenAnalytics={() => navigate(`/app/analytics${metrics.range !== 30 ? `?range=${metrics.range}` : ""}`)}
+          analyticsLocked={!isPro}
         />
 
-        {/* ── Reviews card: tabs + search + list ── */}
-        <div className="tr-dashboard-reviews-card" style={{ ...cardStyle, overflow: "hidden" }}>
-          <div className="tr-dashboard-filter-bar" style={{
-            padding: "16px 20px", display: "flex", flexWrap: "wrap", alignItems: "center",
-            justifyContent: "space-between", gap: 12, borderBottom: `1px solid ${D.border}`,
-          }}>
-            <div className="tr-dashboard-filter-tabs" role="tablist" style={{ display: "flex", gap: 6 }}>
-              {TABS.map(({ key, label, count }) => (
-                <button
-                  className="tr-dashboard-filter-tab"
-                  key={key}
-                  role="tab"
-                  aria-selected={tab === key}
-                  onClick={() => changeTab(key)}
-                  style={{
-                    minHeight: 44, padding: "0 16px", border: "none", borderRadius: 10, whiteSpace: "nowrap",
-                    fontSize: 14, fontWeight: 600, cursor: "pointer", fontFamily: "inherit",
-                    background: tab === key ? D.accentLt : "transparent",
-                    color: tab === key ? D.accentDk : D.grey,
-                  }}
-                >
-                  {label} <span style={{ marginLeft: 4, fontWeight: 500 }}>{count}</span>
-                </button>
-              ))}
-            </div>
+        <s-grid gridTemplateColumns="repeat(auto-fit, minmax(340px, 1fr))" gap="base">
+          <RatingSummaryCard approvedCount={approvedCount} ratingBreakdown={ratingBreakdown} newThisWeek={newThisWeek} />
+          {!isFirstTime && <ImprovementReport report={insightReport} isPro={isPro} aiEnabled={aiEnabled} />}
+        </s-grid>
 
-            <form className="tr-dashboard-search-form" onSubmit={handleSearch} style={{ display: "flex", gap: 8, flex: "1 1 260px", maxWidth: 420 }}>
-              <div style={{ position: "relative", flex: 1 }}>
-                <svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke={D.muted}
-                  strokeWidth="2" strokeLinecap="round" style={{ position: "absolute", left: 14, top: 13 }}>
-                  <circle cx="11" cy="11" r="7" /><path d="M20 20l-3.5-3.5" />
-                </svg>
-                <input
-                  className="tr-dashboard-search-input"
-                  aria-label={t.search}
-                  value={searchVal}
-                  onChange={(e) => setSearchVal(e.target.value)}
+        {/* Reviews: tabs, search, filters, bulk actions, list */}
+        <div ref={reviewsCardRef} id="reviews-list" style={{ scrollMarginTop: 16 }}>
+          <s-section padding="none" accessibilityLabel="Reviews">
+            <s-box padding="base">
+              <div className="tr-rev-head">
+                <div className="tr-rev-tabs"><s-stack {...row} gap="small-300">
+                  {TABS.map(({ key, label, count }) => (
+                    <s-button key={key} variant={tab === key ? "secondary" : "tertiary"} onClick={() => changeTab(key)}>
+                      {label} ({count})
+                    </s-button>
+                  ))}
+                </s-stack></div>
+                <div className="tr-rev-search"><PSearchField
+                  label={t.search}
                   placeholder={t.searchPlaceholder}
-                  style={{
-                    boxSizing: "border-box", width: "100%", height: 44, padding: "0 14px 0 42px",
-                    border: "1px solid #D0D5DD", borderRadius: 10, fontSize: 14, color: D.text,
-                    background: "#fff", fontFamily: "inherit", outline: "none",
-                  }}
-                />
+                  value={searchVal}
+                  onInput={setSearchVal}
+                  onEnter={(v) => { setSearchVal(v); runSearch(v); }}
+                /></div>
+                <style>{`.tr-rev-head{display:flex;flex-wrap:wrap;gap:12px;align-items:center}.tr-rev-tabs{flex:1 1 auto;min-width:0}.tr-rev-search{flex:0 1 300px;min-width:200px}@media (max-width:600px){.tr-rev-search{flex:1 1 100%}}`}</style>
               </div>
-              {searchVal && (
-                <button
-                  className="tr-dashboard-search-clear-button"
-                  type="button"
-                  aria-label="Clear search"
-                  onClick={() => { setSearchVal(""); go({ tab, search: "", page: 1 }); }}
-                  style={{ ...btnSecondary, padding: "0 14px" }}
-                >✕</button>
-              )}
-            </form>
-          </div>
+            </s-box>
 
-          <div style={{ padding: grouped.length ? 16 : 0, display: "flex", flexDirection: "column", gap: 14 }}>
-            {/* Bulk bar */}
+            {!isFirstTime && <ReviewFiltersBar filters={filters} total={total} onChange={setFilter} onClear={clearFilters} />}
+
             {grouped.length > 0 && (
-              <div className="tr-dashboard-bulk-selection">
-                <div className="tr-dashboard-bulk-toolbar" style={{
-                  display: "flex", alignItems: "center", flexWrap: "wrap", gap: 12, fontSize: 13, color: D.muted,
-                  background: selectedIds.length > 0 ? D.accentLt : "transparent",
-                  borderRadius: 10, padding: "8px 12px",
-                }}>
-                  <label className="tr-dashboard-bulk-select-label" style={{ display: "flex", alignItems: "center", gap: 8, cursor: "pointer", userSelect: "none" }}>
-                    <SelectAllCheckbox
-                      checked={allPageSelected || selectAllPages}
-                      indeterminate={somePageSelected && !allPageSelected && !selectAllPages}
-                      onChange={toggleSelectAll}
-                      accent={D.accent}
-                    />
-                    <span style={{ fontSize: 13, fontWeight: 600, color: D.body }}>
-                      {selectAllPages
-                        ? `All ${total} reviews selected`
-                        : allPageSelected
-                          ? `All ${allVisibleIds.length} on this page selected`
-                          : somePageSelected
-                            ? `${selectedIds.length} of ${allVisibleIds.length} selected`
-                            : `Select all (${allVisibleIds.length})`}
-                    </span>
-                  </label>
-
-                  {selectedIds.length > 0 && (
-                    <>
-                      <button className="tr-dashboard-bulk-approve-button" onClick={() => handleBulkAction("approve")} style={ABT("approve")}>✓ Approve</button>
-                      <button className="tr-dashboard-bulk-reject-button" onClick={() => handleBulkAction("reject")} style={ABT("reject")}>✕ Reject</button>
-                      {!selectAllPages && (
-                        <button className="tr-dashboard-bulk-assign-button" onClick={() => setBulkAssigning((v) => !v)} style={ABT("neutral")}>Assign Product</button>
+              <>
+                <s-divider />
+                <s-box padding="small-200 base" background={selectedIds.length ? "subdued" : "transparent"}>
+                  <s-stack gap="small-200">
+                    <s-stack {...row} gap="small-200">
+                      <PCheckbox
+                        label={selectionLabel}
+                        checked={allPageSelected || selectAllPages}
+                        indeterminate={somePageSelected && !allPageSelected && !selectAllPages}
+                        onChange={toggleSelectAll}
+                      />
+                      {selectedIds.length > 0 && (
+                        <>
+                          <s-button onClick={() => confirmBulk("approve")}>{t.approve}</s-button>
+                          <s-button onClick={() => confirmBulk("reject")}>{t.reject}</s-button>
+                          {!selectAllPages && <s-button onClick={() => setBulkAssigning((v) => !v)}>Assign product</s-button>}
+                          <s-button tone="critical" onClick={confirmBulkDelete}>Delete</s-button>
+                          <s-button variant="tertiary" onClick={clearSelection}>Clear</s-button>
+                        </>
                       )}
-                      <button
-                        className="tr-dashboard-bulk-delete-button"
-                        onClick={async () => {
-                          const count = selectAllPages ? total : selectedIds.length;
-                          if (await confirmDialog("This cannot be undone.", { title: `Delete ${count} review${count !== 1 ? "s" : ""}?`, confirmLabel: "Delete", destructive: true })) {
-                            handleBulkAction("delete");
-                          }
-                        }}
-                        style={{ ...ABT("reject"), background: "#fee2e2", color: "#b91c1c" }}
-                      >Delete</button>
-                      <button
-                        className="tr-dashboard-bulk-clear-button"
-                        onClick={clearSelection}
-                        style={{ border: "none", background: "none", color: D.muted, cursor: "pointer", fontSize: 13, textDecoration: "underline", marginLeft: "auto" }}
-                      >Clear</button>
-                    </>
-                  )}
-                </div>
-
-                {allPageSelected && !selectAllPages && total > allVisibleIds.length && (
-                  <div className="tr-dashboard-page-selection-banner" style={{
-                    marginTop: 8, padding: "10px 14px", background: D.greyLt, borderRadius: 10,
-                    display: "flex", alignItems: "center", gap: 12, fontSize: 13, color: D.body, flexWrap: "wrap",
-                  }}>
-                    <span>All <strong>{allVisibleIds.length}</strong> reviews on this page are selected.</span>
-                    <button className="tr-dashboard-select-all-pages-button" onClick={handleSelectAllPages} style={{ ...linkBtn, padding: 0, fontSize: 13, textDecoration: "underline" }}>
-                      Select all {total} reviews
-                    </button>
-                  </div>
-                )}
-                {selectAllPages && (
-                  <div className="tr-dashboard-all-selection-banner" style={{
-                    marginTop: 8, padding: "10px 14px", background: D.greyLt, borderRadius: 10,
-                    display: "flex", alignItems: "center", gap: 12, fontSize: 13, color: D.body, flexWrap: "wrap",
-                  }}>
-                    <span>All <strong>{total}</strong> reviews are selected.</span>
-                    <button className="tr-dashboard-all-selection-clear-button" onClick={clearSelection} style={{ ...linkBtn, padding: 0, fontSize: 13, textDecoration: "underline" }}>
-                      Clear selection
-                    </button>
-                  </div>
-                )}
-                {bulkAssigning && selectedIds.length > 0 && !selectAllPages && (
-                  <div className="tr-dashboard-bulk-product-picker" style={{ marginTop: 10 }}>
-                    <ProductPicker onSelect={handleBulkAssignProduct} onClose={() => setBulkAssigning(false)} />
-                  </div>
-                )}
-              </div>
+                    </s-stack>
+                    {allPageSelected && !selectAllPages && total > allVisibleIds.length && (
+                      <s-stack {...row} gap="small-200">
+                        <Sub>All {allVisibleIds.length} reviews on this page are selected.</Sub>
+                        <s-button variant="tertiary" onClick={handleSelectAllPages}>Select all {total} reviews</s-button>
+                      </s-stack>
+                    )}
+                    {selectAllPages && (
+                      <s-stack {...row} gap="small-200">
+                        <Sub>All {total} reviews are selected.</Sub>
+                        <s-button variant="tertiary" onClick={clearSelection}>Clear selection</s-button>
+                      </s-stack>
+                    )}
+                    {bulkAssigning && selectedIds.length > 0 && !selectAllPages && (
+                      <ProductPicker onSelect={handleBulkAssignProduct} onClose={() => setBulkAssigning(false)} />
+                    )}
+                  </s-stack>
+                </s-box>
+              </>
             )}
 
-            {/* Groups / empty state */}
             {grouped.length === 0 ? (
-              isFirstTime ? (
-                <div className="tr-dashboard-empty-state" style={{ padding: "56px 24px 64px", display: "flex", flexDirection: "column", alignItems: "center", textAlign: "center" }}>
-                  <div style={{ width: 64, height: 64, borderRadius: "50%", background: D.amberLt, display: "flex", alignItems: "center", justifyContent: "center" }}>
-                    <svg aria-hidden="true" width="30" height="30" viewBox="0 0 24 24" fill="#E0A100" stroke="#E0A100" strokeWidth="1.5" strokeLinejoin="round">
-                      <path d={STAR_PATH} />
-                    </svg>
-                  </div>
-                  <h3 style={{ margin: "18px 0 6px", fontSize: 18, fontWeight: 700, color: D.text }}>No reviews yet</h3>
-                  <p style={{ margin: 0, maxWidth: 380, fontSize: 15, lineHeight: 1.5, color: D.muted }}>
-                    Once customers leave a review, it shows up here. You can also import the ones you already have.
-                  </p>
-                  <div style={{ marginTop: 22, display: "flex", flexWrap: "wrap", justifyContent: "center", gap: 10 }}>
-                    <button onClick={handleInstallScript} style={btnPrimary}>{t.installWidget}</button>
-                    <button onClick={() => setShowImport(true)} style={btnSecondary}>{t.import}</button>
-                  </div>
-                </div>
-              ) : (
-                <div className="tr-dashboard-empty-state" style={{ padding: "48px 24px", textAlign: "center", color: D.muted, fontSize: 15 }}>
-                  {t.noReviews}
-                </div>
-              )
+              <>
+                <s-divider />
+                {isFirstTime ? (
+                  <s-box padding="large">
+                    <s-stack gap="base" alignItems="center">
+                      <s-icon type="star" />
+                      <s-heading>No reviews yet</s-heading>
+                      <s-paragraph>Once customers leave a review, it shows up here. You can also import the ones you already have.</s-paragraph>
+                      <s-stack {...row} gap="small-200">
+                        <s-button variant="primary" onClick={handleInstallScript}>{t.installWidget}</s-button>
+                        <s-button onClick={() => setShowImport(true)}>{t.import}</s-button>
+                      </s-stack>
+                    </s-stack>
+                  </s-box>
+                ) : (
+                  <s-box padding="large"><Sub>{t.noReviews}</Sub></s-box>
+                )}
+              </>
             ) : (
               grouped.map((g) => (
                 <ProductGroup
@@ -2570,33 +2170,30 @@ export default function ReviewsPage() {
                 />
               ))
             )}
-          </div>
+
+            {totalPages > 1 && (
+              <>
+                <s-divider />
+                <s-box padding="base">
+                  <s-stack {...row} justifyContent="center" gap="base">
+                    <s-button disabled={flag(page === 1)} onClick={() => changePage(page - 1)}>{t.prev}</s-button>
+                    <Sub>{t.page} {page} {t.of} {totalPages}</Sub>
+                    <s-button disabled={flag(page === totalPages)} onClick={() => changePage(page + 1)}>{t.next}</s-button>
+                  </s-stack>
+                </s-box>
+              </>
+            )}
+          </s-section>
         </div>
 
-        {/* ── Pagination ── */}
-        {totalPages > 1 && (
-          <div className="tr-dashboard-pagination" style={{ display: "flex", justifyContent: "center", alignItems: "center", gap: 12 }}>
-            <button
-              className="tr-dashboard-pagination-prev"
-              disabled={page === 1}
-              onClick={() => changePage(page - 1)}
-              style={{ ...btnSecondary, opacity: page === 1 ? 0.5 : 1, cursor: page === 1 ? "default" : "pointer" }}
-            >{t.prev}</button>
-            <span className="tr-dashboard-pagination-label" style={{ fontSize: 14, color: D.muted, fontWeight: 500 }}>
-              {t.page} {page} {t.of} {totalPages}
-            </span>
-            <button
-              className="tr-dashboard-pagination-next"
-              disabled={page === totalPages}
-              onClick={() => changePage(page + 1)}
-              style={{ ...btnSecondary, opacity: page === totalPages ? 0.5 : 1, cursor: page === totalPages ? "default" : "pointer" }}
-            >{t.next}</button>
-          </div>
-        )}
+        <s-stack {...row} justifyContent="center" gap="small-300">
+          <Sub>Need help setting up?</Sub>
+          <s-link href="/how-to-install-widgets" target="_blank">How to install widgets</s-link>
+        </s-stack>
 
-        {/* ── Our other apps ── */}
+        {/* Our other apps */}
         {showPromos && <RecommendedApps />}
-      </div>
-    </div>
+      </s-stack>
+    </s-page>
   );
 }

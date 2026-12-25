@@ -33,6 +33,7 @@
   data-date="{{ block.settings.show_date }}"
   data-shop="{{ shop.permanent_domain }}"
   data-widget-key="{{ widget_key | default: block.settings.widget_key | default: 'auto' }}"
+  data-tr-track="{{ widget_key | default: block.settings.widget_key | default: 'auto' }}"
   data-design-mode="{{ request.design_mode }}"
 >
   <h2 class="trust-reviews__heading">{{ block.settings.heading | default: 'What our customers say' }}</h2>
@@ -58,3 +59,4 @@
 </div>
 
 <script src="{{ 'reviews-widget.js' | asset_url }}" defer class="tr-extensions-product-review-blocks-reviews-widget-script-1"></script>
+<script src="{{ 'tr-track.js' | asset_url }}" defer></script>

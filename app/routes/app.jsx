@@ -1,5 +1,5 @@
 import { useEffect } from "react";
-import { Link, Outlet, useLoaderData, useRouteError, redirect } from "react-router";
+import { Link, Outlet, useLoaderData, useLocation, useRouteError, redirect } from "react-router";
 import { boundary } from "@shopify/shopify-app-react-router/server";
 import { AppProvider } from "@shopify/shopify-app-react-router/react";
 import { NavMenu } from "@shopify/app-bridge-react";
@@ -22,7 +22,13 @@ import HelpButton from "../components/HelpButton";
 import AdminTitleBar from "../components/AdminTitleBar";
 import SetupPrompts from "../components/SetupPrompts";
 import SupportlyChat from "../components/SupportlyChat";
+import SettingsLayout, { isSettingsPath } from "../components/SettingsLayout";
+
+const OWN_HELP_LINK = new Set(["/app", "/app/analytics", "/app/widgets"]);
+const hasOwnHelpLink = (pathname) => OWN_HELP_LINK.has(pathname.replace(/\/+$/, "") || "/app") || isSettingsPath(pathname);
 import "@shopify/polaris/build/esm/styles.css";
+// Inter font and brand variables (--app-font-family etc.) used by every admin page.
+import "../global.css";
 import "../a11y-contrast.css";
 
 export const loader = async ({ request }) => {
@@ -186,6 +192,7 @@ export const loader = async ({ request }) => {
 
 export default function App() {
   const { apiKey, onboardingUrl, onboardingModalData, onboardingPrompt, upsellPrompt, showPromos, showFreeUpsell, supportlyChat, feedbackPrompt } = useLoaderData();
+  const { pathname } = useLocation();
 
   // AppProvider stays mounted regardless — it's what loads the App Bridge
   // script, and App Bridge is *required* to break out of the Shopify admin
@@ -210,49 +217,33 @@ export default function App() {
               Home
             </Link>
 
+            <Link to="/app/analytics">
+              Analytics
+            </Link>
+
+            {/* Only four items in the sidebar. Every other page sits under
+                Settings, with its own left menu (components/SettingsLayout). */}
             <Link to="/app/widgets">
               Widgets
             </Link>
 
-            <Link to="/app/review-groups">
-              Product Groups
+            <Link to="/app/settings">
+              Settings
             </Link>
-
-            <Link to="/app/review-coupon">
-              Review Coupon
-            </Link>
-
-            {/* <Link to="/app/customize">
-              Customize
-            </Link> */}
-
-            <Link to="/app/integrations">
-              Integrations
-            </Link>
-
-            <Link to="/app/custom-code">
-              Custom Code
-            </Link>
-
-            <Link to="/app/api-access">
-              API Access
-            </Link>
-
-            <Link to="/app/billing">
-              Billing
-            </Link>
-
-            {showPromos && (
-              <Link to="/app/more-apps">
-                More Apps
-              </Link>
-            )}
           </NavMenu>
 
           <AdminTitleBar />
           <SetupPrompts onboardingPrompt={onboardingPrompt} upsellPrompt={upsellPrompt} />
-          <Outlet />
-          <HelpButton />
+          {isSettingsPath(pathname) ? (
+            <SettingsLayout showPromos={showPromos}>
+              <Outlet />
+            </SettingsLayout>
+          ) : (
+            <Outlet />
+          )}
+          {/* Polaris pages (Home, Analytics, Widgets, Settings) have their own help
+              link at the bottom; the old footer stays on every other page. */}
+          {hasOwnHelpLink(pathname) ? <div style={{ height: 72 }} /> : <HelpButton />}
           {supportlyChat && <SupportlyChat />}
 
           {onboardingModalData && <EmbeddedOnboardingModal {...onboardingModalData} />}
@@ -282,7 +273,7 @@ function OnboardingBounce({ url }) {
       background: "#f6f6f8", padding: 28,
     }} className="tr-app-routes-app-div-1">
       <div style={{
-        background: "#fff", border: "1px solid #e5e4ec", borderRadius: 14,
+        background: "#fff", border: "1px solid #e3e3e3", borderRadius: 14,
         padding: "32px 28px", maxWidth: 380, textAlign: "center",
       }} className="tr-app-routes-app-div-2">
         <div style={{ fontSize: 17, fontWeight: 600, color: "#17171c", marginBottom: 8 }} className="tr-app-routes-app-div-3">

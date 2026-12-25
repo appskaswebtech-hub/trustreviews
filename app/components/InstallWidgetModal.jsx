@@ -41,7 +41,7 @@ export default function InstallWidgetModal({ shop, apiKey, onClose }) {
         onClick={(e) => e.stopPropagation()}
         style={{
           width: "100%", maxWidth: 760, maxHeight: "92vh", overflowY: "auto",
-          background: "#FFFFFF", borderRadius: 16, border: "1px solid #D5E6FB",
+          background: "#FFFFFF", borderRadius: 16, border: "1px solid #E3E3E3",
           boxShadow: "0 24px 60px rgba(23,32,42,.25)", fontFamily: "var(--app-font-family)",
         }}
       >

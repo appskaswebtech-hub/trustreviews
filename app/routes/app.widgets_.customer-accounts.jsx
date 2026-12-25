@@ -154,8 +154,8 @@ export default function CustomerAccountsStubPage() {
       gap: 11,
       padding: "11px 20px",
       background: "rgba(255,255,255,.96)",
-      borderBottom: "1px solid #D5E6FB",
-      boxShadow: "0 3px 14px rgba(16,34,74,.045)",
+      borderBottom: "1px solid #E3E3E3",
+      boxShadow: "0 1px 0 rgba(26,26,26,.07), 0 0 0 1px rgba(26,26,26,.02)",
       backdropFilter: "blur(12px)",
       position: "sticky",
       top: 0,
@@ -176,7 +176,7 @@ export default function CustomerAccountsStubPage() {
         color: "#10224A",
         textDecoration: "none",
         background: "#FFFFFF",
-        border: "1px solid #D5E6FB",
+        border: "1px solid #E3E3E3",
         flexShrink: 0,
       }}
       className="tr-customer-accounts-back"
@@ -215,7 +215,7 @@ export default function CustomerAccountsStubPage() {
           justifyContent: "center",
           flexShrink: 0,
           background: "#EDF5FF",
-          border: "1px solid #D5E6FB",
+          border: "1px solid #E3E3E3",
           color: "#10224A",
         }}
       >
@@ -274,7 +274,7 @@ export default function CustomerAccountsStubPage() {
         background:
           "linear-gradient(145deg,#FFFFFF 0%,#F7FAFF 100%)",
         borderRadius: 22,
-        border: "1px solid #D5E6FB",
+        border: "1px solid #E3E3E3",
         padding: "30px",
         boxShadow: "0 14px 36px rgba(16,34,74,.07)",
         position: "relative",
@@ -401,7 +401,7 @@ export default function CustomerAccountsStubPage() {
                 padding: "4px 8px",
                 borderRadius: 999,
                 background: "#EDF5FF",
-                border: "1px solid #D5E6FB",
+                border: "1px solid #E3E3E3",
                 color: "#5C5F62",
                 fontSize: 10,
                 fontWeight: 800,
@@ -458,7 +458,7 @@ export default function CustomerAccountsStubPage() {
             fontSize: 12.5,
             color: "#10224A",
             background: "#EDF5FF",
-            border: "1px solid #D5E6FB",
+            border: "1px solid #E3E3E3",
             padding: "2px 6px",
             borderRadius: 5,
             margin: "0 2px",
@@ -475,7 +475,7 @@ export default function CustomerAccountsStubPage() {
         style={{
           background:
             "linear-gradient(135deg,#EAF3FE 0%,#F9FBFF 100%)",
-          border: "1px solid #D5E6FB",
+          border: "1px solid #E3E3E3",
           borderRadius: 14,
           padding: "15px 16px",
           fontSize: 13,
@@ -499,7 +499,7 @@ export default function CustomerAccountsStubPage() {
             justifyContent: "center",
             flexShrink: 0,
             background: "#FFFFFF",
-            border: "1px solid #D5E6FB",
+            border: "1px solid #E3E3E3",
             color: "#10224A",
           }}
         >

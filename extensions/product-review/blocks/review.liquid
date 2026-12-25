@@ -1,5 +1,5 @@
 <div
-  class="review-section"
+  class="review-section" data-tr-track="product_reviews"
   data-product-id="{{ product.id }}"
   data-product-title="{{ product.title | escape }}"
   data-locale="{{ request.locale.iso_code }}"
@@ -144,6 +144,7 @@
 
 {% render 'widget-gate' %}
 
+<script src="{{ 'tr-track.js' | asset_url }}" defer></script>
 {% schema %}
 {
   "name": "Reviews + Write a Review",

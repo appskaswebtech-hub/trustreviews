@@ -7,7 +7,7 @@ import { BRAND } from "../utils/brand";
 import { iconUrl, listingUrl, recommendedApps } from "../utils/kaswebtechApps";
 
 const C = {
-  card: "#FFFFFF", border: "#E4E7EC",
+  card: "#FFFFFF", border: "#e3e3e3",
   text: BRAND.navy, muted: "#5C5F62",
   accent: BRAND.blue, accentLt: BRAND.blueLight,
   accentText: BRAND.blueText,
@@ -57,7 +57,7 @@ export default function RecommendedApps({ limit = 4 }) {
     <section
       style={{
         background: C.card, border: `1px solid ${C.border}`, borderRadius: 14,
-        padding: "18px 20px 20px", boxShadow: "0 1px 2px rgba(16,24,40,.04)",
+        padding: "18px 20px 20px", boxShadow: "0 1px 0 rgba(26,26,26,.07), 0 0 0 1px rgba(26,26,26,.02)",
       }}
       className="tr-recommended-apps"
       aria-labelledby="tr-recommended-apps-heading"

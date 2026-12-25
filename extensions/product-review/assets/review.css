@@ -875,6 +875,11 @@
     display: flex;
     justify-content: space-between;
 }
+/* Text column takes the full width, so the date lines up on every review. */
+.review-flex {
+    flex: 1 1 auto;
+    min-width: 0;
+}
 
 /* ============ REVIEW-REWARD COUPON ============ */
 .tr-coupon-overlay {

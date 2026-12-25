@@ -1,4 +1,4 @@
-<div class="trust-ai-summary" id="trust-ai-summary-{{ block.id }}" style="display:none">
+<div class="trust-ai-summary" data-tr-track="ai_reviews_summary" id="trust-ai-summary-{{ block.id }}" style="display:none">
   <span class="trust-ai-summary__badge">✨ AI Summary</span>
   <p class="trust-ai-summary__text"></p>
 </div>
@@ -29,6 +29,8 @@
 }
 </style>
 
+{% render 'widget-gate' %}
+
 <script class="tr-extensions-product-review-blocks-ai-summary-script-2">
 (function(){
   const productId = "{{ product.id }}";
@@ -44,6 +46,14 @@
       widget.style.setProperty('--ai-text', s.textColor || '#333333');
       widget.style.setProperty('--ai-font', s.fontFamily || 'inherit');
       widget.querySelector('.trust-ai-summary__text').textContent = data.summary;
+      // Theme editor only: sample text when this product has no summary yet.
+      if (data.demo && !widget.querySelector('.tr-sample-tag')) {
+        var tag = document.createElement('div');
+        tag.className = 'tr-sample-tag';
+        tag.style.cssText = 'display:inline-block;margin:0 0 8px;padding:3px 8px;border-radius:6px;background:#fff4d6;color:#5c4400;font:600 11px/1.4 system-ui,-apple-system,sans-serif';
+        tag.textContent = 'Sample text, only shown in the theme editor. Your store shows a summary once it is generated from real reviews.';
+        widget.insertBefore(tag, widget.firstChild);
+      }
       widget.style.display = 'block';
     })
     .catch(function(e){ console.error('AI summary error:', e); });
@@ -52,11 +62,10 @@
 
 {% render 'block-position', widget: 'ai_reviews_summary', spot: 'under_buy_buttons', position: block.settings.position, block_id: block.id %}
 
-{% render 'widget-gate' %}
-
+<script src="{{ 'tr-track.js' | asset_url }}" defer></script>
 {% schema %}
 {
-  "name": "AI Reviews Summary",
+  "name": "AI Review Summary",
   "target": "section",
   "settings": [
     {"type": "select", "id": "position", "label": "Position", "default": "auto", "options": [{"value": "auto", "label": "Automatic (recommended)"}, {"value": "under_buy_buttons", "label": "Under the buy buttons"}, {"value": "here", "label": "Where I place the block"}], "info": "Automatic: added from the Trust Reviews app → shows under the buy buttons. Blocks you placed yourself stay where they are."}

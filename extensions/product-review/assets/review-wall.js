@@ -90,7 +90,7 @@
             '<div class="rw-card__avatar">' + initials + "</div>" +
             '<div class="rw-card__info">' +
               '<span class="rw-card__name">' + highlight(r.customer || "", q) + "</span>" +
-              '<span class="rw-card__verified">✓ ' + (T.verified || 'Verified') + '</span>' +
+              (r.isVerified ? '<span class="rw-card__verified">✓ ' + (T.verified || 'Verified') + '</span>' : '') +
             "</div>" +
             '<span class="rw-card__date">' + escapeHTML(timeAgo(r.createdAt)) + "</span>" +
           "</div>" +

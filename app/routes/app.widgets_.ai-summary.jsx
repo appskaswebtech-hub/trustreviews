@@ -7,10 +7,11 @@ import WidgetCustomizeShell, {
 } from "../components/WidgetCustomizeShell";
 import { useActionFeedback } from "../utils/useActionFeedback";
 import { notify } from "../utils/dialogs";
+import { isAiConfigured } from "../utils/ai.server";
 
 export async function loader({ request }) {
   const { admin, session } = await authenticate.admin(request);
-  const aiConfigured = Boolean(process.env.ANTHROPIC_API_KEY);
+  const aiConfigured = await isAiConfigured(session.shop);
   const apiKey = process.env.SHOPIFY_API_KEY || "";
 
   const store = await db.store.findUnique({ where: { shop: session.shop }, select: { id: true } });
@@ -207,7 +208,7 @@ function AiSummaryPageInner({ onDiscard }) {
           installUrl={installUrl}
           onInstall={recordInstall}
           note={!aiConfigured ? (
-            <span className="tr-app-routes-app-widgets-ai-summary-span-14">Add <code className="tr-app-routes-app-widgets-ai-summary-code-15">ANTHROPIC_API_KEY</code> to your <code className="tr-app-routes-app-widgets-ai-summary-code-16">.env</code> to enable AI summary generation.</span>
+            <span className="tr-app-routes-app-widgets-ai-summary-span-14">Connect your AI (ChatGPT, Claude or Gemini) under <a href="/app/integrations">Integrations</a> to generate AI summaries.</span>
           ) : null}
         />
       }

@@ -216,5 +216,93 @@ export const PROVIDER_META = {
   },
 };
 
+// AI providers: the merchant connects their own ChatGPT, Claude or Gemini
+// key and every AI feature in the app runs on it (utils/ai.server.js). The
+// "Model" field reuses Integration.listId and is optional.
+export const AI_PROVIDER_KEYS = ["openai", "anthropic", "gemini"];
+export const AI_DEFAULT_MODELS = {
+  openai: "gpt-4.1-mini",
+  anthropic: "claude-opus-5-5",
+  gemini: "gemini-3.5-flash-lite",
+};
+const AI_FEATURES_NOTE =
+  "Used for: AI reply drafts, review translation, AI review summaries, sentiment, the improvement report and the topic heatmap. Your AI account is billed for this usage, not Trust Reviews.";
+const AI_ONE_NOTE = "If you connect more than one AI, the one you connected (tested) most recently is used.";
+
+Object.assign(PROVIDER_META, {
+  openai: {
+    label: "ChatGPT (OpenAI)",
+    description: "Run the app's AI features on your own OpenAI account.",
+    icon: "🤖",
+    bg: "linear-gradient(135deg,#e7f6f1,#c5eadf)",
+    keyLabel: "OpenAI API Key",
+    keyPlaceholder: "sk-...",
+    keyHelp: "platform.openai.com → API keys → Create new secret key. Your OpenAI account needs billing set up.",
+    requiresKey: true,
+    requiresListId: true,
+    listIdOptional: true,
+    listIdLabel: "Model (optional)",
+    listIdPlaceholder: AI_DEFAULT_MODELS.openai,
+    listIdHelp: `Leave empty to use ${AI_DEFAULT_MODELS.openai}. Any chat model your OpenAI account can use works.`,
+    ai: true,
+    guide: {
+      steps: [
+        "Open platform.openai.com, sign in and go to API keys → Create new secret key.",
+        "Copy the key (starts with sk-), paste it above and click Save Settings.",
+        "Click Test Connection. It should turn to Connected.",
+      ],
+      notes: [AI_FEATURES_NOTE, AI_ONE_NOTE],
+    },
+  },
+  anthropic: {
+    label: "Claude (Anthropic)",
+    description: "Run the app's AI features on your own Anthropic (Claude) account.",
+    icon: "✳️",
+    bg: "linear-gradient(135deg,#fbeee6,#f5d6c3)",
+    keyLabel: "Claude API Key",
+    keyPlaceholder: "sk-ant-...",
+    keyHelp: "console.anthropic.com → Settings → API keys → Create key. Your Anthropic account needs credits.",
+    requiresKey: true,
+    requiresListId: true,
+    listIdOptional: true,
+    listIdLabel: "Model (optional)",
+    listIdPlaceholder: AI_DEFAULT_MODELS.anthropic,
+    listIdHelp: `Leave empty to use ${AI_DEFAULT_MODELS.anthropic}. A cheaper model such as claude-haiku-5-5 also works.`,
+    ai: true,
+    guide: {
+      steps: [
+        "Open console.anthropic.com, sign in and go to Settings → API keys → Create key.",
+        "Copy the key (starts with sk-ant-), paste it above and click Save Settings.",
+        "Click Test Connection. It should turn to Connected.",
+      ],
+      notes: [AI_FEATURES_NOTE, AI_ONE_NOTE],
+    },
+  },
+  gemini: {
+    label: "Gemini (Google)",
+    description: "Run the app's AI features on your own Google Gemini account.",
+    icon: "✨",
+    bg: "linear-gradient(135deg,#e8f0fe,#d3e3fd)",
+    keyLabel: "Gemini API Key",
+    keyPlaceholder: "AIza...",
+    keyHelp: "aistudio.google.com → Get API key → Create API key.",
+    requiresKey: true,
+    requiresListId: true,
+    listIdOptional: true,
+    listIdLabel: "Model (optional)",
+    listIdPlaceholder: AI_DEFAULT_MODELS.gemini,
+    listIdHelp: `Leave empty to use ${AI_DEFAULT_MODELS.gemini}. Any Gemini model your key can use works.`,
+    ai: true,
+    guide: {
+      steps: [
+        "Open aistudio.google.com, sign in and click Get API key → Create API key.",
+        "Copy the key (starts with AIza), paste it above and click Save Settings.",
+        "Click Test Connection. It should turn to Connected.",
+      ],
+      notes: [AI_FEATURES_NOTE, AI_ONE_NOTE],
+    },
+  },
+});
+
 // Integrations hidden unless AppSetting "integrations.google" is on.
 export const GOOGLE_PROVIDER_KEYS = new Set(["google_merchant", "google_feed"]);

@@ -187,7 +187,7 @@
   /* ── CARD MARKUP ── */
   function buildCardHTML(r){
     var date = r.createdAt ? new Date(r.createdAt).toLocaleDateString(storeLocale || undefined, { year: "numeric", month: "2-digit", day: "2-digit" }) : "";
-    var verifiedHTML = showVerified ? '<span class="rs-verified-badge">' + escapeHTML(T.verified || "Verified") + '</span>' : "";
+    var verifiedHTML = (showVerified && r.isVerified) ? '<span class="rs-verified-badge">' + escapeHTML(T.verified || "Verified") + '</span>' : "";
     var titleHTML = r.title ? '<div class="rs-card-title">' + escapeHTML(r.title) + '</div>' : "";
     var mediaHTML = "";
     if(r.mediaUrl){
@@ -344,6 +344,7 @@
       var payload = {
         email: email, productId: productId, rating: rating, comment: comment, title: title, customer: name,
         mediaUrl: uploadedFile?.url || null, mediaType: uploadedFile?.mediaType || null, fileName: uploadedFile?.fileName || null,
+        orderToken: (function(){try{var t=new URLSearchParams(location.search).get('tr_rq');if(t)sessionStorage.setItem('tr_rq',t);return t||sessionStorage.getItem('tr_rq');}catch(e){return null;}})(),
       };
 
       var response = await fetch("/apps/review", {

@@ -1,4 +1,6 @@
-<div id="all-reviews-counter-{{ block.id }}" class="all-reviews-counter" style="display:none"
+{%- comment -%} Space above / below this block (block settings). {%- endcomment -%}
+<style>#shopify-block-{{ block.id }}{padding-top:{{ block.settings.space_top | default: 8 }}px;padding-bottom:{{ block.settings.space_bottom | default: 8 }}px}</style>
+<div id="all-reviews-counter-{{ block.id }}" class="all-reviews-counter" data-tr-track="all_reviews_counter" style="display:none"
   data-locale="{{ request.locale.iso_code }}">
   <span class="all-reviews-counter__star">★</span>
   <span class="all-reviews-counter__text"></span>
@@ -44,10 +46,11 @@
 
 {% render 'widget-gate' %}
 
+<script src="{{ 'tr-track.js' | asset_url }}" defer></script>
 {% schema %}
 {
-  "name": "All Reviews Counter",
+  "name": "Store Rating & Count",
   "target": "section",
-  "settings": []
+  "settings": [{"type": "range", "id": "space_top", "label": "Space above", "min": 0, "max": 40, "step": 2, "unit": "px", "default": 8}, {"type": "range", "id": "space_bottom", "label": "Space below", "min": 0, "max": 40, "step": 2, "unit": "px", "default": 8}]
 }
 {% endschema %}

@@ -23,7 +23,7 @@ export default function ReviewsSummarySettingsPage() {
     //   padding: 28, display: "flex", justifyContent: "center", alignItems: "flex-start",
     // }} className="tr-app-routes-app-widgets-reviews-summary-div-1">
     //   <div style={{
-    //     background: "#ffffff", borderRadius: 14, border: "1px solid #e5e4ec",
+    //     background: "#ffffff", borderRadius: 14, border: "1px solid #e3e3e3",
     //     padding: 32, maxWidth: 520, textAlign: "center", marginTop: 60,
     //   }} className="tr-app-routes-app-widgets-reviews-summary-div-2">
     //     <h1 style={{ fontSize: 18, fontWeight: 600, margin: "0 0 8px", color: "#17171c" }} className="tr-app-routes-app-widgets-reviews-summary-h1-3">Reviews Summary</h1>
@@ -162,7 +162,7 @@ export default function ReviewsSummarySettingsPage() {
       background:
         "linear-gradient(145deg,#FFFFFF 0%,#F8FBFF 100%)",
       borderRadius: 22,
-      border: "1px solid #D5E6FB",
+      border: "1px solid #E3E3E3",
       padding: "clamp(26px, 5vw, 38px)",
       textAlign: "center",
       boxShadow:

@@ -15,6 +15,10 @@ export const LIMITS = {
   question: 20,
   upload: 40,
   vote: 200,
+  linkCode: 20, // admin: entering another store's link code
+  reviewRequestTest: 5, // admin: Review requests "Send a test"
+  reviewRequestRun: 5, // admin: Review requests "Check orders now"
+  track: 300, // widget view/click counts: one request per page view at most
 };
 
 const hits = new Map(); // key -> number[] (timestamps)

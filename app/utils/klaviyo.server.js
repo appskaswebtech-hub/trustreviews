@@ -1,7 +1,8 @@
 // app/utils/klaviyo.server.js
 const KLAVIYO_REVISION = "2024-10-15";
 
-export async function sendKlaviyoEvent(apiKey, { metricName, email, properties }) {
+// uniqueId (optional): Klaviyo drops a second event with the same id.
+export async function sendKlaviyoEvent(apiKey, { metricName, email, properties, uniqueId }) {
   const response = await fetch("https://a.klaviyo.com/api/events", {
     method: "POST",
     headers: {
@@ -17,6 +18,7 @@ export async function sendKlaviyoEvent(apiKey, { metricName, email, properties }
           metric: { data: { type: "metric", attributes: { name: metricName } } },
           profile: { data: { type: "profile", attributes: { email } } },
           properties: properties || {},
+          ...(uniqueId ? { unique_id: String(uniqueId) } : {}),
         },
       },
     }),

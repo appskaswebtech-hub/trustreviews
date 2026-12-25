@@ -1,19 +1,18 @@
 // app/routes/app.api-access.jsx
 // Lets an Advanced-plan merchant generate / regenerate / revoke the key used by
 // the public reviews API (routes/api.public-reviews.jsx).
-import { useState } from "react";
-import { Link, useFetcher, useLoaderData } from "react-router";
+import { useFetcher, useLoaderData } from "react-router";
 import { randomBytes } from "node:crypto";
 import { authenticate } from "../shopify.server";
 import db from "../db.server";
 import { hasAdvancedAccess } from "../utils/planGuard.server";
 import AdvancedPaywall from "../components/AdvancedPaywall";
-import ProBadge from "../components/ProBadge";
 import { BRAND } from "../utils/brand";
-import { confirmDialog, notify } from "../utils/dialogs";
+import { confirmDialog } from "../utils/dialogs";
 import ResultBanner from "../components/ResultBanner";
 import { useActionFeedback } from "../utils/useActionFeedback";
 import LocalDate from "../components/LocalDate";
+import { Card, Code, Mono, SettingsPage, flag, row } from "../components/SettingsParts";
 
 export async function loader({ request }) {
   const { session } = await authenticate.admin(request);
@@ -46,11 +45,6 @@ export async function action({ request }) {
   return { ok: true, message: "New API key generated" };
 }
 
-const C = { border: "#D5E6FB", text: BRAND.navy, muted: "#5C5F62" };
-const card = { background: "#fff", border: `1px solid ${C.border}`, borderRadius: 14, padding: 20, marginBottom: 16, boxShadow: "0 7px 20px rgba(16,34,74,.05)" };
-const codeBox = { background: "#1e1e2e", color: "#a6e3a1", borderRadius: 10, padding: "12px 14px", fontFamily: "monospace", fontSize: 13, wordBreak: "break-all", margin: 0, whiteSpace: "pre-wrap" };
-const btn = (bg) => ({ border: "none", borderRadius: 9, padding: "9px 18px", background: bg, color: "#fff", fontWeight: 700, fontSize: 13, cursor: "pointer" });
-
 const PARAMS = [
   ["product_id", "Only reviews of this Shopify product id"],
   ["rating", "Only reviews with this star rating (1-5)"],
@@ -73,17 +67,10 @@ const SAMPLE_RESPONSE = `{
 export default function ApiAccessPage() {
   const { isPro, apiKey, lastUsedAt, baseUrl } = useLoaderData();
   const fetcher = useFetcher();
-  const [copied, setCopied] = useState("");
   const busy = fetcher.state !== "idle";
   // Failures already show as the red banner below; success becomes a toast.
   useActionFeedback(fetcher.data, { silent: (r) => r.ok === false });
 
-  const copy = (text, id) => {
-    navigator.clipboard?.writeText(text).catch(() => {});
-    setCopied(id);
-    notify("Copied to clipboard");
-    setTimeout(() => setCopied(""), 2000);
-  };
   const run = async (intent, confirmMsg) => {
     if (confirmMsg && !(await confirmDialog(confirmMsg, { title: intent === "revoke" ? "Revoke API key?" : "Generate a new key?", confirmLabel: intent === "revoke" ? "Revoke" : "Generate", destructive: true }))) return;
     fetcher.submit({ intent }, { method: "POST", encType: "application/json" });
@@ -92,83 +79,45 @@ export default function ApiAccessPage() {
   const endpoint = `${baseUrl}/api/public-reviews`;
   const example = `curl "${endpoint}?key=${apiKey || "YOUR_API_KEY"}&limit=10"`;
 
+  if (!isPro) {
+    return (
+      <AdvancedPaywall
+        title="Reviews API — Advanced Plan"
+        description="Fetch your store's reviews from your own website or app with a private API key."
+        features={["Private API key per store", "Filter by product, rating and sort", "Pagination, up to 100 reviews per call", "Everything else in Advanced"]}
+        accentColor={BRAND.blueText}
+      />
+    );
+  }
+
   return (
-    <div style={{ minHeight: "100vh", background: "#F1F1F1", fontFamily: "var(--app-font-family)" }}>
-      <div style={{ display: "flex", alignItems: "center", gap: 10, padding: "0 24px", height: 62, background: "#fff", borderBottom: `1px solid ${C.border}` }}>
-        <Link to="/app" style={{ color: C.muted, textDecoration: "none", fontSize: 14 }}>Home</Link>
-        <span style={{ color: "#5C5F62" }}>/</span>
-        <span style={{ fontSize: 16, fontWeight: 700, color: C.text }}>API Access</span><ProBadge size="sm" style={{ marginLeft: 0 }} />
-      </div>
-
-      <div style={{ maxWidth: 920, margin: "0 auto", padding: "26px 24px 34px" }}>
-        {!isPro ? (
-          <AdvancedPaywall
-            title="Reviews API — Advanced Plan"
-            description="Fetch your store's reviews from your own website or app with a private API key."
-            features={["Private API key per store", "Filter by product, rating and sort", "Pagination, up to 100 reviews per call", "Everything else in Advanced"]}
-            accentColor={BRAND.blueText}
-          />
-        ) : (
+    <SettingsPage title="API access" advanced intro="Fetch this store's approved reviews from your own website, app or backend. Every store has its own key, so keep it private.">
+      <Card
+        title="API key"
+        note={apiKey ? (lastUsedAt ? <>Last used <LocalDate value={lastUsedAt} /></> : "Not used yet") : "No key yet."}
+        action={!apiKey && <s-button variant="primary" loading={flag(busy)} onClick={() => run("generate")}>Generate API key</s-button>}
+      >
+        {apiKey && (
           <>
-            <div style={card}>
-              <h2 style={{ margin: "0 0 6px", fontSize: 22, color: C.text }}>Reviews API<ProBadge /></h2>
-              <p style={{ margin: 0, color: C.muted, fontSize: 14, lineHeight: 1.65 }}>
-                Fetch this store's approved reviews from your own website, app or backend. Every store has its own key — keep it private.
-              </p>
-            </div>
-
-            <div style={card}>
-              <div style={{ fontSize: 16, fontWeight: 700, color: C.text, marginBottom: 10 }}>API key</div>
-              {apiKey ? (
-                <>
-                  <div style={{ display: "flex", gap: 10, alignItems: "center", flexWrap: "wrap" }}>
-                    <pre style={{ ...codeBox, flex: "1 1 220px", minWidth: 0 }}>{apiKey}</pre>
-                    <button style={btn(copied === "key" ? "#1f7a4d" : "#303030")} onClick={() => copy(apiKey, "key")}>{copied === "key" ? "✓ Copied" : "Copy"}</button>
-                  </div>
-                  <div style={{ fontSize: 13, color: C.muted, marginTop: 10 }}>
-                    {lastUsedAt ? <>Last used <LocalDate value={lastUsedAt} /></> : "Not used yet"}
-                  </div>
-                  <div style={{ display: "flex", gap: 10, marginTop: 14 }}>
-                    <button disabled={busy} style={btn("#303030")} onClick={() => run("generate", "Generate a new key? The current key stops working immediately.")}>Regenerate</button>
-                    <button disabled={busy} style={btn("#c0392b")} onClick={() => run("revoke", "Revoke the key? Anything using it will stop working.")}>Revoke</button>
-                  </div>
-                </>
-              ) : (
-                <>
-                  <p style={{ margin: "0 0 12px", color: C.muted, fontSize: 14 }}>No key yet.</p>
-                  <button disabled={busy} style={btn("#303030")} onClick={() => run("generate")}>Generate API key</button>
-                </>
-              )}
-              {fetcher.data?.ok === false && <ResultBanner ok={false} message={fetcher.data.message} failedTitle="Couldn't complete that" />}
-            </div>
-
-            <div style={card}>
-              <div style={{ fontSize: 16, fontWeight: 700, color: C.text, marginBottom: 10 }}>Request</div>
-              <pre style={codeBox}>{`GET ${endpoint}`}</pre>
-              <p style={{ color: C.muted, fontSize: 14, lineHeight: 1.65, margin: "12px 0" }}>
-                Send the key as <code>?key=</code>, or as an <code>Authorization: Bearer &lt;key&gt;</code> / <code>X-API-Key</code> header.
-              </p>
-              <table style={{ width: "100%", fontSize: 14, color: C.muted, borderCollapse: "collapse" }}>
-                <tbody>
-                  {PARAMS.map(([k, v]) => (
-                    <tr key={k} style={{ borderTop: `1px solid ${C.border}` }}>
-                      <td style={{ padding: "8px 0", width: 140 }}><code>{k}</code></td>
-                      <td style={{ padding: "8px 0" }}>{v}</td>
-                    </tr>
-                  ))}
-                </tbody>
-              </table>
-              <div style={{ fontSize: 14, fontWeight: 700, color: C.text, margin: "16px 0 8px" }}>Example</div>
-              <div style={{ display: "flex", gap: 10, alignItems: "flex-start", flexWrap: "wrap" }}>
-                <pre style={{ ...codeBox, flex: "1 1 260px", minWidth: 0 }}>{example}</pre>
-                <button style={btn(copied === "ex" ? "#1f7a4d" : "#303030")} onClick={() => copy(example, "ex")}>{copied === "ex" ? "✓ Copied" : "Copy"}</button>
-              </div>
-              <div style={{ fontSize: 14, fontWeight: 700, color: C.text, margin: "16px 0 8px" }}>Response</div>
-              <pre style={codeBox}>{SAMPLE_RESPONSE}</pre>
-            </div>
+            <Code>{apiKey}</Code>
+            <s-stack {...row} gap="small-200">
+              <s-button disabled={flag(busy)} onClick={() => run("generate", "Generate a new key? The current key stops working immediately.")}>Regenerate</s-button>
+              <s-button tone="critical" disabled={flag(busy)} onClick={() => run("revoke", "Revoke the key? Anything using it will stop working.")}>Revoke</s-button>
+            </s-stack>
           </>
         )}
-      </div>
-    </div>
+        {fetcher.data?.ok === false && <ResultBanner ok={false} message={fetcher.data.message} failedTitle="Couldn't complete that" />}
+      </Card>
+      <Card title="Request">
+        <Code>{`GET ${endpoint}`}</Code>
+        <s-text>Send the key as <Mono>?key=</Mono>, or as an <Mono>{"Authorization: Bearer <key>"}</Mono> / <Mono>X-API-Key</Mono> header.</s-text>
+        <s-table>
+          <s-table-header-row><s-table-header listSlot="primary">Parameter</s-table-header><s-table-header>What it does</s-table-header></s-table-header-row>
+          <s-table-body>{PARAMS.map(([name, text]) => <s-table-row key={name}><s-table-cell><Mono>{name}</Mono></s-table-cell><s-table-cell>{text}</s-table-cell></s-table-row>)}</s-table-body>
+        </s-table>
+      </Card>
+      <Card title="Example"><Code>{example}</Code></Card>
+      <Card title="Response"><Code copy={false}>{SAMPLE_RESPONSE}</Code></Card>
+    </SettingsPage>
   );
 }

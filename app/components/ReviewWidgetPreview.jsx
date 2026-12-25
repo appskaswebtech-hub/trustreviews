@@ -2,7 +2,71 @@
 // Ports the visual logic of extensions/product-review/blocks/reviews-widget.liquid into React
 // against hardcoded sample data, so settings changes reflect instantly without a real storefront fetch.
 
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
+// The storefront file itself, so the preview of a Clean design (trl_*) is
+// exactly what shoppers see.
+import trustLayoutsUrl from "../../extensions/product-review/assets/trust-layouts.js?url";
+
+let trustLayoutsPromise = null;
+function loadTrustLayouts() {
+  if (typeof window === "undefined") return Promise.reject(new Error("no window"));
+  if (window.TrustLayouts) return Promise.resolve(window.TrustLayouts);
+  if (!trustLayoutsPromise) {
+    trustLayoutsPromise = new Promise((resolve, reject) => {
+      const sc = document.createElement("script");
+      sc.src = trustLayoutsUrl;
+      sc.async = true;
+      sc.onload = () => (window.TrustLayouts ? resolve(window.TrustLayouts) : reject(new Error("trust-layouts")));
+      sc.onerror = () => { trustLayoutsPromise = null; reject(new Error("trust-layouts")); };
+      document.head.appendChild(sc);
+    });
+  }
+  return trustLayoutsPromise;
+}
+
+// Preview of a Clean design. Pop-up and side tab are fixed-position on the
+// storefront; transform keeps them inside this box here.
+function CleanPreview({ style, s, heading, items }) {
+  const ref = useRef(null);
+  const layout = style.slice(4);
+  const floating = layout === "popup" || layout === "side_tab";
+  // Photos Wall: plain colour tiles stand in for customer photos (admin preview only).
+  const tile = (i) => {
+    const c = [["#f6d365", "#fda085"], ["#a1c4fd", "#c2e9fb"], ["#d4fc79", "#96e6a1"], ["#fbc2eb", "#a6c1ee"], ["#ffecd2", "#fcb69f"], ["#cfd9df", "#e2ebf0"]][i % 6];
+    return "data:image/svg+xml," + encodeURIComponent(`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 10 10"><defs><linearGradient id="g" x2="1" y2="1"><stop offset="0" stop-color="${c[0]}"/><stop offset="1" stop-color="${c[1]}"/></linearGradient></defs><rect width="10" height="10" fill="url(#g)"/></svg>`);
+  };
+  const reviews = items.map((r, i) => ({
+    rating: r.rating, title: r.title, text: r.comment, name: r.customer, date: r.createdAt,
+    photo: layout === "photos" ? tile(i) : "", verified: i % 3 !== 1,
+  }));
+  const key = JSON.stringify([layout, s.starColor, s.textColor, s.mutedTextColor, s.cardBackground, s.borderColor, s.accentColor, s.borderRadius, s.columns, s.showDate, s.showVerified, reviews.length, heading, s.minRating, s.perPage, s.floatingSide]);
+  useEffect(() => {
+    let live = true;
+    loadTrustLayouts().then((TL) => {
+      if (!live || !ref.current) return;
+      TL.mount(ref.current, {
+        layout, reviews, editor: true, id: "admin-preview", side: s.floatingSide, heading, minRating: s.minRating,
+        colors: { star: s.starColor, text: s.textColor, muted: s.mutedTextColor, card: s.cardBackground, line: s.borderColor, hero: s.accentColor },
+        radius: s.borderRadius, cols: s.columns, showDate: s.showDate, showVerified: s.showVerified, perPage: s.perPage || 5,
+      });
+    }).catch(() => {});
+    return () => { live = false; };
+  }, [key]); // eslint-disable-line react-hooks/exhaustive-deps
+  const wrapStyle = {
+    background: s.backgroundColor === "transparent" ? "transparent" : s.backgroundColor,
+    padding: `${s.paddingTop}px 16px ${s.paddingBottom}px`,
+    fontFamily: s.fontFamily === "inherit" ? undefined : s.fontFamily,
+    position: "relative", transform: "translateZ(0)", minHeight: floating ? 360 : undefined,
+  };
+  const headingStyle = { fontSize: s.headingSize, fontWeight: 600, color: s.headingColor || s.textColor, margin: "0 0 24px", ...(s.showHeading === false || floating ? { display: "none" } : {}) };
+  return (
+    <div style={wrapStyle}>
+      <h2 style={headingStyle}>{heading}</h2>
+      {floating && <p style={{ margin: 0, fontSize: 13, color: "#6b6b6b" }}>{layout === "popup" ? `The pop-up shows in the bottom-${s.floatingSide === "right" ? "right" : "left"} corner of the page.` : `The tab sits on the ${s.floatingSide === "right" ? "right" : "left"} edge of the page. Click it to open the reviews.`}</p>}
+      <div ref={ref} />
+    </div>
+  );
+}
 
 const MOCK_REVIEWS = [
   { id: 1, customer: "Emily R.", rating: 5, title: "Perfect winter sweater", comment: "This sweater exceeded all my expectations. Thick enough to keep me warm but still breathable indoors.", createdAt: "2025-08-18", likes: 12 },
@@ -424,6 +488,10 @@ export default function ReviewWidgetPreview({ style, settings, heading }) {
   const s = settings;
   const items = MOCK_REVIEWS.slice(0, s.maxReviews || 4);
   const avg = items.reduce((sum, r) => sum + r.rating, 0) / items.length;
+
+  if (typeof style === "string" && style.startsWith("trl_")) {
+    return <CleanPreview key={style} style={style} s={s} heading={heading} items={items} />;
+  }
 
   const wrapStyle = {
     background: s.backgroundColor === "transparent" ? "transparent" : s.backgroundColor,

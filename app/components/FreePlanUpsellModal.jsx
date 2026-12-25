@@ -116,7 +116,7 @@ export default function FreePlanUpsellModal({ onClose }) {
     animation: "trwModalIn 320ms cubic-bezier(.2,.8,.3,1)",
     background: "#FFFFFF",
     borderRadius: 22,
-    border: "1px solid #D5E6FB",
+    border: "1px solid #E3E3E3",
     boxShadow:
       "0 28px 70px rgba(37,61,79,.22), 0 8px 24px rgba(16,34,74,.10)",
     fontSize: 14,
@@ -401,7 +401,7 @@ export default function FreePlanUpsellModal({ onClose }) {
         right: 22,
         height: 1,
         background:
-          "linear-gradient(90deg,transparent,#D5E6FB,transparent)",
+          "linear-gradient(90deg,transparent,#E3E3E3,transparent)",
       }}
       className="tr-app-components-freeplanupsellmodal-div-11"
     />

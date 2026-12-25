@@ -10,7 +10,7 @@ export const BLOCKS = {
     { type: "text", label: "Section Heading", value: "What our customers say" },
     { type: "color", label: "Accent Color", value: "#6B1A2C" },
   ] },
-  "review-wall": { name: "Review Wall", settings: [
+  "review-wall": { name: "All Reviews Page", settings: [
     { type: "text", label: "Heading", value: "What Our Customers Say" },
     { type: "color", label: "Accent Color", value: "#6B1A2C" },
     { type: "select", label: "Columns (desktop)", value: "3" },
@@ -22,22 +22,22 @@ export const BLOCKS = {
     { type: "range", label: "Max reviews", value: 9 },
     { type: "checkbox", label: "Enable SEO Rich Snippets (Organization schema for search)", value: true },
   ] },
-  "custom-template": { name: "Custom Template", settings: [
+  "custom-template": { name: "My Custom Design", settings: [
     { type: "text", label: "Section Heading", value: "What our customers say" },
     { type: "text", label: "Design to show (Template ID)", value: "" },
     { type: "checkbox", label: "Enable SEO Rich Snippets (Google star ratings in search)", value: true },
   ] },
-  "inline-rating": { name: "Inline Star Rating", settings: [
+  "inline-rating": { name: "Star Rating Text", settings: [
     { type: "color", label: "Star Color", value: "#F59E0B" },
     { type: "range", label: "Star Size", value: 18 },
     { type: "range", label: "Gap Between Stars", value: 2 },
     { type: "checkbox", label: "Show rating text", value: true },
   ] },
-  star_rating: { name: "Star Rating Badge", settings: [
+  star_rating: { name: "Product Page Star Rating", settings: [
     { type: "text", label: "Product", value: "Current product" },
     { type: "color", label: "Star Colour", value: "#ff0000" },
   ] },
-  "reviews-summary": { name: "Summary + Write Review", settings: [
+  "reviews-summary": { name: "Summary + Write a Review", settings: [
     { type: "text", label: "Heading", value: "Customer Reviews" },
     { type: "checkbox", label: "Show \"Write a Review\" button and form", value: true },
     { type: "checkbox", label: "Show \"Verified\" badge on every review", value: true },
@@ -48,11 +48,11 @@ export const BLOCKS = {
     { type: "color", label: "Accent Color (buttons & stars)", value: "#1a1a1a" },
     { type: "color", label: "Button Text Color", value: "#ffffff" },
   ] },
-  "ai-summary": { name: "AI Reviews Summary", settings: [] },
+  "ai-summary": { name: "AI Review Summary", settings: [] },
   qa: { name: "Questions & Answers", settings: [] },
-  "trust-medals": { name: "Trust Medals", settings: [] },
-  "verified-counter": { name: "Verified Reviews Counter", settings: [] },
-  "all-reviews-counter": { name: "All Reviews Counter", settings: [] },
+  "trust-medals": { name: "Trust Badge", settings: [] },
+  "verified-counter": { name: "Verified Reviews Count", settings: [] },
+  "all-reviews-counter": { name: "Store Rating & Count", settings: [] },
   "google-reviews": { name: "Google Reviews", settings: [] },
 };
 

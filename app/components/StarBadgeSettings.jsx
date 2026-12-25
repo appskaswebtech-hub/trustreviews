@@ -1,8 +1,8 @@
 import { useEffect, useState } from "react";
 import { useFetcher } from "react-router";
-import WidgetCustomizeShell, {
-  InstallSection, ColorField, SelectField, RangeField, ToggleField, TextFieldInput, SHELL_C,
-} from "./WidgetCustomizeShell";
+import PolarisSelect from "./PolarisSelect";
+import { PSwitch, PTextField } from "./PolarisFields";
+import { Card, Code, Strong, Sub, row } from "./SettingsParts";
 import { useAdminT } from "../utils/adminTranslations";
 import { useActionFeedback } from "../utils/useActionFeedback";
 import SaveBar from "./SaveBar";
@@ -86,23 +86,15 @@ function BadgePreview({ cfg, style, average = 4.7, count = 13 }) {
   );
 }
 
-function ProductCardMockup({ cfg, widgetStyle }) {
-  return (
-    <div style={{ border: "1px solid #E5E7EB", borderRadius: 8, overflow: "hidden", width: 240, background: "#fff", fontFamily: "var(--app-font-family)", fontSize: 12 }} className="tr-app-routes-app-widget-settings-div-18">
-      <div style={{ height: 120, background: "linear-gradient(135deg, #F3F4F6 0%, #E5E7EB 100%)", display: "flex", alignItems: "center", justifyContent: "center", color: "#5C5F62", fontSize: 11 }} className="tr-app-routes-app-widget-settings-div-19">Product photo</div>
-      <div style={{ padding: 10 }} className="tr-app-routes-app-widget-settings-div-20">
-        <div style={{ color: "#5C5F62", fontSize: 10, marginBottom: 2 }} className="tr-app-routes-app-widget-settings-div-21">Brand</div>
-        <div style={{ fontWeight: 600, color: "#111827", marginBottom: 2, fontSize: 13 }} className="tr-app-routes-app-widget-settings-div-22">Product Name</div>
-        <div style={{ marginTop: 6 }} className="tr-app-routes-app-widget-settings-div-23"><BadgePreview cfg={cfg} style={widgetStyle} /></div>
-      </div>
-    </div>
-  );
-}
+const STYLE_NAMES = [["compact", "Compact"], ["card", "Card"], ["pill", "Pill"], ["minimal", "Minimal"], ["text", "Text"]];
+const STAR_DIV = '<div data-trust-product-id="{{ product.id }}"></div>';
+const clamp = (v, min, max) => Math.min(max, Math.max(min, Number(v) || min));
 
 export default function StarBadgeSettings({ settings }) {
   const fetcher = useFetcher();
   const t = useAdminT();
   useActionFeedback(fetcher.data, { success: "Star badge settings saved" });
+  const [device, setDevice] = useState("desktop");
 
   const [widgetStyle, setWidgetStyle]   = useState(settings.widgetStyle || "compact");
   const [starColor, setStarColor]       = useState(settings.starColor);
@@ -138,117 +130,61 @@ export default function StarBadgeSettings({ settings }) {
     }, { method: "POST", encType: "application/json" });
   };
 
-  return (
-    <div>
-      <SaveBar id="star-badge-save-bar" dirty={dirty} saving={fetcher.state !== "idle"} onSave={handleSave} onDiscard={discard} saveLabel="Save" discardLabel="Discard" />
-      <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", gap: 12, marginBottom: 14 }}>
-        <h2 style={{ fontSize: 22, fontWeight: 750, color: "#10224A", margin: 0, letterSpacing: "-.02em" }}>
-          {t.settingsTitle}
-        </h2>
-      </div>
+  const number = (label, value, set, min, max) => (
+    <PTextField as="s-number-field" label={label} value={String(value)} min={min} max={max} step={1} suffix="px" details={`${min} to ${max}px`} onInput={(v) => v !== "" && set(clamp(v, min, max))} />
+  );
+  const color = (label, value, set, details) => <PTextField as="s-color-field" label={label} value={value} details={details} onInput={(v) => v && set(v)} />;
 
-      <WidgetCustomizeShell
-        embedded
-        title={t.settingsTitle}
-        onSave={handleSave}
-        installSection={
-          <InstallSection
-            description='This badge appears wherever you add <div data-trust-product-id="{{ product.id }}"></div> to your theme — or use the "Install Widget" button on the Reviews page to inject it automatically.'
-            note='Go to the Reviews page (Home) and click "Install Widget" to add it to your theme.'
-          />
+  return (
+    <>
+      <SaveBar id="star-badge-save-bar" dirty={dirty} saving={fetcher.state !== "idle"} onSave={handleSave} onDiscard={discard} saveLabel="Save" discardLabel="Discard" />
+      <Card
+        title="Live preview"
+        note="Sample data. Changes update here while you customize your badge. Click a style to use it."
+        action={
+          <s-stack {...row} gap="small-300">
+            {[["desktop", "Desktop"], ["mobile", "Mobile"]].map(([id, label]) => (
+              <s-button key={id} variant={device === id ? "secondary" : "tertiary"} onClick={() => setDevice(id)}>{label}</s-button>
+            ))}
+          </s-stack>
         }
-        sections={[
-          {
-            key: "style", label: t.badgeStyle, icon: "✦",
-            content: (
-              <>
-                <SelectField
-                  label={t.displayStyle}
-                  value={widgetStyle}
-                  onChange={setWidgetStyle}
-                  options={STYLE_OPTIONS}
-                  helpText="Choose how the rating badge looks on product cards"
-                />
-                <TextFieldInput
-                  label={t.secondaryStat}
-                  value={secondaryStat}
-                  onChange={setSecondaryStat}
-                  placeholder="e.g. 1.5M+ Servings"
-                  helpText="Shown after a divider in the Text style. Leave empty to hide."
-                />
-              </>
-            ),
-          },
-          {
-            key: "stars", label: t.stars, icon: "★",
-            content: (
-              <>
-                <ColorField label={t.starColor} value={starColor} onChange={setStarColor} />
-                <RangeField label={t.starSize} value={starSize} onChange={setStarSize} min={10} max={30} unit="px" />
-              </>
-            ),
-          },
-          {
-            key: "text", label: t.countText, icon: "T",
-            content: (
-              <>
-                <ColorField label={t.countColor} value={countColor} onChange={setCountColor} />
-                <RangeField label={t.countFontSize} value={countFontSize} onChange={setCountFontSize} min={10} max={20} unit="px" />
-              </>
-            ),
-          },
-          {
-            key: "background", label: t.bgShape, icon: "◻",
-            content: (
-              <>
-                <ColorField label={t.backgroundColor} value={background} onChange={setBackground} helpText="Used by Card and Compact styles" />
-                <RangeField label={t.borderRadius} value={borderRadius} onChange={setBorderRadius} min={0} max={20} unit="px" />
-              </>
-            ),
-          },
-          {
-            key: "behavior", label: t.options, icon: "⚙",
-            content: (
-              <ToggleField
-                label={t.showEmpty}
-                checked={showEmpty}
-                onChange={setShowEmpty}
-                helpText="Display the badge even when no reviews exist yet"
-              />
-            ),
-          },
-        ]}
-        preview={
-          <div className="tr-app-routes-app-widget-settings-div-29">
-            <div style={{ fontSize: 14, fontWeight: 600, color: SHELL_C.muted, textTransform: "uppercase", letterSpacing: ".05em", marginBottom: 14 }} className="tr-app-routes-app-widget-settings-div-30">
-              All 5 styles — yours is highlighted
+      >
+        <div style={{ maxWidth: device === "mobile" ? 340 : "none", margin: "0 auto", width: "100%", display: "grid", gridTemplateColumns: device === "mobile" ? "1fr" : "minmax(0, 1fr) 220px", gap: 16 }}>
+          <s-stack gap="small-200">
+            {STYLE_NAMES.map(([id, label]) => (
+              <s-clickable key={id} padding="small-100" borderRadius="base" border="base" background={widgetStyle === id ? "subdued" : "transparent"} aria-pressed={widgetStyle === id} onClick={() => setWidgetStyle(id)}>
+                <s-grid gridTemplateColumns="80px 1fr auto" gap="small-200" alignItems="center">
+                  <s-text type={widgetStyle === id ? "strong" : "generic"}>{label}</s-text>
+                  <span><BadgePreview cfg={cfg} style={id} /></span>
+                  {widgetStyle === id ? <s-icon type="check" /> : <span />}
+                </s-grid>
+              </s-clickable>
+            ))}
+          </s-stack>
+          <s-stack gap="small-200">
+            <Sub>On a product card</Sub>
+            <div style={{ border: "1px solid #ebebeb", borderRadius: 12, overflow: "hidden" }}>
+              <div style={{ height: 110, background: "#f1f1f1", display: "grid", placeItems: "center", color: "#616161" }}>Product photo</div>
+              <div style={{ padding: 12, display: "grid", gap: 6 }}><Sub>Brand</Sub><Strong>Product name</Strong><span><BadgePreview cfg={cfg} style={widgetStyle} /></span></div>
             </div>
-            <div style={{ display: "flex", flexDirection: "column", gap: 10, marginBottom: 22 }} className="tr-app-routes-app-widget-settings-div-31">
-              {["compact", "card", "pill", "minimal", "text"].map((s) => (
-                <div
-                  key={s} onClick={() => setWidgetStyle(s)}
-                  style={{
-                    padding: "10px 12px", borderRadius: 8, cursor: "pointer",
-                    border: widgetStyle === s ? `2px solid ${starColor}` : "1px solid #E5E7EB",
-                    background: widgetStyle === s ? starColor + "0A" : "#FAFAFA",
-                  }}
-                 className="tr-app-routes-app-widget-settings-div-32">
-                  <div style={{ fontSize: 14, color: "#5C5F62", marginBottom: 6, textTransform: "uppercase", letterSpacing: ".05em" }} className="tr-app-routes-app-widget-settings-div-33">
-                    {s} {widgetStyle === s && "✓"}
-                  </div>
-                  <BadgePreview cfg={cfg} style={s} />
-                </div>
-              ))}
-            </div>
-            <div style={{ fontSize: 11, fontWeight: 600, color: SHELL_C.muted, textTransform: "uppercase", letterSpacing: ".05em", marginBottom: 10 }} className="tr-app-routes-app-widget-settings-div-34">
-              On a product card
-            </div>
-            <div style={{ display: "flex", justifyContent: "center" }} className="tr-app-routes-app-widget-settings-div-35">
-              <ProductCardMockup cfg={cfg} widgetStyle={widgetStyle} />
-            </div>
-          </div>
-        }
-      />
-    </div>
+          </s-stack>
+        </div>
+      </Card>
+      <s-grid gridTemplateColumns="repeat(auto-fit, minmax(260px, 1fr))" gap="base">
+        <Card title={t.badgeStyle}>
+          <PolarisSelect label={t.displayStyle} value={widgetStyle} onChange={setWidgetStyle} options={STYLE_OPTIONS} details="Choose how the rating badge looks on product cards" />
+          <PTextField label={t.secondaryStat} placeholder="e.g. 1.5M+ Servings" value={secondaryStat} details="Shown after a divider in the Text style. Leave empty to hide." onInput={setSecondaryStat} />
+        </Card>
+        <Card title={t.stars}>{color(t.starColor, starColor, setStarColor)}{number(t.starSize, starSize, setStarSize, 10, 30)}</Card>
+        <Card title={t.countText}>{color(t.countColor, countColor, setCountColor)}{number(t.countFontSize, countFontSize, setCountFontSize, 10, 20)}</Card>
+        <Card title={t.bgShape}>{color(t.backgroundColor, background, setBackground, "Used by Card and Compact styles")}{number(t.borderRadius, borderRadius, setBorderRadius, 0, 20)}</Card>
+      </s-grid>
+      <Card title={t.options}>
+        <PSwitch label={t.showEmpty} details="Display the badge even when no reviews exist yet" checked={showEmpty} onChange={setShowEmpty} />
+      </Card>
+      <Card title="Installation" note={'This badge appears wherever you add the code below to your theme, or use the "Install Widget" button on the Reviews page (Home) to add it automatically.'}>
+        <Code>{STAR_DIV}</Code>
+      </Card>
+    </>
   );
 }

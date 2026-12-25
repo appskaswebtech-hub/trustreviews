@@ -3,12 +3,13 @@ import { Link, useActionData } from "react-router";
 import SaveBar from "./SaveBar";
 import ProBadge from "./ProBadge";
 import { BRAND } from "../utils/brand";
+import { confirmDialog } from "../utils/dialogs";
 
 export const SHELL_C = {
   bg: "#F1F1F1",
   sidebar: "#ffffff",
   surface: "#ffffff",
-  border: "#e5e4ec",
+  border: "#e3e3e3",
   borderLight: "#eeedf3",
   text: BRAND.navy,
   textSub: "#3f3f46",
@@ -68,7 +69,7 @@ export function AccordionSection({ label, defaultOpen = false, children, icon })
     <div
   className="tr-app-components-widgetcustomizeshell-div-1"
   style={{
-    borderBottom: "1px solid #D5E6FB",
+    borderBottom: "1px solid #E3E3E3",
     background: open ? "#F8FBFF" : "#FFFFFF",
     transition: "background .18s ease",
   }}
@@ -111,12 +112,12 @@ export function AccordionSection({ label, defaultOpen = false, children, icon })
             justifyContent: "center",
             fontSize: 13,
             background: open
-              ? "linear-gradient(135deg,#2A74C9,#D5E6FB)"
+              ? "linear-gradient(135deg,#2A74C9,#E3E3E3)"
               : "#EAF3FE",
             color: open ? "#FFFFFF" : "#8DA7BC",
             border: open
               ? "1px solid #2A74C9"
-              : "1px solid #D5E6FB",
+              : "1px solid #E3E3E3",
             boxShadow: open
               ? "0 5px 12px rgba(42,116,201,.18)"
               : "none",
@@ -150,7 +151,7 @@ export function AccordionSection({ label, defaultOpen = false, children, icon })
         alignItems: "center",
         justifyContent: "center",
         background: open ? "#EAF3FE" : "transparent",
-        border: open ? "1px solid #D5E6FB" : "1px solid transparent",
+        border: open ? "1px solid #E3E3E3" : "1px solid transparent",
         flexShrink: 0,
       }}
     >
@@ -230,7 +231,7 @@ export function InstallSection({ description, installUrl, note, onInstall }) {
   style={{
     padding: "18px 18px 16px",
 
-    borderBottom: "1px solid #D5E6FB",
+    borderBottom: "1px solid #E3E3E3",
 
     background:
       "#FFFFFF",
@@ -283,7 +284,7 @@ export function InstallSection({ description, installUrl, note, onInstall }) {
         alignItems: "center",
         justifyContent: "center",
         background:
-          "linear-gradient(135deg, #2A74C9 0%, #D5E6FB 100%)",
+          "linear-gradient(135deg, #2A74C9 0%, #E3E3E3 100%)",
         color: "#FFFFFF",
         fontSize: 14,
         fontWeight: 700,
@@ -359,7 +360,7 @@ export function InstallSection({ description, installUrl, note, onInstall }) {
       style={{
         marginTop: 12,
         background: "#FFFFFF",
-        border: "1px solid #D5E6FB",
+        border: "1px solid #E3E3E3",
         borderRadius: 11,
         padding: "11px 13px",
         fontSize: 14,
@@ -528,6 +529,7 @@ export function ToggleField({ label, checked, onChange, helpText }) {
 
 export default function WidgetCustomizeShell({
   title, backHref = "/app/widgets", installSection, sections, preview, onSave, onDiscard, saved, embedded = false, pro = false,
+  history, onResetDefaults,
 }) {
   // Contextual Save Bar (Built for Shopify 4.1.5): it appears as soon as the
   // merchant changes any setting in the sidebar, and goes away once the save
@@ -537,7 +539,10 @@ export default function WidgetCustomizeShell({
   // The preview re-renders on every keystroke / toggle. Deferring it lets the
   // input itself paint first and redraws the preview right after, which keeps
   // Interaction to Next Paint (INP) low.
-  const deferredPreview = useDeferredValue(preview);
+  // Desktop / mobile preview. `preview` may be a function of the device so a
+  // page can switch to its mobile layout (e.g. one column).
+  const [device, setDevice] = useState("desktop");
+  const deferredPreview = useDeferredValue(typeof preview === "function" ? preview(device) : preview);
   const [dirty, setDirty] = useState(false);
   const [saving, setSaving] = useState(false);
 
@@ -562,6 +567,17 @@ export default function WidgetCustomizeShell({
   }, [actionData]);
 
   const saveFromBar = () => { setSaving(true); onSave?.(); };
+  const undo = () => { history?.undo(); setDirty(true); };
+  const redo = () => { history?.redo(); setDirty(true); };
+  const resetDefaults = async () => {
+    const ok = await confirmDialog(
+      "Every setting on this page goes back to its default. Nothing is saved until you click Save, and you can undo this.",
+      { title: "Reset to default settings?", confirmLabel: "Reset" },
+    );
+    if (!ok) return;
+    onResetDefaults();
+    setDirty(true);
+  };
   const discardFromBar = () => { setDirty(false); if (onDiscard) onDiscard(); else window.location.reload(); };
 
   return (
@@ -575,7 +591,7 @@ export default function WidgetCustomizeShell({
         padding: "0 20px", height: 56, background: SHELL_C.surface,
         borderBottom: `1px solid ${SHELL_C.border}`,
         position: "sticky", top: 0, zIndex: 100,
-        boxShadow: "0 1px 4px rgba(0,0,0,.06)",
+        boxShadow: "0 1px 0 rgba(26,26,26,.07), 0 0 0 1px rgba(26,26,26,.02)",
       }}>
         <div style={{ display: "flex", alignItems: "center", gap: 10 }}>
           <Link to={backHref} style={{
@@ -623,7 +639,7 @@ export default function WidgetCustomizeShell({
     padding: "0 24px",
     background:
       "#FFFFFF",
-    borderBottom: "1px solid #D5E6FB",
+    borderBottom: "1px solid #E3E3E3",
     position: "sticky",
     top: 0,
     zIndex: 100,
@@ -702,7 +718,7 @@ export default function WidgetCustomizeShell({
 
         borderRadius: 10,
 
-        border: "1px solid #D5E6FB",
+        border: "1px solid #E3E3E3",
 
         color: "#10224A",
 
@@ -735,7 +751,7 @@ export default function WidgetCustomizeShell({
 
         background: "#FFFFFF",
 
-        border: "1px solid #D5E6FB",
+        border: "1px solid #E3E3E3",
 
         borderRadius: 9,
 
@@ -814,7 +830,7 @@ export default function WidgetCustomizeShell({
           fontSize: 11.5,
           fontWeight: 700,
           color: "#10224A",
-          background: "#D5E6FB",
+          background: "#E3E3E3",
           padding: "6px 11px",
           borderRadius: 20,
           border:
@@ -849,7 +865,7 @@ export default function WidgetCustomizeShell({
         fontSize: 16,
         color: "#5C5F62",
         background: "#FFFFFF",
-        border: "1px solid #D5E6FB",
+        border: "1px solid #E3E3E3",
         padding: "6px 10px",
         borderRadius: 8,
         whiteSpace: "nowrap",
@@ -885,7 +901,7 @@ export default function WidgetCustomizeShell({
           <div style={{
             background: SHELL_C.surface, borderRadius: 16, border: `1px solid ${SHELL_C.border}`,
             padding: 28, maxWidth: 900, margin: "0 auto",
-            boxShadow: "0 1px 4px rgba(0,0,0,.06)",
+            boxShadow: "0 1px 0 rgba(26,26,26,.07), 0 0 0 1px rgba(26,26,26,.02)",
           }}>
             <div style={{
               display: "flex", alignItems: "center", gap: 8, marginBottom: 20,
@@ -1037,7 +1053,7 @@ export default function WidgetCustomizeShell({
         width: 100% !important;
         max-height: 390px;
         border-right: none !important;
-        border-bottom: 1px solid #D5E6FB !important;
+        border-bottom: 1px solid #E3E3E3 !important;
       }
 
       .tr-customizer-preview-area {
@@ -1082,7 +1098,7 @@ export default function WidgetCustomizeShell({
 
       background:
         "linear-gradient(180deg, #FFFFFF 0%, #F9FBFF 58%, #F4F9FC 100%)",
-      borderRight: "1px solid #D5E6FB",
+      borderRight: "1px solid #E3E3E3",
       overflowY: "auto",
       position: "relative",
       zIndex: 3,
@@ -1098,7 +1114,7 @@ export default function WidgetCustomizeShell({
         top: 0,
         zIndex: 6,
         background:
-          "linear-gradient(90deg, #2A74C9 0%, #AFCBE2 50%, #D5E6FB 100%)",
+          "linear-gradient(90deg, #2A74C9 0%, #AFCBE2 50%, #E3E3E3 100%)",
         boxShadow:
           "0 3px 10px rgba(42,116,201,.12)",
       }}
@@ -1206,17 +1222,28 @@ export default function WidgetCustomizeShell({
       }}
     />
 
+    {/* ================= PREVIEW TOOLBAR (Polaris) ================= */}
+    <PreviewToolbar
+      device={device}
+      onDevice={setDevice}
+      history={history}
+      onUndo={undo}
+      onRedo={redo}
+      onReset={onResetDefaults ? resetDefaults : null}
+    />
+
     {/* ================= PREVIEW FRAME ================= */}
     <div
       className="tr-customizer-preview-frame"
       style={{
-        maxWidth: 1040,
+        maxWidth: device === "mobile" ? 420 : 1040,
+        transition: "max-width .2s ease",
 
         margin: "0 auto",
 
         background: "#FFFFFF",
 
-        border: "1px solid #D5E6FB",
+        border: "1px solid #E3E3E3",
 
         borderRadius: 28,
 
@@ -1240,7 +1267,7 @@ export default function WidgetCustomizeShell({
           height: 4,
 
           background:
-            "linear-gradient(90deg, #2A74C9 0%, #AFCBE2 52%, #D5E6FB 100%)",
+            "linear-gradient(90deg, #2A74C9 0%, #AFCBE2 52%, #E3E3E3 100%)",
         }}
       />
 
@@ -1378,7 +1405,7 @@ export default function WidgetCustomizeShell({
             borderRadius: 999,
             background:
               "linear-gradient(135deg, #EAF3FE, #FFFFFF)",
-            border: "1px solid #D5E6FB",
+            border: "1px solid #E3E3E3",
             color: "#5C5F62",
             fontSize: 12,
             fontWeight: 700,
@@ -1439,9 +1466,10 @@ export default function WidgetCustomizeShell({
         {/* actual preview canvas */}
         <div
           className="tr-customizer-preview-canvas"
+          data-device={device}
           style={{
             minHeight: 440,
-            padding: "34px",
+            padding: device === "mobile" ? "16px" : "34px",
             position: "relative",
             zIndex: 1,
             background: "#FFFFFF",
@@ -1468,6 +1496,42 @@ export default function WidgetCustomizeShell({
     </div>
   </div>
 </div>
+    </div>
+  );
+}
+
+// Toolbar above the live preview: device switch plus undo / redo / reset.
+// Polaris web components; pages without history only get the device switch.
+function PreviewToolbar({ device, onDevice, history, onUndo, onRedo, onReset }) {
+  const flag = (on) => (on ? "" : undefined);
+  return (
+    <div className="tr-customizer-preview-toolbar" style={{ maxWidth: 1040, margin: "0 auto 14px", position: "relative", zIndex: 2 }}>
+      <s-stack direction="inline" gap="small" justifyContent="space-between" alignItems="center">
+        <s-stack direction="inline" gap="small" alignItems="center">
+          <s-text color="subdued">Preview</s-text>
+          <s-button
+            variant={device === "desktop" ? "primary" : "secondary"}
+            accessibilityLabel="Desktop preview"
+            onClick={() => onDevice("desktop")}
+          >Desktop</s-button>
+          <s-button
+            variant={device === "mobile" ? "primary" : "secondary"}
+            accessibilityLabel="Mobile preview"
+            onClick={() => onDevice("mobile")}
+          >Mobile</s-button>
+        </s-stack>
+        {(history || onReset) && (
+          <s-stack direction="inline" gap="small" alignItems="center">
+            {history && (
+              <>
+                <s-button variant="tertiary" disabled={flag(!history.canUndo)} onClick={onUndo}>Undo</s-button>
+                <s-button variant="tertiary" disabled={flag(!history.canRedo)} onClick={onRedo}>Redo</s-button>
+              </>
+            )}
+            {onReset && <s-button variant="secondary" onClick={onReset}>Reset</s-button>}
+          </s-stack>
+        )}
+      </s-stack>
     </div>
   );
 }

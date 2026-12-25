@@ -33,7 +33,7 @@ const C = {
   accentL: BRAND.blueLight,
   text: BRAND.navy,
   muted: "#5C5F62",
-  border: "#e5e4ec",
+  border: "#e3e3e3",
   surface: "#ffffff",
   bg: "#F1F1F1",
   onAccent: BRAND.onBlue, accentText: BRAND.blueText,
@@ -52,8 +52,8 @@ const STEPS = [
   },
   {
     n: "3",
-    title: "Add the Review Wall block",
-    body: 'Click "Add section" in the left panel, find "Trust Reviews" → select "Review Wall". The widget loads all your store reviews automatically.',
+    title: "Add the All Reviews Page block",
+    body: 'Click "Add section" in the left panel, find "Trust Reviews" → select "All Reviews Page". The widget loads all your store reviews automatically.',
   },
   {
     n: "4",
@@ -196,7 +196,7 @@ export default function ReviewWallPage() {
         padding: "clamp(20px, 3vw, 28px)",
         background:
           "linear-gradient(135deg, rgba(255,255,255,.98) 0%, rgba(234,243,254,.95) 100%)",
-        border: "1px solid #D5E6FB",
+        border: "1px solid #E3E3E3",
         borderRadius: 20,
         boxShadow: "0 12px 34px rgba(16,34,74,.07)",
         position: "relative",
@@ -238,7 +238,7 @@ export default function ReviewWallPage() {
           }}
           className="tr-app-routes-app-widgets-review-wall-h1-5"
         >
-          Review Wall
+          All Reviews Page
         </h1>
 
         <span
@@ -295,7 +295,7 @@ export default function ReviewWallPage() {
               "linear-gradient(145deg,#FFFFFF 0%,#F7FAFF 100%)",
             borderRadius: 16,
             padding: "clamp(16px, 2.5vw, 20px)",
-            border: "1px solid #D5E6FB",
+            border: "1px solid #E3E3E3",
             boxShadow: "0 8px 22px rgba(16,34,74,.055)",
             minWidth: 0,
             boxSizing: "border-box",
@@ -335,7 +335,7 @@ export default function ReviewWallPage() {
     {/* Setup steps */}
     <DemoPanel
       title="Preview"
-      note="This is how the Review Wall looks on your store. Try the rating filter and search — your real reviews appear here once the block is added."
+      note="This is how the All Reviews Page looks on your store. Try the rating filter and search — your real reviews appear here once the block is added."
       onShuffle={shuffleDemo}
     >
       <ReviewWallDemo reviews={demoReviews} />
@@ -345,7 +345,7 @@ export default function ReviewWallPage() {
       style={{
         background: "#FFFFFF",
         borderRadius: 18,
-        border: "1px solid #D5E6FB",
+        border: "1px solid #E3E3E3",
         padding: "clamp(18px, 3vw, 26px)",
         marginBottom: 22,
         boxShadow: "0 10px 28px rgba(16,34,74,.06)",
@@ -362,7 +362,7 @@ export default function ReviewWallPage() {
         }}
         className="tr-app-routes-app-widgets-review-wall-div-13"
       >
-        How to add the Review Wall to your store
+        How to add the All Reviews Page to your store
       </div>
 
       <div
@@ -383,7 +383,7 @@ export default function ReviewWallPage() {
               background:
                 "linear-gradient(135deg,#F7FAFF 0%,#EAF3FE 100%)",
               borderRadius: 13,
-              border: "1px solid #D5E6FB",
+              border: "1px solid #E3E3E3",
               alignItems: "flex-start",
               boxSizing: "border-box",
             }}
@@ -451,7 +451,7 @@ export default function ReviewWallPage() {
       style={{
         background: "#FFFFFF",
         borderRadius: 18,
-        border: "1px solid #D5E6FB",
+        border: "1px solid #E3E3E3",
         padding: "clamp(18px, 3vw, 26px)",
         marginBottom: 22,
         boxShadow: "0 10px 28px rgba(16,34,74,.06)",
@@ -468,7 +468,7 @@ export default function ReviewWallPage() {
         }}
         className="tr-app-routes-app-widgets-review-wall-div-21"
       >
-        What the Review Wall includes
+        What the All Reviews Page includes
       </div>
 
       <div
@@ -497,7 +497,7 @@ export default function ReviewWallPage() {
               background:
                 "linear-gradient(145deg,#F8FBFF 0%,#EAF3FE 100%)",
               borderRadius: 12,
-              border: "1px solid #D5E6FB",
+              border: "1px solid #E3E3E3",
               minWidth: 0,
               boxSizing: "border-box",
             }}
@@ -564,7 +564,7 @@ export default function ReviewWallPage() {
         }}
         className="tr-app-routes-app-widgets-review-wall-div-28"
       >
-        The Review Wall page automatically injects an{" "}
+        The All Reviews Page page automatically injects an{" "}
         <strong
           className="tr-app-routes-app-widgets-review-wall-strong-29"
           style={{

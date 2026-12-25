@@ -18,15 +18,16 @@ function demoReviews() {
   const base = mediaBase();
   const photo = (n) => (base ? { mediaUrl: `${base}/demo/review-photo-${n}.svg`, mediaType: "image/svg+xml", fileName: `review-photo-${n}.svg` } : {});
   const now = Date.now();
+  // Product-neutral text: the same samples show on any product being previewed.
   const rows = [
-    { customer: "Emily R.", rating: 5, title: "Perfect winter sweater", comment: "Thick enough to keep me warm but still breathable indoors. I get compliments every time I wear it.", likes: 12, ...photo(1) },
-    { customer: "James K.", rating: 4, title: "Great quality", comment: "Really nice material and stitching. Slightly large, but overall very happy with the purchase.", likes: 4 },
-    { customer: "Sofia M.", rating: 5, title: "Will buy again", comment: "Exactly as pictured, fast shipping, and the colour is even better in person.", likes: 8, reply: "Thank you Sofia! We're so glad you love the colour.", ...photo(2) },
-    { customer: "Nina T.", rating: 5, title: "Great for travel", comment: "Packs small, never wrinkles, and still looks sharp after a long flight.", likes: 6, ...photo(3) },
-    { customer: "Daniel P.", rating: 4, title: "Good, runs a little small", comment: "Nice design. I'd recommend sizing up one size.", likes: 1 },
-    { customer: "Aisha P.", rating: 5, title: "Buying another colour", comment: "The fit is perfect and the fabric feels premium. Already ordered a second one.", likes: 3, ...photo(4) },
-    { customer: "Marco L.", rating: 5, title: "Comfortable all day", comment: "Wore it for a full workday and it stayed comfortable. Washes well too.", likes: 5 },
-    { customer: "Priya S.", rating: 4, title: "Lovely gift", comment: "Bought this as a gift and my sister hasn't taken it off since. Beautiful packaging.", likes: 2 },
+    { customer: "Emily R.", rating: 5, title: "Exactly what I hoped for", comment: "Great quality and it arrived quickly. I use it every day and it still looks brand new.", likes: 12, ...photo(1) },
+    { customer: "James K.", rating: 4, title: "Great quality", comment: "Well made and works as described. Took a little getting used to, but very happy overall.", likes: 4 },
+    { customer: "Sofia M.", rating: 5, title: "Will buy again", comment: "Exactly as pictured, fast shipping, and even better in person.", likes: 8, reply: "Thank you Sofia! We're so glad you love it.", ...photo(2) },
+    { customer: "Nina T.", rating: 5, title: "Worth every penny", comment: "Easy to use, holds up well, and looks great. Would recommend to friends.", likes: 6, ...photo(3) },
+    { customer: "Daniel P.", rating: 4, title: "Good value", comment: "Nice design and solid build. Delivery took a couple of extra days.", likes: 1 },
+    { customer: "Aisha P.", rating: 5, title: "Buying another one", comment: "Feels premium and works perfectly. Already ordered a second one as a gift.", likes: 3, ...photo(4) },
+    { customer: "Marco L.", rating: 5, title: "Use it every day", comment: "Still like new after weeks of daily use. Easy to look after too.", likes: 5 },
+    { customer: "Priya S.", rating: 4, title: "Lovely gift", comment: "Bought this as a gift and it was a hit. Beautiful packaging.", likes: 2 },
   ];
   return rows.map((r, i) => ({
     id: `demo-${i + 1}`,
@@ -36,6 +37,7 @@ function demoReviews() {
     fileName: null,
     reply: null,
     sentiment: r.rating >= 4 ? "positive" : "neutral",
+    isVerified: i % 3 !== 1, // samples show what the badge looks like
     ...r,
     repliedAt: r.reply ? new Date(now - (i * 3 + 1) * DAY).toISOString() : null,
     createdAt: new Date(now - (i * 3 + 2) * DAY).toISOString(),
@@ -43,9 +45,9 @@ function demoReviews() {
 }
 
 const DEMO_QUESTIONS = [
-  { customer: "Darlene R.", question: "Is this true to size?", answer: "Yes, it fits true to size. If you're between sizes we recommend sizing up." },
-  { customer: "Marcus L.", question: "How should I wash it?", answer: "Machine wash cold on a gentle cycle and lay flat to dry." },
-  { customer: "Hannah W.", question: "Do you ship internationally?", answer: "Yes, we ship to over 40 countries. Delivery usually takes 5–10 business days." },
+  { customer: "Darlene R.", question: "How long does delivery take?", answer: "Most orders arrive within 3–7 business days." },
+  { customer: "Marcus L.", question: "Can I return it if it isn't right for me?", answer: "Yes, contact us within 30 days of delivery and we'll help with a return." },
+  { customer: "Hannah W.", question: "Do you ship internationally?", answer: "Yes, we ship to many countries. Delivery times are shown at checkout." },
 ];
 
 export function isDemoRequest(url) {
@@ -69,13 +71,13 @@ export async function withDemoData(response, url) {
 
   if (!type && Array.isArray(body.reviews) && body.reviews.length === 0) {
     const reviews = demoReviews();
-    Object.assign(body, { reviews, total: reviews.length, averageRating: avg(reviews), page: 1, limit: reviews.length });
+    Object.assign(body, { reviews, total: reviews.length, verifiedTotal: reviews.filter((r) => r.isVerified).length, averageRating: avg(reviews), page: 1, limit: reviews.length });
     changed = true;
   } else if (type === "happy-page" && !body.total) {
     // Only the first page; "Show more" then finds nothing more.
     const base = mediaBase();
     const product = (title, n) => ({ title, url: null, image: base ? `${base}/demo/review-photo-${n}.svg` : "" });
-    const products = [product("Merino Wool Sweater", 1), product("Travel Shirt", 3), product("Everyday Hoodie", 2)];
+    const products = [product("Sample product A", 1), product("Sample product B", 3), product("Sample product C", 2)];
     const reviews = (body.page ? [] : demoReviews()).map((r, i) => ({ ...r, product: products[i % products.length] }));
     const all = demoReviews();
     const distribution = { 1: 0, 2: 0, 3: 0, 4: 0, 5: 0 };
@@ -95,7 +97,7 @@ export async function withDemoData(response, url) {
     changed = true;
   } else if (type === "ai-summary" && !body.summary) {
     Object.assign(body, {
-      summary: "Customers love the soft, premium feel and say it keeps them warm without overheating. Many mention fast shipping and colours that match the photos. A few shoppers suggest sizing up for a relaxed fit.",
+      summary: "Customers praise the quality and say it looks just like the photos. Many mention fast shipping and that it is easy to use. A few would like more options to choose from.",
       reviewCount: 8,
     });
     changed = true;

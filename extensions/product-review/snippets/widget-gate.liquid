@@ -24,8 +24,8 @@
         var n = document.createElement('div');
         n.id = 'tr-demo-note';
         n.setAttribute('role', 'status');
-        n.style.cssText = 'position:fixed;left:16px;bottom:16px;z-index:2147483000;max-width:340px;background:#1a1a1a;color:#fff;font:13px/1.45 system-ui,-apple-system,sans-serif;padding:10px 36px 10px 14px;border-radius:10px;box-shadow:0 6px 20px rgba(0,0,0,.25)';
-        n.innerHTML = '<strong>Trust Reviews:</strong> showing sample reviews because there are no reviews yet. Only you see them, in the theme editor. Real reviews replace them automatically.' +
+        n.style.cssText = 'position:fixed;left:16px;top:16px;z-index:2147483000;max-width:340px;background:#1a1a1a;color:#fff;font:13px/1.45 system-ui,-apple-system,sans-serif;padding:10px 36px 10px 14px;border-radius:10px;box-shadow:0 6px 20px rgba(0,0,0,.25)';
+        n.innerHTML = '<strong>Trust Reviews:</strong> some blocks show sample content (reviews, questions or an AI summary) because there is no real data for them yet. Only you see it, in the theme editor. Real content replaces it automatically.' +
           '<button type="button" aria-label="Close" style="position:absolute;top:6px;right:8px;background:none;border:0;color:#fff;font-size:18px;line-height:1;cursor:pointer">&times;</button>';
         n.querySelector('button').onclick = function () { n.remove(); };
         (document.body || document.documentElement).appendChild(n);

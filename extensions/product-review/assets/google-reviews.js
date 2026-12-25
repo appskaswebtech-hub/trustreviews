@@ -47,8 +47,9 @@ window.TrustGoogleReviews = function (el, locale) {
   }
 
   function writeReviewButton(t, placeId) {
-    if (!t.showWriteReviewButton) return '';
-    var href = placeId ? 'https://search.google.com/local/writereview?placeid=' + encodeURIComponent(placeId) : '#';
+    // No Place ID (Business Profile only): there is no Google link to send the shopper to.
+    if (!t.showWriteReviewButton || !placeId) return '';
+    var href = 'https://search.google.com/local/writereview?placeid=' + encodeURIComponent(placeId);
     return '<a href="' + href + '" target="_blank" rel="noreferrer" style="align-self:flex-start;font-size:' +
       Math.max(11, t.fontSize - 2) + 'px;font-weight:700;color:#fff;background:' + t.accentColor +
       ';border-radius:' + Math.min(t.borderRadius, 8) + 'px;padding:7px 14px;text-decoration:none" class="tr-extensions-product-review-blocks-google-reviews-a-5">' +
@@ -308,7 +309,20 @@ window.TrustGoogleReviews = function (el, locale) {
   fetch('/apps/review?type=google-reviews&locale=' + encodeURIComponent(locale))
     .then(function (r) { return r.json(); })
     .then(function (data) {
-      if (!data || !data.configured) return;
+      if (!data || !data.configured) {
+        // Theme Editor only: say why the block is empty, so it isn't a mystery.
+        if (window.Shopify && window.Shopify.designMode) {
+          var note = document.createElement('div');
+          note.style.cssText = 'padding:14px 16px;border:1px dashed #b5b5b5;border-radius:8px;background:#fafafa;color:#303030;font:14px/1.5 system-ui,-apple-system,sans-serif';
+          note.textContent = data && data.reason === 'plan'
+            ? 'Google Reviews is part of the Trust Reviews Advanced plan. Upgrade in the app to show it. Only you see this note.'
+            : 'Connect your Google Business Profile in the Trust Reviews app (Widgets > Google Reviews) to show your Google reviews here. Only you see this note.';
+          el.innerHTML = '';
+          el.appendChild(note);
+          el.style.display = '';
+        }
+        return;
+      }
       render(data);
     })
     .catch(function (e) { console.error('Google Reviews widget error:', e); });

@@ -149,6 +149,18 @@ export function activeWidgetKeys(widgets, themeBlocks, assignments = {}) {
   return keys;
 }
 
+// Installed widgets as shown on the Widgets page and the dashboard: what is
+// live in the theme, plus widgets with no theme block (e.g. Order Page Reviews)
+// that the merchant has set up from the app.
+export function installedWidgetKeys(widgets, themeBlocks, clickedKeys = [], assignments = {}) {
+  const keys = activeWidgetKeys(widgets, themeBlocks, assignments);
+  for (const k of clickedKeys) {
+    const w = widgets.find((x) => x.key === k);
+    if (w && !w.blockHandle && !w.embedHandle) keys.add(k);
+  }
+  return keys;
+}
+
 // blockId -> widgetKey for this shop's "Auto" showcase blocks.
 export async function showcaseAssignments(db, shop, themeBlocks) {
   const ids = (themeBlocks || []).filter((b) => b.handle === "reviews-widget" && b.id).map((b) => b.id);

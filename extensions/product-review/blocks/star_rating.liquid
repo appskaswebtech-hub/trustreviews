@@ -1,3 +1,5 @@
+{%- comment -%} Space above / below this block (block settings). {%- endcomment -%}
+<style>#shopify-block-{{ block.id }}{padding-top:{{ block.settings.space_top | default: 8 }}px;padding-bottom:{{ block.settings.space_bottom | default: 8 }}px}</style>
 <span style="color:{{ block.settings.colour }}" class="tr-extensions-product-review-blocks-star-rating-span-1">
   <span id="api-star-rating-{{ block.id }}" class="tr-extensions-product-review-blocks-star-rating-span-2">☆☆☆☆☆</span>
 </span>
@@ -46,12 +48,12 @@
 
 {% schema %}
 {
-  "name": "Star Rating Badge",
+  "name": "Product Page Star Rating",
   "target": "section",
   "enabled_on": {
     "templates": ["product"]
   },
-  "settings": [
+  "settings": [{"type": "range", "id": "space_top", "label": "Space above", "min": 0, "max": 40, "step": 2, "unit": "px", "default": 8}, {"type": "range", "id": "space_bottom", "label": "Space below", "min": 0, "max": 40, "step": 2, "unit": "px", "default": 8}, 
     {"type": "select", "id": "position", "label": "Position", "default": "auto", "options": [{"value": "auto", "label": "Automatic (recommended)"}, {"value": "under_title", "label": "Under the product title"}, {"value": "here", "label": "Where I place the block"}], "info": "Automatic: added from the Trust Reviews app → shows under the product title. Blocks you placed yourself stay where they are."},
     {
       "type": "product",

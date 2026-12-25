@@ -1,15 +1,12 @@
 import { authenticate } from "../shopify.server";
 import db from "../db.server";
-import Anthropic from "@anthropic-ai/sdk";
+import { AiError, AI_NOT_CONNECTED, isAiConfigured, summarizeReviews } from "../utils/ai.server";
 
 export async function action({ request }) {
   const { session } = await authenticate.admin(request);
 
-  if (!process.env.ANTHROPIC_API_KEY) {
-    return Response.json(
-      { success: false, message: "ANTHROPIC_API_KEY is not set in .env" },
-      { status: 400 },
-    );
+  if (!(await isAiConfigured(session.shop))) {
+    return Response.json({ success: false, message: AI_NOT_CONNECTED }, { status: 400 });
   }
 
   const body = await request.json();
@@ -42,26 +39,8 @@ export async function action({ request }) {
     );
   }
 
-  const reviewText = reviews
-    .map((r, i) => `${i + 1}. (${r.rating}/5) ${r.comment}`)
-    .join("\n");
-
   try {
-    const client = new Anthropic();
-    const completion = await client.messages.create({
-      model: "claude-opus-5",
-      max_tokens: 1024,
-      messages: [{
-        role: "user",
-        content:
-          `Here are ${reviews.length} customer reviews for a product:\n\n${reviewText}\n\n` +
-          `Write a short (2-3 sentence) merchant-facing summary highlighting overall sentiment ` +
-          `and the most frequently mentioned themes (positive and negative). Be concise and factual.`,
-      }],
-    });
-
-    const textBlock = completion.content.find((b) => b.type === "text");
-    const summary = textBlock?.text?.trim() || "";
+    const summary = await summarizeReviews({ shop: session.shop, reviews });
 
     await db.aiSummary.upsert({
       where: { storeId_productId: { storeId: store.id, productId: product.id } },
@@ -71,7 +50,8 @@ export async function action({ request }) {
 
     return Response.json({ success: true, summary, reviewCount: reviews.length });
   } catch (err) {
+    if (err instanceof AiError) return Response.json({ success: false, message: err.message }, { status: 400 });
     console.error("[ai-summary error]", err);
-    return Response.json({ success: false, message: err.message }, { status: 500 });
+    return Response.json({ success: false, message: "The summary could not be generated. Please try again." }, { status: 500 });
   }
 }

@@ -17,7 +17,7 @@
   data-max="{{ block.settings.max_reviews }}"
   data-layout="{{ block.settings.layout_style }}"
   data-loop="{{ block.settings.enable_loop }}"
-  data-widget-key="homepage_reviews"
+  data-widget-key="homepage_reviews" data-tr-track="homepage_reviews"
 >
   <h2 class="hr-heading">{{ block.settings.heading }}</h2>
   <div class="hr-loading">Loading reviews...</div>
@@ -28,6 +28,7 @@
 
 {% render 'widget-gate' %}
 
+<script src="{{ 'tr-track.js' | asset_url }}" defer></script>
 {% schema %}
 {
   "name": "Homepage Reviews",

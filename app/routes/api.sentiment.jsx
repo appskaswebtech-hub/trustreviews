@@ -1,17 +1,12 @@
 import { authenticate } from "../shopify.server";
 import db from "../db.server";
-import Anthropic from "@anthropic-ai/sdk";
-
-const VALID_SENTIMENTS = new Set(["positive", "neutral", "negative"]);
+import { AiError, AI_NOT_CONNECTED, isAiConfigured, classifySentiment } from "../utils/ai.server";
 
 export async function action({ request }) {
   const { session } = await authenticate.admin(request);
 
-  if (!process.env.ANTHROPIC_API_KEY) {
-    return Response.json(
-      { success: false, message: "ANTHROPIC_API_KEY is not set in .env" },
-      { status: 400 },
-    );
+  if (!(await isAiConfigured(session.shop))) {
+    return Response.json({ success: false, message: AI_NOT_CONNECTED }, { status: 400 });
   }
 
   const body = await request.json();
@@ -31,21 +26,7 @@ export async function action({ request }) {
   }
 
   try {
-    const client = new Anthropic();
-    const completion = await client.messages.create({
-      model: "claude-opus-5",
-      max_tokens: 16,
-      messages: [{
-        role: "user",
-        content:
-          `Classify the sentiment of this customer review (rated ${review.rating}/5 stars):\n\n"${review.comment}"\n\n` +
-          `Reply with exactly one word: positive, neutral, or negative. No other text.`,
-      }],
-    });
-
-    const textBlock = completion.content.find((b) => b.type === "text");
-    const raw = (textBlock?.text || "").trim().toLowerCase();
-    const sentiment = VALID_SENTIMENTS.has(raw) ? raw : "neutral";
+    const sentiment = await classifySentiment({ shop: session.shop, review });
 
     await db.review.update({
       where: { id: review.id },
@@ -54,7 +35,8 @@ export async function action({ request }) {
 
     return Response.json({ success: true, sentiment });
   } catch (err) {
+    if (err instanceof AiError) return Response.json({ success: false, message: err.message }, { status: 400 });
     console.error("[sentiment error]", err);
-    return Response.json({ success: false, message: err.message }, { status: 500 });
+    return Response.json({ success: false, message: "Sentiment could not be checked. Please try again." }, { status: 500 });
   }
 }

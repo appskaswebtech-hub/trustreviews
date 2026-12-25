@@ -8,7 +8,7 @@ export const loader = async ({ request }) => {
 };
 
 const C = {
-  bg: "#F1F1F1", surface: "#ffffff", border: "#e5e4ec",
+  bg: "#F1F1F1", surface: "#ffffff", border: "#e3e3e3",
   text: BRAND.navy, muted: "#5C5F62", accent: BRAND.blue,
   yellow: "#F59E0B", yellowLt: "#fffbe6",
   green: "#1f7a4d", greenLt: "#e7f4ec",
@@ -258,8 +258,8 @@ export default function InlineRatingInfoPage() {
           textDecoration: "none",
           flexShrink: 0,
           background: "#FFFFFF",
-          border: "1px solid #D5E6FB",
-          boxShadow: "0 4px 12px rgba(16,34,74,.05)",
+          border: "1px solid #E3E3E3",
+          boxShadow: "0 1px 0 rgba(26,26,26,.07), 0 0 0 1px rgba(26,26,26,.02)",
           transition: "all .16s ease",
         }}
         className="tr-inline-rating-back"
@@ -320,7 +320,7 @@ export default function InlineRatingInfoPage() {
         background:
           "linear-gradient(145deg,#FFFFFF 0%,#F7FAFF 100%)",
         borderRadius: 18,
-        border: "1px solid #D5E6FB",
+        border: "1px solid #E3E3E3",
         padding: "clamp(18px, 3vw, 24px)",
         marginBottom: 18,
         boxShadow: "0 10px 28px rgba(16,34,74,.06)",
@@ -345,7 +345,7 @@ export default function InlineRatingInfoPage() {
             borderRadius: 10,
             color: "#10224A",
             background: "#EDF5FF",
-            border: "1px solid #D5E6FB",
+            border: "1px solid #E3E3E3",
             flexShrink: 0,
           }}
         >
@@ -442,7 +442,7 @@ export default function InlineRatingInfoPage() {
       style={{
         background: "#FFFFFF",
         borderRadius: 18,
-        border: "1px solid #D5E6FB",
+        border: "1px solid #E3E3E3",
         padding: "clamp(18px, 3vw, 24px)",
         marginBottom: 18,
         boxShadow: "0 9px 26px rgba(16,34,74,.055)",
@@ -488,7 +488,7 @@ export default function InlineRatingInfoPage() {
           }}
           className="tr-app-routes-app-widgets-inline-rating-strong-14 tr-inline-rating-step-title"
         >
-          Add the "Inline Star Rating" block to your theme
+          Add the "Star Rating Text" block to your theme
         </strong>
       </div>
 
@@ -565,7 +565,7 @@ export default function InlineRatingInfoPage() {
       style={{
         background: "#FFFFFF",
         borderRadius: 18,
-        border: "1px solid #D5E6FB",
+        border: "1px solid #E3E3E3",
         padding: "clamp(18px, 3vw, 24px)",
         marginBottom: 18,
         boxShadow: "0 9px 26px rgba(16,34,74,.055)",

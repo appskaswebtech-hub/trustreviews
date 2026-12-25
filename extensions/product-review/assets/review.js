@@ -216,8 +216,8 @@ function buildCustomCardHTML(r, template, q) {
     ? '<div class="tr-reply"><strong class="tr-extensions-product-review-assets-review-strong-2">Store reply:</strong> ' + escapeHTML(r.reply) + '</div>'
     : "";
   var media = "";
-  if (r.mediaUrl) {
-    var mUrl = escapeHTML(resolveMediaUrl(r.mediaUrl, "https://trustreviews.kaswebtechsolutions.com"));
+  var mUrl = r.mediaUrl ? escapeHTML(resolveMediaUrl(r.mediaUrl, "https://trustreviews.kaswebtechsolutions.com")) : "";
+  if (mUrl) {
     if (r.mediaType && r.mediaType.startsWith("image/")) {
       media = '<div class="tr-media"><img class="tr-extensions-product-review-assets-review-img-3" src="' + mUrl + '" alt="Review image"></div>';
     } else if (r.mediaType && r.mediaType.startsWith("video/")) {
@@ -234,7 +234,7 @@ function buildCustomCardHTML(r, template, q) {
     .replace(/\{\{title\}\}/g,      escapeHTML(r.title || ""))
     .replace(/\{\{titleBlock\}\}/g, titleBlock)
     .replace(/\{\{date\}\}/g,       escapeHTML(dateStr))
-    .replace(/\{\{verified\}\}/g,   '<span class="tr-verified">✓ ' + (T.verified || 'Verified') + '</span>')
+    .replace(/\{\{verified\}\}/g,   r.isVerified ? '<span class="tr-verified">✓ ' + (T.verified || 'Verified') + '</span>' : '')
     .replace(/\{\{helpful\}\}/g,    r.likes || 0)
     .replace(/\{\{reply\}\}/g,      reply)
     .replace(/\{\{media\}\}/g,      media);
@@ -370,8 +370,13 @@ function escapeHTML(text){
 // prefixed. Imported reviews (Judge.me, Loox, etc.) store the original
 // absolute CDN URL — those must be left untouched or the prefix would
 // double up into a broken URL.
+// URLs with quotes, brackets, spaces or backslashes are dropped (same rule as
+// the other widgets), so a stored URL can never break out of an attribute.
 function resolveMediaUrl(url, base){
+  url = String(url || "");
+  if (!url || /["'()<>\s\\]/.test(url)) return "";
   if (/^https?:\/\//i.test(url)) return url;
+  if (!/^\//.test(url)) return "";
   return base + url;
 }
 
@@ -401,17 +406,19 @@ function buildCardHTML(r, q, style){
     : `<div class="review-product-label">${escapeHTML(productTitle)}</div>`;
 
   var mediaHTML = "";
-  if (r.mediaUrl) {
+  var mediaSrc = r.mediaUrl ? escapeHTML(resolveMediaUrl(r.mediaUrl, 'https://trustreviews.kaswebtechsolutions.com')) : "";
+  if (mediaSrc) {
     if (r.mediaType && r.mediaType.startsWith("image/")) {
+      // The full-size view opens the same (production) URL the thumbnail uses.
       mediaHTML = `
         <div class="review-media">
-          <img src="${escapeHTML(resolveMediaUrl(r.mediaUrl, 'https://trustreviews.kaswebtechsolutions.com'))}" alt="Review image" onclick="openMediaModal('${escapeHTML(resolveMediaUrl(r.mediaUrl, 'https://staging-trustreviews.kaswebtechsolutions.com'))}', 'image')" />
+          <img src="${mediaSrc}" alt="Review image" onclick="openMediaModal(this.currentSrc || this.src, 'image')" />
         </div>
       `;
     } else if (r.mediaType && r.mediaType.startsWith("video/")) {
       mediaHTML = `
         <div class="review-media">
-          <video src="${escapeHTML(resolveMediaUrl(r.mediaUrl, 'https://trustreviews.kaswebtechsolutions.com'))}" controls></video>
+          <video src="${mediaSrc}" controls></video>
         </div>
       `;
     }
@@ -638,9 +645,10 @@ function openMediaModal(url, type) {
     modal.innerHTML = `
       <div class="media-modal-content">
         <span class="media-modal-close">&times;</span>
-        <img src="${url}" alt="Review image full size" />
+        <img alt="Review image full size" />
       </div>
     `;
+    modal.querySelector('img').src = String(url || ''); // set as a property, never parsed as HTML
   }
 
   document.body.appendChild(modal);
@@ -759,7 +767,9 @@ async function submitReview() {
       customer: name,
       mediaUrl: uploadedFile?.url || null,
       mediaType: uploadedFile?.mediaType || null,
-      fileName: uploadedFile?.fileName || null
+      fileName: uploadedFile?.fileName || null,
+      // Review request link (signed order) → saved as a verified purchase.
+      orderToken: (function(){try{var t=new URLSearchParams(location.search).get('tr_rq');if(t)sessionStorage.setItem('tr_rq',t);return t||sessionStorage.getItem('tr_rq');}catch(e){return null;}})()
     };
 
     var response = await fetch("/apps/review", {
@@ -899,13 +909,35 @@ function applyBlockSettings() {
   if (d.formBg)     section.style.setProperty("--rf-bg", d.formBg);
 }
 
+/* ============ OPEN FROM A LINK (QR codes) ============ */
+// A link with ?tr_write=1 (or #write-review) — e.g. from a printed QR code —
+// opens the form and scrolls to it. Does nothing when the merchant has
+// turned the form off (button and form both hidden or not rendered).
+function openReviewFromLink(){
+  var wanted = false;
+  try {
+    wanted = new URLSearchParams(window.location.search).get("tr_write") === "1" || window.location.hash === "#write-review";
+  } catch (e) { wanted = false; }
+  if (!wanted) return false;
+  var btn = document.getElementById("open-review");
+  var form = document.getElementById("review-form");
+  if (!btn || !form) return false;
+  if (btn.style.display === "none" && form.style.display === "none") return false;
+  form.style.display = "block";
+  btn.style.display = "none";
+  if (form.scrollIntoView) form.scrollIntoView({ behavior: "smooth", block: "start" });
+  var first = form.querySelector("input, textarea");
+  if (first && first.focus) { try { first.focus({ preventScroll: true }); } catch (e) { first.focus(); } }
+  return true;
+}
+
 /* ============ INIT ============ */
 // Guarded so this engine can safely load sitewide (via the "Trust Reviews
 // Engine" app embed, for page-builder compatibility) without firing wasted
 // fetches or console errors on pages that don't actually have the review
 // section on them.
 if (reviewSection) {
-  Promise.all([loadReviews(), applyFormStyle()]).then(applyBlockSettings);
+  Promise.all([loadReviews(), applyFormStyle()]).then(applyBlockSettings).then(openReviewFromLink);
 } else if (typeof trEmbedProductId !== 'undefined' && trEmbedProductId) {
   // No .review-section on this page (e.g. a page-builder page with no Trust
   // Reviews block placed on it) — the sitewide app embed still injects

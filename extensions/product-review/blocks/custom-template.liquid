@@ -2,7 +2,7 @@
 
 <div
   id="ct-widget-{{ block.id }}"
-  class="ct-widget"
+  class="ct-widget" data-tr-track="custom_template"
   {{ block.shopify_attributes }}
   data-product-id="{{ product.id }}"
   data-product-title="{{ product.title | escape }}"
@@ -23,9 +23,10 @@
 
 {% render 'widget-gate' %}
 
+<script src="{{ 'tr-track.js' | asset_url }}" defer></script>
 {% schema %}
 {
-  "name": "Custom Template",
+  "name": "My Custom Design",
   "target": "section",
   "settings": [
     {

@@ -16,7 +16,7 @@ export async function loader({ request }) {
 }
 
 const C = {
-  bg: "#F1F1F1", surface: "#ffffff", border: "#e5e4ec",
+  bg: "#F1F1F1", surface: "#ffffff", border: "#e3e3e3",
   text: BRAND.navy, muted: "#5C5F62",
   accent: BRAND.blue, accentHover: BRAND.blueHover, accentLt: BRAND.blueLight,
   onAccent: BRAND.onBlue,
@@ -77,7 +77,7 @@ function AppCard({ app }) {
       style={{
         background: C.surface, borderRadius: 14, border: `1px solid ${C.border}`,
         padding: 18, display: "flex", flexDirection: "column", gap: 12,
-        boxShadow: "0 1px 3px rgba(0,0,0,.05)", transition: "transform .15s, box-shadow .15s",
+        boxShadow: "0 1px 0 rgba(26,26,26,.07), 0 0 0 1px rgba(26,26,26,.02)", transition: "transform .15s, box-shadow .15s",
       }}
       onMouseEnter={(e) => { e.currentTarget.style.transform = "translateY(-2px)"; e.currentTarget.style.boxShadow = "0 8px 20px rgba(0,0,0,.08)"; }}
       onMouseLeave={(e) => { e.currentTarget.style.transform = "translateY(0)"; e.currentTarget.style.boxShadow = "0 1px 3px rgba(0,0,0,.05)"; }}
@@ -160,7 +160,7 @@ export default function MoreAppsPage() {
   }, [category, query]);
 
   return (
-    <div style={{ fontFamily: "var(--app-font-family)", background: C.bg, minHeight: "100vh", padding: 28 }} className="tr-app-routes-app-more-apps-div-page">
+    <div style={{ fontFamily: "var(--app-font-family)" }} className="tr-app-routes-app-more-apps-div-page">
       <h1 style={{ fontSize: 24, fontWeight: 600, color: C.text, margin: "0 0 4px" }} className="tr-app-routes-app-more-apps-h1">
         More apps from us
       </h1>

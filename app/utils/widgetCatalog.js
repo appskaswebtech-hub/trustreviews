@@ -58,7 +58,7 @@ export const WIDGETS = [
     key: "review_wall",
     purpose: "show",
     title: "All Reviews Page",
-    image: "/images/Review%20Wall%202.png",
+    image: "/images/Review%20Wall%20Page.png",
     description: "A full dedicated page showing all your store reviews in a searchable, filterable grid. Great for SEO — auto-injects AggregateRating schema for Google star snippets.",
     href: "/app/widgets/review-wall",
     blockHandle: "review-wall",
@@ -136,7 +136,7 @@ export const WIDGETS = [
   {
     key: "reviews_summary",
     purpose: "write",
-    title: "Rating Summary + Write a Review",
+    title: "Summary + Write a Review",
     image: "/images/Reviews%20Summary.png",
     description: "Rating breakdown, review list with sort and pagination, trust badges and a Write a Review button — everything in one block.",
     href: "/app/widgets/reviews-summary",
@@ -226,7 +226,7 @@ export const WIDGETS = [
   {
     key: "summary_list",
     purpose: "show",
-    title: "Rating Summary + Reviews List",
+    title: "Rating Summary + List",
     image: "/images/summary-list.png",
     description: "Rating breakdown panel beside a full review list — position the summary left, right, top, or bottom.",
     href: "/app/widgets/summary_list",
@@ -362,7 +362,7 @@ export const WIDGETS = [
   {
     key: "all_reviews_counter",
     purpose: "stars",
-    title: "Store Rating & Review Count",
+    title: "Store Rating & Count",
     image: "/images/All%20Reviews%20Counter.png",
     description: "Show the total number of reviews you've received and their average rating.",
     href: "/app/widgets/all_reviews_counter",
@@ -372,12 +372,13 @@ export const WIDGETS = [
   {
     key: "collection_ratings",
     purpose: "stars",
-    title: "Collection Page Star Rating",
+    title: "Collection Star Ratings",
     description: "Star ratings under the product name on every product card — collection pages, featured collection and featured product on the home page, search results and related products.",
     href: "/app/widgets",
     // An app embed, not a block: switched on once in Theme Editor → App embeds,
     // where its colors, size, text and on/off per page type are set.
     embedHandle: "collection-ratings",
+    image: "/images/Collection%20Star%20Ratings.png",
     bg: "linear-gradient(135deg,#fff4d6,#fde3a1)",
     badge: "NEW",
   },

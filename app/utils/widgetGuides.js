@@ -46,7 +46,7 @@ const DETAILS = {
   },
   ai_reviews_summary: {
     where: "Product page — under the Add to cart / Buy buttons. A short AI-written summary of what customers say.",
-    tip: "Generate the summary for a product from the AI Reviews Summary page first — the block stays hidden until a summary exists.",
+    tip: "Generate the summary for a product from the AI Review Summary page first — the block stays hidden until a summary exists.",
   },
   reviews_summary: {
     where: "Product page — its own section: rating breakdown, review list, sort, pagination and the Write a Review button.",

@@ -83,6 +83,127 @@ model Store {
   freeUpsellShown Boolean @default(false)
 }
 
+// Moderation log / edit history of one review (admin review detail page).
+// "before"/"after" keep the original text when a review or reply is edited.
+model ReviewEvent {
+  id        Int      @id @default(autoincrement())
+  reviewId  Int
+  review    Review   @relation(fields: [reviewId], references: [id], onDelete: Cascade)
+  action    String   // approved | rejected | edited | replied | reply_removed | tagged | product_assigned
+  before    String?  @db.Text
+  after     String?  @db.Text
+  note      String?
+  createdAt DateTime @default(now())
+
+  @@index([reviewId, createdAt])
+}
+
+// Latest AI improvement report per store (dashboard). Items are a JSON array
+// of { title, detail } built from the store's 1-3 star reviews.
+model AiInsightReport {
+  id          Int      @id @default(autoincrement())
+  shop        String   @unique
+  items       Json
+  reviewCount Int      @default(0)
+  periodDays  Int      @default(90)
+  generatedAt DateTime @default(now())
+}
+
+// Storefront widget views and clicks per day (tr-track.js). Counts only:
+// nothing about the shopper is stored.
+model WidgetStat {
+  id        Int      @id @default(autoincrement())
+  shop      String
+  widgetKey String
+  day       DateTime @db.Date
+  views     Int      @default(0)
+  clicks    Int      @default(0)
+
+  @@unique([shop, widgetKey, day])
+  @@index([shop, day])
+}
+
+// What the app adds to storefront page load, per day, from a 1-in-10 sample
+// of page views (tr-track.js): review request times and widget file sizes.
+model WidgetSpeed {
+  id          Int      @id @default(autoincrement())
+  shop        String
+  day         DateTime @db.Date
+  samples     Int      @default(0) // page views measured
+  apiCount    Int      @default(0) // review requests measured
+  apiMsTotal  Int      @default(0)
+  apiSlow     Int      @default(0) // requests over 1 second
+  fileSamples Int      @default(0) // page views where widget files were measured
+  bytesTotal  Int      @default(0)
+  fileMsTotal Int      @default(0)
+
+  @@unique([shop, day])
+}
+
+// Design A/B test on one showcase widget: half the shoppers see the saved
+// design (styleA), half styleB. Views/clicks per design from tr-track.js.
+model WidgetAbTest {
+  id        Int       @id @default(autoincrement())
+  shop      String
+  widgetKey String
+  styleA    String
+  styleB    String
+  status    String    @default("running") // running | ended
+  winner    String?   // a | b, chosen by the merchant when ending
+  viewsA    Int       @default(0)
+  clicksA   Int       @default(0)
+  viewsB    Int       @default(0)
+  clicksB   Int       @default(0)
+  startedAt DateTime  @default(now())
+  endedAt   DateTime?
+
+  @@index([shop, status])
+}
+
+// Multi-store sync: reviews of sourceShop are copied into targetShop for
+// products with the same handle (utils/storeSync.server.js).
+model StoreLink {
+  id           Int       @id @default(autoincrement())
+  sourceShop   String
+  targetShop   String
+  publish      Boolean   @default(true) // copied reviews go live right away
+  createdAt    DateTime  @default(now())
+  lastSyncedAt DateTime?
+  lastResult   Json?
+
+  @@unique([sourceShop, targetShop])
+  @@index([targetShop])
+}
+
+// One-time code a store shows so another store of the same merchant can link.
+model StoreLinkCode {
+  id        Int      @id @default(autoincrement())
+  shop      String   @unique
+  code      String   @unique
+  expiresAt DateTime
+}
+
+// Which review in the target store is the copy of which source review.
+model SyncedReview {
+  id             Int @id @default(autoincrement())
+  linkId         Int
+  sourceReviewId Int
+  targetReviewId Int
+
+  @@unique([linkId, sourceReviewId])
+  @@index([targetReviewId])
+}
+
+// AI topic heatmap (products x topics), one per store. rows/tagged in data.
+model AiTopicReport {
+  id          Int      @id @default(autoincrement())
+  shop        String   @unique
+  data        Json
+  reviewCount Int      @default(0)
+  periodDays  Int      @default(90)
+  generatedAt DateTime @default(now())
+}
+
 model Product {
   id               Int          @id @default(autoincrement())
   storeId          Int
@@ -143,11 +264,15 @@ model Review {
   hideReason  String?                 // set when status=rejected via the "hide with reason" flow
   tags        String?                 // comma-separated free-form tags
   source      String       @default("storefront") // "storefront" | "imported"
+  // True only when matched to a real order: written from a review request
+  // link (signed order token) or imported with a "verified" column.
+  isVerified  Boolean      @default(false)
   sentiment   String?                 // "positive" | "neutral" | "negative" — set by AI sentiment analysis
   sentimentAt DateTime?
 
   translations ReviewTranslation[]
   votes        ReviewVote[]
+  events       ReviewEvent[]
 
   @@index([storeId, status, createdAt])
   @@index([storeId, productId, status, createdAt])
@@ -304,6 +429,7 @@ model ReviewCoupon {
   enabled   Boolean  @default(false)
   code      String   @default("")
   message   String?  @db.Text
+  mediaOnly Boolean  @default(false) // only reviews with a photo or video earn the code
   createdAt DateTime @default(now())
   updatedAt DateTime @updatedAt
 }
@@ -414,6 +540,22 @@ model GoogleBusinessConnection {
   lastSyncError  String?
   createdAt      DateTime  @default(now())
   updatedAt      DateTime  @updatedAt
+}
+
+// One row per Google Business Profile sync run (manual, daily cron, or the
+// first sync right after connecting). Shown as "Sync history" in the admin.
+model GoogleSyncLog {
+  id         Int       @id @default(autoincrement())
+  shop       String
+  trigger    String    @default("manual") // manual | auto | connect
+  status     String    @default("running") // running | success | error
+  imported   Int       @default(0)
+  removed    Int       @default(0)
+  error      String?   @db.Text
+  startedAt  DateTime  @default(now())
+  finishedAt DateTime?
+
+  @@index([shop, startedAt])
 }
 
 // Instagram / Facebook account a merchant connected to pull reels and videos
@@ -573,6 +715,11 @@ model Widget {
   popupEnabled  Boolean @default(false)
   popupDelay    Int     @default(5000)
 
+  // Clean designs (trl_*, assets/trust-layouts.js)
+  minRating     Int     @default(1)      // lowest star rating shown (summary still counts every review)
+  perPage       Int     @default(5)      // list designs: reviews shown before "Show more"
+  floatingSide  String  @default("left") // pop-up / side tab: "left" | "right"
+
   createdAt     DateTime @default(now())
   updatedAt     DateTime @updatedAt
 
@@ -612,4 +759,41 @@ model AppFeedbackPrompt {
   dismissedAt DateTime?
   submittedAt DateTime?
   updatedAt   DateTime  @default(now()) @updatedAt
+}
+
+// Review request emails (Review requests page, Advanced plan). The app reads
+// fulfilled orders (optional read_orders scope) and, after the chosen delay,
+// sends a "Review Request" event to the shop's Klaviyo / Shopify Flow, which
+// sends the actual email.
+model ReviewRequestSetting {
+  id           String    @id @default(cuid())
+  shop         String    @unique
+  enabled      Boolean   @default(false)
+  delayDays    Int       @default(7)
+  askForMedia  Boolean   @default(true)
+  startedAt    DateTime? // orders fulfilled before this are never asked
+  checkedUntil DateTime? // orders updated before this have been read
+  lastRunAt    DateTime?
+  lastError    String?   @db.Text
+  createdAt    DateTime  @default(now())
+  updatedAt    DateTime  @updatedAt
+}
+
+model ReviewRequest {
+  id          Int       @id @default(autoincrement())
+  shop        String
+  orderId     String
+  orderName   String
+  email       String
+  customer    String    @default("")
+  products    Json      // [{ productId, title, url, image }]
+  fulfilledAt DateTime
+  sendAfter   DateTime
+  status      String    @default("pending") // pending | sent | skipped | failed
+  note        String?
+  sentAt      DateTime?
+  createdAt   DateTime  @default(now())
+
+  @@unique([shop, orderId])
+  @@index([shop, status, sendAfter])
 }

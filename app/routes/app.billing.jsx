@@ -24,7 +24,7 @@ import {
 
 } from "../billing.server";
 
-import { BRAND } from "../utils/brand";
+import { SettingsPage, Strong, Sub, flag } from "../components/SettingsParts";
 
 import { confirmDialog } from "../utils/dialogs";
 import { useActionFeedback } from "../utils/useActionFeedback";
@@ -162,15 +162,18 @@ export const action = async ({ request }) => {
 
     // on return and confirms the real state from Shopify.
 
-    await db.shopPlan.upsert({
-
-      where: { shop: session.shop },
-
-      update: { subscriptionId, status: "pending" },
-
-      create: { shop: session.shop, plan: "free", subscriptionId, status: "pending" },
-
-    });
+    // A store that is already on an active Advanced plan keeps it (and its
+    // subscription id) while the new charge waits for approval; the webhook
+    // and syncSubscriptionStatus switch it over once Shopify confirms.
+    const existing = await db.shopPlan.findUnique({ where: { shop: session.shop } });
+    const alreadyPaying = existing?.plan === "advanced" && existing?.status === "active";
+    if (!alreadyPaying) {
+      await db.shopPlan.upsert({
+        where: { shop: session.shop },
+        update: { subscriptionId, status: "pending" },
+        create: { shop: session.shop, plan: "free", subscriptionId, status: "pending" },
+      });
+    }
 
 
 
@@ -211,18 +214,6 @@ export const action = async ({ request }) => {
 
 
 /* ── Styles ── */
-
-const C = {
-
-  bg: "#F1F1F1", surface: "#ffffff", border: "#e5e4ec",
-
-  text: BRAND.navy, muted: "#5C5F62", accent: BRAND.blue,
-
-  onAccent: BRAND.onBlue, accentText: BRAND.blueText,
-
-};
-
-
 
 /* ── Page ── */
 
@@ -280,775 +271,91 @@ export default function BillingPage() {
 
 
 
-  return (
-
-    // <div style={{
-
-    //   fontFamily: "var(--app-font-family)",
-
-    //   background: C.bg,
-
-    //   minHeight: "100vh",
-
-    //   padding: "48px 28px",
-
-    // }} className="tr-app-routes-app-billing-div-3">
-
-    //   <div style={{ maxWidth: 760, margin: "0 auto" }} className="tr-app-routes-app-billing-div-4">
-
-    //     <h1 style={{ fontSize: 26, fontWeight: 600, color: C.text, margin: "0 0 8px" }} className="tr-app-routes-app-billing-h1-5">
-
-    //       Pricing
-
-    //     </h1>
-
-    //     <p style={{ fontSize: 13, color: C.muted, margin: "0 0 28px" }} className="tr-app-routes-app-billing-p-6">
-
-    //       Choose the plan that fits your store.
-
-    //     </p>
-
-
-
-    //     {devStore && (
-
-    //       <div style={{
-
-    //         background: "#eff6ff", border: "1px solid #93c5fd", borderRadius: 10,
-
-    //         padding: "12px 18px", marginBottom: 24, fontSize: 13,
-
-    //         color: "#1e40af", fontWeight: 600,
-
-    //       }} className="tr-app-routes-app-billing-div-7">
-
-    //         Development store detected — <strong className="tr-app-routes-app-billing-strong-8">Advanced plan is free</strong> for development and testing.
-
-    //       </div>
-
-    //     )}
-
-
-
-    //     {!devStore && isAdvanced && (
-
-    //       <div style={{
-
-    //         background: "#ecfdf5", border: "1px solid #6ee7b7", borderRadius: 10,
-
-    //         padding: "12px 18px", marginBottom: 24, fontSize: 13,
-
-    //         color: "#065f46", fontWeight: 600,
-
-    //       }} className="tr-app-routes-app-billing-div-9">
-
-    //         ✓ You are currently on the <strong className="tr-app-routes-app-billing-strong-10">Advanced</strong> plan.
-
-    //       </div>
-
-    //     )}
-
-
-
-    //     <div style={{ display: "flex", gap: 20, flexWrap: "wrap", marginBottom: 28 }} className="tr-app-routes-app-billing-div-11">
-
-    //       <PlanCard
-
-    //         name="Free"
-
-    //         price={null}
-
-    //         features={[
-
-    //           "All core review widgets & group products",
-
-    //           "Review Wall, Homepage Reviews (5 layouts)",
-
-    //           "Questions & Answers widget",
-
-    //           "CSV import/export, bulk moderation actions",
-
-    //           "15-language storefront",
-
-    //           "Custom CSS/JS code injection",
-
-    //           "PageFly & GemPages support",
-
-    //           "SEO Schema & Tags",
-
-    //         ]}
-
-    //         isCurrent={!isAdvanced}
-
-    //         badge={null}
-
-    //         action={
-
-    //           devStore ? null
-
-    //           : isAdvanced
-
-    //             ? { label: "Downgrade to Free", onClick: handleCancel, variant: "outline" }
-
-    //             : null
-
-    //         }
-
-    //         isLoading={isLoading}
-
-    //       />
-
-    //       <PlanCard
-
-    //         name="Advanced"
-
-    //         price={9.99}
-
-    //         features={[
-
-    //           "Priority customer support",
-
-    //           "Automatic feature updates",
-
-    //           "High-performance and scalable setup",
-
-    //           "Review-Reward Coupon thank-you discount",
-
-    //           "All integrations — Klaviyo, Mailchimp, etc.",
-
-    //           "Custom Template Builder — 20+ blocks",
-
-    //           "Everything in Free, plus:",
-
-    //           "Google Reviews — Business Profile sync",
-
-    //         ]}
-
-    //         isCurrent={isAdvanced}
-
-    //         badge={devStore ? "FREE FOR DEV STORES" : null}
-
-    //         action={
-
-    //           devStore ? null
-
-    //           : !isAdvanced
-
-    //             ? { label: "Upgrade to Advanced", onClick: handleSubscribe, variant: "primary" }
-
-    //             : null
-
-    //         }
-
-    //         isLoading={isLoading}
-
-    //         footer="10-day free trial"
-
-    //       />
-
-    //     </div>
-
-
-
-    //     <p style={{ fontSize: 13, color: C.muted }} className="tr-app-routes-app-billing-p-12">
-
-    //       All charges are billed in USD. Recurring and usage-based charges are billed every 30 days.
-
-    //     </p>
-
-    //   </div>
-
-    // </div>
-
-    <div
-
-  style={{
-
-    fontFamily: "var(--app-font-family)",
-
-    background:
-
-      "#F1F1F1",
-
-    minHeight: "100vh",
-
-    padding: "44px 28px 56px",
-
-  }}
-
-  className="tr-app-routes-app-billing-div-3"
-
->
-
-  <div
-
-    style={{
-
-      maxWidth: 940,
-
-      margin: "0 auto",
-
-      background: "rgba(255,255,255,.72)",
-
-      border: "1px solid #D5E6FB",
-
-      borderRadius: 24,
-
-      padding: "34px",
-
-      boxShadow: "0 18px 50px rgba(16,34,74,.09)",
-
-      backdropFilter: "blur(12px)",
-
-    }}
-
-    className="tr-app-routes-app-billing-div-4"
-
-  >
-
-    <h1
-
-      style={{
-
-        fontSize: 32,
-
-        fontWeight: 800,
-
-        color: "#10224A",
-
-        margin: "0 0 7px",
-
-        textAlign: "center",
-
-        letterSpacing: "-.035em",
-
-        lineHeight: 1.15,
-
-      }}
-
-      className="tr-app-routes-app-billing-h1-5"
-
-    >
-
-      Pricing
-
-    </h1>
-
-
-
-    <p
-
-      style={{
-
-        fontSize: 14,
-
-        color: "#5C5F62",
-
-        margin: "0 0 30px",
-
-        textAlign: "center",
-
-        lineHeight: 1.6,
-
-      }}
-
-      className="tr-app-routes-app-billing-p-6"
-
-    >
-
-      Choose the plan that fits your store.
-
-    </p>
-
-
-
-    {devStore && (
-
-      <div
-
-        style={{
-
-          background: "linear-gradient(135deg,#EAF3FE 0%,#FFFFFF 100%)",
-
-          border: "1px solid #2A74C9",
-
-          borderRadius: 12,
-
-          padding: "12px 16px",
-
-          marginBottom: 22,
-
-          fontSize: 12.8,
-
-          color: "#10224A",
-
-          fontWeight: 650,
-
-          textAlign: "center",
-
-          boxShadow: "0 6px 18px rgba(16,34,74,.07)",
-
-        }}
-
-        className="tr-app-routes-app-billing-div-7"
-
-      >
-
-        Development store detected —{" "}
-
-        <strong
-
-          className="tr-app-routes-app-billing-strong-8"
-
-          style={{
-
-            fontWeight: 800,
-
-            color: "#10224A",
-
-          }}
-
-        >
-
-          Advanced plan is free
-
-        </strong>{" "}
-
-        for development and testing.
-
-      </div>
-
-    )}
-
-
-
-    {!devStore && isAdvanced && (
-
-      <div
-
-        style={{
-
-          background: "linear-gradient(135deg,#FFFFFF 0%,#EAF3FE 100%)",
-
-          border: "1px solid #B9D3E6",
-
-          borderRadius: 12,
-
-          padding: "12px 16px",
-
-          marginBottom: 22,
-
-          fontSize: 12.8,
-
-          color: "#10224A",
-
-          fontWeight: 650,
-
-          textAlign: "center",
-
-          boxShadow: "0 6px 18px rgba(16,34,74,.06)",
-
-        }}
-
-        className="tr-app-routes-app-billing-div-9"
-
-      >
-
-        ✓ You are currently on the{" "}
-
-        <strong
-
-          className="tr-app-routes-app-billing-strong-10"
-
-          style={{
-
-            fontWeight: 800,
-
-            color: "#10224A",
-
-          }}
-
-        >
-
-          Advanced
-
-        </strong>{" "}
-
-        plan.
-
-      </div>
-
-    )}
-
-
-
-    <div
-
-      style={{
-
-        display: "flex",
-
-        gap: 22,
-
-        flexWrap: "wrap",
-
-        marginBottom: 26,
-
-        alignItems: "stretch",
-
-        padding: "4px",
-
-        borderRadius: 20,
-
-        background:
-
-          "linear-gradient(135deg,rgba(234,243,254,.85),rgba(255,255,255,.65))",
-
-      }}
-
-      className="tr-app-routes-app-billing-div-11"
-
-    >
-
-      <PlanCard
-
-        name="Free"
-
-        price={null}
-
-        features={[
-
-          "All core review widgets & group products",
-
-          "Review Wall, Homepage Reviews (5 layouts)",
-
-          "Questions & Answers widget",
-
-          "CSV import/export, bulk moderation actions",
-
-          "15-language storefront",
-
-          "Custom CSS/JS code injection",
-
-          "PageFly & GemPages support",
-
-          "SEO Schema & Tags",
-
-        ]}
-
-        isCurrent={!isAdvanced}
-
-        badge={null}
-
-        action={
-
-          devStore
-
-            ? null
-
-            : isAdvanced
-
-            ? {
-
-                label: "Downgrade to Free",
-
-                onClick: handleCancel,
-
-                variant: "outline",
-
-              }
-
-            : null
-
-        }
-
-        isLoading={isLoading}
-
-      />
-
-
-
-      <PlanCard
-
-        name="Advanced"
-
-        price={9.99}
-
-        originalPrice={null}
-
-        features={[
-
-          "Priority customer support",
-
-          "Automatic feature updates",
-
-          "High-performance and scalable setup",
-
-          "Review-Reward Coupon thank-you discount",
-
-          "All integrations — Klaviyo, Mailchimp, etc.",
-
-          "Custom Template Builder — 20+ blocks",
-
-          "Everything in Free, plus:",
-
-          "Google Reviews — Business Profile sync",
-
-        ]}
-
-        isCurrent={isAdvanced}
-
-        badge={devStore ? "FREE FOR DEV STORES" : null}
-
-        action={
-
-          devStore
-
-            ? null
-
-            : !isAdvanced
-
-            ? {
-
-                label: "Upgrade to Advanced",
-
-                onClick: handleSubscribe,
-
-                variant: "primary",
-
-              }
-
-            : null
-
-        }
-
-        isLoading={isLoading}
-
-        footer="10-day free trial"
-
-      />
-
-    </div>
-
-
-
-    <p
-
-      style={{
-
-        fontSize: 14,
-
-        color: "#5C5F62",
-
-        margin: 0,
-
-        textAlign: "center",
-
-        lineHeight: 1.6,
-
-        padding: "11px 14px",
-
-        background: "#F7FAFC",
-
-        border: "1px solid #D5E6FB",
-
-        borderRadius: 10,
-
-      }}
-
-      className="tr-app-routes-app-billing-p-12"
-
-    >
-
-      All charges are billed in USD. Recurring and usage-based charges are billed every 30 days.
-
-    </p>
-
-  </div>
-
-</div>
-
-  );
-
-}
-
-
-
-/* ── Plan Card ── */
-
-function PlanCard({ name, price, originalPrice, features, isCurrent, badge, action, isLoading, footer }) {
+  const plans = [
+    {
+      id: "free",
+      name: "Free",
+      price: "Free",
+      features: FREE_FEATURES,
+      current: !isAdvanced,
+      button: !devStore && isAdvanced ? { label: "Downgrade to Free", onClick: handleCancel } : null,
+    },
+    {
+      id: "advanced",
+      name: "Advanced",
+      price: "$9.99",
+      period: "month",
+      trial: "10-day free trial",
+      features: ADVANCED_FEATURES,
+      current: isAdvanced,
+      badge: devStore ? "Free for development stores" : null,
+      button: !devStore && !isAdvanced ? { label: "Upgrade to Advanced", onClick: handleSubscribe, primary: true } : null,
+    },
+  ];
 
   return (
-
-    <div style={{
-
-      flex: "1 1 300px",
-
-      background: "#fff",
-
-      borderRadius: 14,
-
-      border: `1px solid ${isCurrent ? "#111827" : "#e8e8e4"}`,
-
-      boxShadow: isCurrent ? "0 0 0 2px #111827" : "0 1px 4px rgba(0,0,0,.06)",
-
-      position: "relative",
-
-    }} className="tr-app-routes-app-billing-div-13">
-
-      <div style={{ padding: "28px 24px 24px" }} className="tr-app-routes-app-billing-div-14">
-
-      {isCurrent && !badge && (
-
-        <span style={{
-
-          position: "absolute", top: -11, left: 20,
-
-          background: "#111827", color: "#fff",
-
-          fontSize: 11, fontWeight: 600, borderRadius: 20, padding: "3px 12px",
-
-          letterSpacing: ".04em",
-
-        }} className="tr-app-routes-app-billing-span-15">CURRENT PLAN</span>
-
+    <SettingsPage
+      title="Billing"
+      intro="Choose the plan that fits your store."
+      badge={!devStore && <s-badge tone="success">{`You're on ${isAdvanced ? "Advanced" : "Free"}`}</s-badge>}
+    >
+      {devStore && (
+        <s-banner tone="info">
+          <s-paragraph>Development store detected: the <b>Advanced plan is free</b> for development and testing.</s-paragraph>
+        </s-banner>
       )}
-
-      {badge && (
-
-        <span style={{
-
-          position: "absolute", top: -11, left: 20,
-
-          background: "#1d4ed8", color: "#fff",
-
-          fontSize: 11, fontWeight: 600, borderRadius: 20, padding: "3px 12px",
-
-          letterSpacing: ".04em",
-
-        }} className="tr-app-routes-app-billing-span-16">{badge}</span>
-
-      )}
-
-
-
-      <div style={{ fontSize: 14, color: "#5C5F62", marginBottom: 4 }} className="tr-app-routes-app-billing-div-17">{name}</div>
-
-      <div style={{ fontSize: 36, fontWeight: 600, color: "#17171c", marginBottom: 24, lineHeight: 1.1 }} className="tr-app-routes-app-billing-div-18">
-
-        {price === null ? "Free" : (
-
-          <>
-
-            {originalPrice && (
-
-              <span style={{ fontSize: 20, fontWeight: 600, color: "#5C5F62", textDecoration: "line-through", marginRight: 8 }}>
-
-                ${originalPrice.toFixed(2)}
-
-              </span>
-
-            )}
-
-            <span style={{ color: originalPrice ? "#107837" : "#17171c" }}>${price.toFixed(2)}</span>
-
-            <span style={{ fontSize: 14, fontWeight: 500, color: "#5C5F62" }} className="tr-app-routes-app-billing-span-19"> / month</span>
-
-          </>
-
-        )}
-
-      </div>
-
-
-
-      <div style={{ fontSize: 13, fontWeight: 600, color: "#17171c", marginBottom: 10 }} className="tr-app-routes-app-billing-div-20">Features</div>
-
-      <ul style={{ listStyle: "none", padding: 0, margin: "0 0 24px", display: "flex", flexDirection: "column", gap: 7 }} className="tr-app-routes-app-billing-ul-21">
-
-        {features.map((f, i) => (
-
-          <li key={i} style={{ fontSize: 14, color: "#374151", display: "flex", alignItems: "flex-start", gap: 7 }} className="tr-app-routes-app-billing-li-22">
-
-            <span style={{ color: "#111827", fontWeight: 600, flexShrink: 0 }} className="tr-app-routes-app-billing-span-23">✓</span>
-
-            {f}
-
-          </li>
-
+      <s-grid gridTemplateColumns="repeat(auto-fit, minmax(250px, 1fr))" gap="base">
+        {plans.map((plan) => (
+          <s-section key={plan.id} accessibilityLabel={`${plan.name} plan`}>
+            <s-stack gap="base">
+              <s-grid gridTemplateColumns="1fr auto" alignItems="center" gap="small-200">
+                <s-heading>{plan.name}</s-heading>
+                {plan.badge ? <s-badge tone="info">{plan.badge}</s-badge> : plan.current ? <s-badge tone="success">Current plan</s-badge> : <span />}
+              </s-grid>
+              <span><b style={{ fontSize: 28, lineHeight: "34px" }}>{plan.price}</b> {plan.period && <Sub>/ {plan.period}</Sub>}</span>
+              {plan.trial && <Sub>{plan.trial}</Sub>}
+              {plan.button ? (
+                <s-button variant={plan.button.primary ? "primary" : "secondary"} loading={flag(isLoading)} onClick={plan.button.onClick}>{plan.button.label}</s-button>
+              ) : (
+                <s-button disabled="">{plan.current ? "Current plan" : plan.name}</s-button>
+              )}
+              <s-divider />
+              <Strong>Features</Strong>
+              {plan.features.map((f) => (
+                <s-grid key={f} gridTemplateColumns="auto 1fr" gap="small-200" alignItems="start">
+                  <s-icon type="check" tone="success" />
+                  <s-text>{f}</s-text>
+                </s-grid>
+              ))}
+            </s-stack>
+          </s-section>
         ))}
-
-      </ul>
-
-
-
-      {action && (
-
-        <button
-
-          onClick={action.onClick}
-
-          disabled={isLoading}
-
-          style={{
-
-            width: "100%",
-
-            border: action.variant === "primary" ? "none" : "1.5px solid #111827",
-
-            borderRadius: 9,
-
-            padding: "15px 0",
-
-            fontSize: 16,
-
-            fontWeight: 600,
-
-            cursor: isLoading ? "wait" : "pointer",
-
-            // background: action.variant === "primary" ? "#111827" : "#fff",
-
-             background:
-
-                "#303030",
-
-            color: action.variant === "primary" ? "#fff" : "#fff",
-
-            transition: "opacity .15s",
-
-            opacity: isLoading ? 0.6 : 1,
-
-          }}
-
-         className="tr-app-routes-app-billing-button-24">
-
-          {isLoading ? "Please wait…" : action.label}
-
-        </button>
-
-      )}
-
-      </div>
-
-      {footer && (
-
-        <div style={{
-
-          padding: "12px 24px", background: "#f8f9fc", borderTop: "1px solid #e8e8e4",
-
-          fontSize: 13, color: "#5C5F62", borderBottomLeftRadius: 13, borderBottomRightRadius: 13,
-
-        }} className="tr-app-routes-app-billing-div-25">
-
-          {footer}
-
-        </div>
-
-      )}
-
-    </div>
-
+      </s-grid>
+      <Sub>All charges are billed in USD. Recurring and usage-based charges are billed every 30 days.</Sub>
+    </SettingsPage>
   );
-
 }
 
+const FREE_FEATURES = [
+  "All core review widgets & group products",
+  "Review Wall, Homepage Reviews (5 layouts)",
+  "Questions & Answers widget",
+  "CSV import/export, bulk moderation actions",
+  "15-language storefront",
+  "PageFly & GemPages support",
+  "SEO Schema & Tags",
+];
+const ADVANCED_FEATURES = [
+  "Everything in Free, plus:",
+  "Google Reviews — Business Profile sync",
+  "Custom Template Builder — 20+ blocks",
+  "Custom CSS/JS code injection",
+  "Review-Reward Coupon thank-you discount",
+  "Photo/video-only reward coupons",
+  "Automatic review request emails (Klaviyo / Flow)",
+  "Multi-store review sync",
+  "All integrations — Klaviyo, Mailchimp, etc.",
+  "Priority customer support",
+  "Automatic feature updates",
+  "High-performance and scalable setup",
+];

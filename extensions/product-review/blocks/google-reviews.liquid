@@ -1,4 +1,4 @@
-<div id="google-reviews-{{ block.id }}" class="google-reviews" style="display:none"></div>
+<div id="google-reviews-{{ block.id }}" class="google-reviews" data-tr-track="google_reviews" style="display:none"></div>
 
 <style class="tr-extensions-product-review-blocks-google-reviews-style-1">
 .google-reviews { box-sizing: border-box; }
@@ -35,6 +35,7 @@
 
 {% render 'widget-gate' %}
 
+<script src="{{ 'tr-track.js' | asset_url }}" defer></script>
 {% schema %}
 {
   "name": "Google Reviews",

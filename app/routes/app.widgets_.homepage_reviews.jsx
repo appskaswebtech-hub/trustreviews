@@ -127,7 +127,7 @@ const DS = {
 };
 
 const C = {
-  bg: "#F1F1F1", surface: "#fff", border: "#e5e4ec",
+  bg: "#F1F1F1", surface: "#fff", border: "#e3e3e3",
   text: BRAND.navy, muted: "#5C5F62", accent: BRAND.blue,
   green: "#1f7a4d", greenLt: "#e7f4ec",
   onAccent: BRAND.onBlue, accentText: BRAND.blueText,
@@ -843,7 +843,7 @@ export default function HomepageReviewsSettings() {
         top:auto !important;
         overflow:visible !important;
         border-right:none !important;
-        border-bottom:1px solid #D5E6FB !important;
+        border-bottom:1px solid #E3E3E3 !important;
         box-shadow:none !important;
       }
 
@@ -905,7 +905,7 @@ export default function HomepageReviewsSettings() {
     style={{
       minHeight: 68,
       background: "rgba(255,255,255,.97)",
-      borderBottom: "1px solid #D5E6FB",
+      borderBottom: "1px solid #E3E3E3",
       display: "flex",
       alignItems: "center",
       justifyContent: "space-between",
@@ -915,7 +915,7 @@ export default function HomepageReviewsSettings() {
       zIndex: 100,
       gap: 14,
       flexWrap: "wrap",
-      boxShadow: "0 4px 18px rgba(16,34,74,.055)",
+      boxShadow: "0 1px 0 rgba(26,26,26,.07), 0 0 0 1px rgba(26,26,26,.02)",
       backdropFilter: "blur(14px)",
       boxSizing: "border-box",
     }}
@@ -945,8 +945,8 @@ export default function HomepageReviewsSettings() {
           color: "#10224A",
           textDecoration: "none",
           background: "#F5F9FC",
-          border: "1px solid #D5E6FB",
-          boxShadow: "0 2px 7px rgba(16,34,74,.05)",
+          border: "1px solid #E3E3E3",
+          boxShadow: "0 1px 0 rgba(26,26,26,.07), 0 0 0 1px rgba(26,26,26,.02)",
         }}
       >
         <svg
@@ -1074,7 +1074,7 @@ export default function HomepageReviewsSettings() {
         width: 330,
         minWidth: 330,
         background: "#FFFFFF",
-        borderRight: "1px solid #D5E6FB",
+        borderRight: "1px solid #E3E3E3",
         overflowY: "auto",
         boxShadow: "5px 0 20px rgba(16,34,74,.035)",
         boxSizing: "border-box",
@@ -1105,7 +1105,7 @@ export default function HomepageReviewsSettings() {
               alignItems: "center",
               justifyContent: "center",
               background: "#EDF5FF",
-              border: "1px solid #D5E6FB",
+              border: "1px solid #E3E3E3",
               color: "#10224A",
               flexShrink: 0,
             }}
@@ -1226,7 +1226,7 @@ export default function HomepageReviewsSettings() {
                     //   s.layout === l.key
                     //     ? "#DCEBFC"
                     //     : "#F5F9FC",
-                    // border: "1px solid #D5E6FB",
+                    // border: "1px solid #E3E3E3",
                     fontSize: 16,
                     flexShrink: 0,
                   }}
@@ -1347,7 +1347,7 @@ export default function HomepageReviewsSettings() {
               width: "100%",
               minHeight: 40,
               padding: "9px 11px",
-              border: "1px solid #D5E6FB",
+              border: "1px solid #E3E3E3",
               borderRadius: 9,
               fontSize: 13,
               color: "#10224A",
@@ -1398,7 +1398,7 @@ export default function HomepageReviewsSettings() {
                   border:
                     s.headingAlign === a
                       ? "1.5px solid #2A74C9"
-                      : "1px solid #D5E6FB",
+                      : "1px solid #E3E3E3",
                   background:
                     s.headingAlign === a
                       ? "#EFF6FA"
@@ -1605,7 +1605,7 @@ export default function HomepageReviewsSettings() {
               width: "100%",
               minHeight: 40,
               padding: "9px 10px",
-              border: "1px solid #D5E6FB",
+              border: "1px solid #E3E3E3",
               borderRadius: 9,
               fontSize: 13,
               color: "#10224A",
@@ -1807,7 +1807,7 @@ export default function HomepageReviewsSettings() {
             "linear-gradient(135deg,#F2F7FF,#EAF3FE)",
           margin: 12,
           borderRadius: 12,
-          border: "1px solid #D5E6FB",
+          border: "1px solid #E3E3E3",
         }}
         className="tr-app-routes-app-widgets-homepage-reviews-div-134"
       >
@@ -1832,7 +1832,7 @@ export default function HomepageReviewsSettings() {
               justifyContent: "center",
               borderRadius: 8,
               background: "#FFFFFF",
-              border: "1px solid #D5E6FB",
+              border: "1px solid #E3E3E3",
               flexShrink: 0,
             }}
           >
@@ -1941,7 +1941,7 @@ export default function HomepageReviewsSettings() {
               color: "#526B7E",
               fontWeight: 650,
               background: "rgba(255,255,255,.72)",
-              border: "1px solid #D5E6FB",
+              border: "1px solid #E3E3E3",
               borderRadius: 999,
               padding: "5px 9px",
             }}
@@ -1974,7 +1974,7 @@ export default function HomepageReviewsSettings() {
         <div
           style={{
             background: "#FFFFFF",
-            border: "1px solid #D5E6FB",
+            border: "1px solid #E3E3E3",
             borderRadius: 18,
             padding: "clamp(10px,2vw,18px)",
             boxShadow:
@@ -1992,7 +1992,7 @@ export default function HomepageReviewsSettings() {
             padding: "clamp(14px,2.4vw,19px)",
             background: "#FFFFFF",
             borderRadius: 16,
-            border: "1px solid #D5E6FB",
+            border: "1px solid #E3E3E3",
             boxShadow:
               "0 9px 24px rgba(16,34,74,.055)",
           }}
@@ -2020,7 +2020,7 @@ export default function HomepageReviewsSettings() {
                 justifyContent: "center",
                 borderRadius: 9,
                 background: "#EAF3FE",
-                border: "1px solid #D5E6FB",
+                border: "1px solid #E3E3E3",
                 flexShrink: 0,
               }}
             >
@@ -2096,7 +2096,7 @@ export default function HomepageReviewsSettings() {
                   border:
                     s.layout === l.key
                       ? "1.5px solid #2A74C9"
-                      : "1px solid #D5E6FB",
+                      : "1px solid #E3E3E3",
                   background:
                     s.layout === l.key
                       ? "#EFF6FA"
@@ -2145,7 +2145,7 @@ export default function HomepageReviewsSettings() {
                       s.layout === l.key
                         ? "#DCEBFC"
                         : "#F2F7FF",
-                    border: "1px solid #D5E6FB",
+                    border: "1px solid #E3E3E3",
                   }}
                   className="tr-app-routes-app-widgets-homepage-reviews-div-149"
                 >

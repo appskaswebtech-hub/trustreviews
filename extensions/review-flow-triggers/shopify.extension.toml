@@ -68,3 +68,45 @@ description = "Fires when a review is approved by the merchant."
   key = "product id"
   name = "Product ID"
   type = "single_line_text_field"
+
+[[extensions]]
+name = "Review Request Due"
+handle = "review-request-due"
+uid = "2cbca603-6dde-4613-65a9-d2c52d542e8a72be6008"
+type = "flow_trigger"
+description = "Fires when an order's review request is due. Use it to email the customer a review link."
+
+  [[extensions.settings.fields]]
+  key = "customer email"
+  name = "Customer Email"
+  type = "single_line_text_field"
+
+  [[extensions.settings.fields]]
+  key = "customer name"
+  name = "Customer First Name"
+  type = "single_line_text_field"
+
+  [[extensions.settings.fields]]
+  key = "order name"
+  name = "Order Name"
+  type = "single_line_text_field"
+
+  [[extensions.settings.fields]]
+  key = "product names"
+  name = "Product Names"
+  type = "single_line_text_field"
+
+  [[extensions.settings.fields]]
+  key = "review link"
+  name = "Review Link"
+  type = "single_line_text_field"
+
+  [[extensions.settings.fields]]
+  key = "ask for photos"
+  name = "Ask For Photos"
+  type = "single_line_text_field"
+
+  [[extensions.settings.fields]]
+  key = "reward message"
+  name = "Reward Message"
+  type = "single_line_text_field"

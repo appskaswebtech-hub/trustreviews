@@ -177,7 +177,7 @@ export const action = async ({ request }) => {
 };
 
 const C = {
-  bg: "#F1F1F1", surface: "#ffffff", border: "#e5e4ec",
+  bg: "#F1F1F1", surface: "#ffffff", border: "#e3e3e3",
   text: BRAND.navy, muted: "#5C5F62",
   accent: BRAND.blue, accentLt: BRAND.blueLight,
   green: "#1f7a4d", greenLt: "#e7f4ec",

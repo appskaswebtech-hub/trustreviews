@@ -13,6 +13,10 @@ import { getStorefrontContent } from "../utils/social-video.server";
 import { withDemoData } from "../utils/demoReviews.server";
 import { getProductCards, productExists } from "../utils/productCards.server";
 import { allowRequest, clientKey, TOO_MANY_MESSAGE } from "../utils/rateLimit.server";
+import { recordWidgetEvents, recordWidgetSpeed } from "../utils/widgetStats.server";
+import { storefrontAbTest } from "../utils/abTests.server";
+import { unsavedWidgetSettings } from "../utils/widgetKeyDefaults";
+import { isVerifiedPurchase } from "../utils/verifiedReview.server";
 import { HAPPY_PAGE_DEFAULTS, isUntouchedWidgetRow } from "../utils/happyPageDefaults";
 
 const normalizeProductId = (value) => {
@@ -395,10 +399,11 @@ async function reviewsLoader({ request }) {
   // ── Google Reviews widget (Pro-gated; always served from cache) ───────────
   if (url.searchParams.get("type") === "google-reviews") {
     const isPro = await hasAdvancedAccess(shop);
-    if (!isPro) return Response.json({ configured: false });
+    // reason: shown as a note in the Theme Editor only (shoppers see nothing).
+    if (!isPro) return Response.json({ configured: false, reason: "plan" });
 
     const widget = await prisma.googleReviewsWidget.findUnique({ where: { shop } });
-    if (!widget?.placeId || !widget?.cachedRating) return Response.json({ configured: false });
+    if (!widget) return Response.json({ configured: false, reason: "setup" });
 
     const spacing = {
       fontFamily: widget.fontFamily,
@@ -427,13 +432,18 @@ async function reviewsLoader({ request }) {
     // If the merchant connected their Business Profile via OAuth, serve the
     // full, paginated review set from our own DB instead of the 5-review
     // Places API cache.
+    // Until the first sync has imported anything (or if Google API access is
+    // not approved yet), keep serving the Place ID reviews below.
     const businessConnection = await prisma.googleBusinessConnection.findUnique({ where: { shop } });
-    if (businessConnection?.connected) {
+    const fullReviewTotal = businessConnection?.connected
+      ? await prisma.googleFullReview.count({ where: { shop } })
+      : 0;
+    if (fullReviewTotal > 0) {
       const perPage = Math.max(1, Math.min(50, parseInt(url.searchParams.get("perPage")) || widget.reviewsPerPage || 5));
       const page = Math.max(0, parseInt(url.searchParams.get("page")) || 0);
 
       const [totalCount, reviews] = await Promise.all([
-        prisma.googleFullReview.count({ where: { shop } }),
+        Promise.resolve(fullReviewTotal),
         prisma.googleFullReview.findMany({
           where: { shop },
           orderBy: { createTime: "desc" },
@@ -442,13 +452,20 @@ async function reviewsLoader({ request }) {
         }),
       ]);
 
+      // No Place ID rating cached: use the average of the imported reviews.
+      let fullAverage = null;
+      if (widget.cachedRating == null) {
+        const agg = await prisma.googleFullReview.aggregate({ where: { shop, rating: { gt: 0 } }, _avg: { rating: true } });
+        fullAverage = agg?._avg?.rating != null ? Math.round(agg._avg.rating * 10) / 10 : null;
+      }
+
       return Response.json({
         configured: true,
         placeId: widget.placeId,
         style: widget.style,
         colors,
         spacing,
-        rating: widget.cachedRating,
+        rating: widget.cachedRating ?? fullAverage,
         reviewCount: totalCount,
         totalCount,
         page,
@@ -459,9 +476,11 @@ async function reviewsLoader({ request }) {
           text: r.text,
           relativeTime: r.createTime ? new Date(r.createTime).toLocaleDateString() : "",
         })),
-        displayName: widget.cachedDisplayName,
+        displayName: widget.cachedDisplayName || businessConnection.locationName,
       });
     }
+
+    if (!widget.placeId || !widget.cachedRating) return Response.json({ configured: false });
 
     return Response.json({
       configured: true,
@@ -599,6 +618,9 @@ async function reviewsLoader({ request }) {
         heading:         true,
         showHeading:     true,
         contentFilter:   true,
+        minRating:       true,
+        perPage:         true,
+        floatingSide:    true,
 
         fontFamily:      true,
         headingSize:     true,
@@ -649,6 +671,9 @@ async function reviewsLoader({ request }) {
     // on that plan (e.g. it saved it, then downgraded), silently substitute
     // the free default instead of serving the locked layout.
     let finalSettings = settings || {};
+    // Never saved in the app: use this widget's own design (slider, list,
+    // pop-up…) instead of letting the storefront fall back to the dark grid.
+    if (!settings) finalSettings = unsavedWidgetSettings(widgetKey) || {};
     // Happy Customers Page: shops that never saved its settings get its own layout.
     if (widgetKey === "happy_page" && (!settings || isUntouchedWidgetRow(settings))) {
       finalSettings = { ...finalSettings, ...HAPPY_PAGE_DEFAULTS };
@@ -674,12 +699,18 @@ async function reviewsLoader({ request }) {
     // Pro designs (utils/proWidgets.js): a shop without Advanced access gets the
     // list, and the widget falls back to a free design or hides itself. The
     // block's design override is chosen in the browser, so the check runs there.
-    const lockedStyles = (await hasAdvancedAccess(shop)) ? [] : [...PRO_WIDGET_STYLES];
+    const advanced = await hasAdvancedAccess(shop);
+    const lockedStyles = advanced ? [] : [...PRO_WIDGET_STYLES];
+    // Design A/B test (Advanced plan, utils/abTests.server.js): the widget
+    // shows design B to half of the shoppers. Only while the saved design is
+    // still the test's design A.
+    const abTest = advanced ? await storefrontAbTest(shop, widgetKey, finalSettings.defaultStyle) : null;
 
     return Response.json({
       settings: finalSettings,
       widgetKey,
       lockedStyles,
+      ...(abTest ? { abTest } : {}),
       language: widgetLanguage,
       translations: SLIDER_TRANSLATIONS[widgetLanguage] || SLIDER_TRANSLATIONS.en,
     });
@@ -731,7 +762,7 @@ async function reviewsLoader({ request }) {
           id: true, rating: true, comment: true, customer: true,
           title: true, likes: true, dislikes: true, createdAt: true,
           mediaUrl: true, mediaType: true, fileName: true,
-          reply: true, repliedAt: true,
+          reply: true, repliedAt: true, isVerified: true,
         },
         orderBy: { createdAt: "desc" },
         take: storeLimit,
@@ -793,7 +824,7 @@ async function reviewsLoader({ request }) {
         id: true, rating: true, comment: true, customer: true,
         title: true, likes: true, dislikes: true, createdAt: true,
         mediaUrl: true, mediaType: true, fileName: true,
-        reply: true, repliedAt: true, sentiment: true,
+        reply: true, repliedAt: true, sentiment: true, isVerified: true,
       },
       orderBy: { createdAt: "desc" },
     }),
@@ -806,6 +837,7 @@ async function reviewsLoader({ request }) {
   return Response.json({
     reviews: translatedReviews,
     total,
+    verifiedTotal: reviews.filter((r) => r.isVerified).length, // Verified Reviews Counter
     averageRating: summary._avg.rating || 0,
     page:  1,
     limit: reviews.length,
@@ -869,7 +901,7 @@ async function happyPage(shop, url) {
       select: {
         id: true, rating: true, comment: true, customer: true, title: true,
         likes: true, dislikes: true, createdAt: true, mediaUrl: true, mediaType: true,
-        reply: true, repliedAt: true,
+        reply: true, repliedAt: true, isVerified: true,
         product: { select: { shopifyProductId: true } },
       },
       orderBy: HAPPY_SORTS[sort],
@@ -985,6 +1017,17 @@ export async function action({ request }) {
     return Response.json({ success: false, message: "Invalid request" }, { status: 400 });
   }
 
+  // Widget view/click counts from tr-track.js (counts only, nothing about
+  // the shopper). Never fails the page: over the limit is just not counted.
+  if (data.type === "track") {
+    if (allowRequest("track", limitKey)) await recordWidgetEvents(shop, data.events);
+    return Response.json({ success: true });
+  }
+  if (data.type === "speed") {
+    if (allowRequest("track", limitKey)) await recordWidgetSpeed(shop, data);
+    return Response.json({ success: true });
+  }
+
   // Like / Dislike ("Was this review helpful?" voting)
   if (data.type === "like" || data.type === "dislike") {
     if (!allowRequest("vote", limitKey)) return tooMany();
@@ -1064,6 +1107,7 @@ export async function action({ request }) {
       customer:  normalizeCustomer(data.customer),
       status,
       source:    "storefront",
+      isVerified: await isVerifiedPurchase(shop, data.orderToken, normalizeProductId(data.productId)),
       mediaUrl,
       mediaType,
       fileName:  mediaUrl ? mediaUrl.split("/").pop() : null,
@@ -1091,9 +1135,14 @@ export async function action({ request }) {
   let coupon = null;
   if (couponSettings?.enabled && couponSettings.code && reviewerEmail && (await hasAdvancedAccess(shop))) {
     const earlier = await prisma.review.count({
-      where: { storeId: scopedProduct.storeId, email: reviewerEmail, source: "storefront", id: { not: review.id } },
+      where: {
+        storeId: scopedProduct.storeId, email: reviewerEmail, source: "storefront", id: { not: review.id },
+        // Photo/video-only coupon: an earlier text-only review doesn't use up the code.
+        ...(couponSettings.mediaOnly ? { mediaUrl: { not: null } } : {}),
+      },
     });
-    if (earlier === 0) coupon = { code: couponSettings.code, message: couponSettings.message };
+    // "Only reviews with a photo or video" (Review Coupon page) — off for existing stores.
+    if (earlier === 0 && (!couponSettings.mediaOnly || review.mediaUrl)) coupon = { code: couponSettings.code, message: couponSettings.message };
   }
 
   return Response.json({ success: true, review, coupon }, { status: 201 });

@@ -1,22 +1,23 @@
 // app/routes/app.integrations_.$provider.jsx
 import { useEffect, useRef, useState } from "react";
-import { useLoaderData, useFetcher, redirect } from "react-router";
-import BackLink from "../components/BackLink";
+import { useLoaderData, useFetcher, useNavigate, redirect } from "react-router";
 import { authenticate } from "../shopify.server";
 import db from "../db.server";
-import { PROVIDER_META, GOOGLE_PROVIDER_KEYS } from "../utils/providers";
+import { PROVIDER_META, GOOGLE_PROVIDER_KEYS, AI_PROVIDER_KEYS } from "../utils/providers";
 import { APP_SETTINGS, isSettingOn } from "../utils/appSettings.server";
 import { TESTERS, getMailchimpLists } from "../utils/integrations.server";
 import { syncAllApprovedReviews } from "../utils/google-merchant.server";
 import { generateFeedToken, buildFeedUrl } from "../utils/google-feed.server";
 import { hasAdvancedAccess } from "../utils/planGuard.server";
 import AdvancedPaywall from "../components/AdvancedPaywall";
-import { BRAND } from "../utils/brand";
 import { confirmDialog, notify } from "../utils/dialogs";
 import ResultBanner from "../components/ResultBanner";
 import { useActionFeedback } from "../utils/useActionFeedback";
 import SaveBar from "../components/SaveBar";
 import LocalDate from "../components/LocalDate";
+import PolarisSelect from "../components/PolarisSelect";
+import { PTextField } from "../components/PolarisFields";
+import { Card, Code, Mono, ProviderLogo, SettingsPage, Steps, Strong, Sub, flag, row } from "../components/SettingsParts";
 
 function maskKey(key) {
   if (!key || key.length <= 10) return "••••••••";
@@ -32,7 +33,9 @@ export const loader = async ({ request, params }) => {
     throw redirect("/app/integrations");
   }
 
-  const isPro = await hasAdvancedAccess(session.shop);
+  // AI providers are open on every plan: the Free AI summary widget runs on
+  // the merchant's own AI key too. Every other integration is Advanced.
+  const isPro = AI_PROVIDER_KEYS.includes(providerKey) || (await hasAdvancedAccess(session.shop));
   if (!isPro) return { providerKey, provider: meta, isPro };
 
   const integration = await db.integration.findUnique({
@@ -81,7 +84,7 @@ export const action = async ({ request, params }) => {
     return { ok: false, message: "This integration isn't available right now." };
   }
 
-  const isPro = await hasAdvancedAccess(session.shop);
+  const isPro = AI_PROVIDER_KEYS.includes(providerKey) || (await hasAdvancedAccess(session.shop));
   if (!isPro) return { ok: false, message: "Integrations require the Advanced plan." };
 
   const formData = await request.formData();
@@ -146,7 +149,7 @@ export const action = async ({ request, params }) => {
     const apiKey = String(formData.get("apiKey") || "").trim();
     const listId = String(formData.get("listId") || "").trim();
     if (!apiKey) return { ok: false, message: "Enter an API key." };
-    if (meta.requiresListId && !listId) return { ok: false, message: `Enter your ${meta.listIdLabel || "value"}.` };
+    if (meta.requiresListId && !meta.listIdOptional && !listId) return { ok: false, message: `Enter your ${meta.listIdLabel || "value"}.` };
 
     await db.integration.upsert({
       where,
@@ -190,49 +193,50 @@ export const action = async ({ request, params }) => {
   return null;
 };
 
-const C = {
-  bg: "#F1F1F1", surface: "#ffffff", border: "#e5e4ec",
-  text: BRAND.navy, muted: "#5C5F62", accent: BRAND.blue,
-  green: "#1f7a4d", greenLt: "#e7f4ec",
-  red: "#a5423b", redLt: "#f7eae8",
-  teal: "#0f766e", tealLt: "#e3f3f0",
-  onAccent: BRAND.onBlue, accentText: BRAND.blueText,
-};
-
-function StatusDot({ connected }) {
-  return <span style={{ width: 8, height: 8, borderRadius: "50%", flexShrink: 0, background: connected ? C.green : C.muted, display: "inline-block" }}  className="tr-app-routes-app-integrations-provider-span-1"/>;
-}
-
-// Two columns on wide screens (settings left, help right); stacks on narrow ones.
-const GRID = { display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(340px, 1fr))", gap: 20, alignItems: "start", maxWidth: 1120 };
-const CARD = { background: C.surface, borderRadius: 14, border: `1px solid ${C.border}`, padding: 20 };
+const ResultLine = ({ result, lastError }) => (
+  <>
+    <ResultBanner ok={result?.ok} message={result?.message} okTitle="Connected" failedTitle="Connection problem" />
+    {!result && lastError && <ResultBanner ok={false} message={`Last check failed: ${lastError}`} failedTitle="Connection problem" />}
+  </>
+);
 
 function SetupGuide({ provider }) {
   if (!provider.guide) return null;
   return (
-    <div style={CARD}>
-      <strong style={{ fontSize: 14, color: C.text, display: "block", marginBottom: 14 }}>How to set up {provider.label}</strong>
-      <div style={{ display: "flex", flexDirection: "column", gap: 12 }}>
-        {provider.guide.steps.map((step, i) => (
-          <div key={i} style={{ display: "flex", gap: 12, alignItems: "flex-start" }}>
-            <span style={{
-              flexShrink: 0, width: 24, height: 24, borderRadius: "50%",
-              background: C.text, color: "#fff", display: "flex", alignItems: "center",
-              justifyContent: "center", fontSize: 12, fontWeight: 600,
-            }}>{i + 1}</span>
-            <span style={{ fontSize: 12.5, color: C.muted, lineHeight: 1.6, paddingTop: 2 }}>{step}</span>
-          </div>
-        ))}
-      </div>
-      {provider.guide.notes?.map((note, i) => (
-        <p key={i} style={{ fontSize: 11.5, color: C.muted, margin: "14px 0 0", paddingTop: i === 0 ? 12 : 0, borderTop: i === 0 ? `1px solid ${C.border}` : "none", wordBreak: "break-word" }}>{note}</p>
-      ))}
-    </div>
+    <Card title={`How to set up ${provider.label}`}>
+      <Steps items={provider.guide.steps} />
+      {provider.guide.notes?.length > 0 && (
+        <>
+          <s-divider />
+          {provider.guide.notes.map((note, i) => <Sub key={i}>{note}</Sub>)}
+        </>
+      )}
+    </Card>
   );
 }
 
+const FLOW_CREATE = [
+  'Click "Create workflow" (top-right inside Flow).',
+  'Click "Select a trigger", search for "Trust Reviews", then choose Review Submitted or Review Approved.',
+  'Click the "+" button and choose an action: Send email (Shopify Email), Add Klaviyo event, Add Mailchimp tag, etc.',
+  'Click "Turn on workflow". It will now fire automatically on every review.',
+];
+const FLOW_VERIFY = [
+  "Create and turn on a workflow in Flow (steps above).",
+  "Come back here and click Send test on a trigger.",
+  'Go back to Flow, open your workflow and click "Recent runs" in the left sidebar.',
+  "You'll see a run with test@example.com, confirming the trigger fired correctly.",
+];
+const FLOW_BUILD = [
+  "In Shopify admin go to Marketing → Automations → Create automation.",
+  "Choose Browse templates or start from scratch.",
+  "Set the trigger to Trust Reviews: Review Submitted (or Review Approved).",
+  "Add an action: Send email via Shopify Email, Add Klaviyo event, Add Mailchimp tag, etc.",
+  "Turn on the automation. It fires automatically on every new review.",
+];
+
 /* ── Shopify Flow page ── */
-function FlowPage({ provider, connected, lastCheckedAt, fetcher, shop, adminBase }) {
+function FlowPage({ provider, connected, lastCheckedAt, fetcher, adminBase }) {
   const busy = fetcher.state !== "idle";
   const pendingAction = fetcher.formData?.get("actionType");
   const pendingHandle = fetcher.formData?.get("handle");
@@ -246,184 +250,82 @@ function FlowPage({ provider, connected, lastCheckedAt, fetcher, shop, adminBase
   };
 
   return (
-    <div style={GRID} className="tr-app-routes-app-integrations-provider-div-2">
-      <div>
-      {/* Status + enable/disable */}
-      <div style={{ background: C.surface, borderRadius: 14, border: `1px solid ${C.border}`, padding: 20, marginBottom: 16 }} className="tr-app-routes-app-integrations-provider-div-3">
-        <div style={{ display: "flex", alignItems: "center", gap: 10, marginBottom: 14 }} className="tr-app-routes-app-integrations-provider-div-4">
-          <StatusDot connected={connected} />
-          <strong style={{ fontSize: 14 }} className="tr-app-routes-app-integrations-provider-strong-5">{connected ? "Triggers enabled" : "Triggers disabled"}</strong>
-          {lastCheckedAt && <span style={{ fontSize: 12, color: C.muted }} className="tr-app-routes-app-integrations-provider-span-6">· since <LocalDate value={lastCheckedAt} /></span>}
-        </div>
-        <div style={{ display: "flex", gap: 8, flexWrap: "wrap" }} className="tr-app-routes-app-integrations-provider-div-7">
-          {connected ? (
-            <button onClick={() => submit("disable")} disabled={busy}
-              style={{ border: "1px solid #8A8A8A", borderRadius: 8, padding: "8px 16px", fontSize: 13, fontWeight: 600, background: "#fff", color: C.red, cursor: "pointer" }} className="tr-app-routes-app-integrations-provider-button-8">
-              Disable Flow Triggers
-            </button>
-          ) : (
-            <button onClick={() => submit("enable")} disabled={busy}
-              style={{ border: "none", borderRadius: 8, padding: "8px 18px", fontSize: 13, fontWeight: 600, background: C.accent, color: C.onAccent, cursor: "pointer" }} className="tr-app-routes-app-integrations-provider-button-9">
-              Enable Flow Triggers
-            </button>
-          )}
-        </div>
+    <>
+      <Card
+        title={connected ? "Triggers enabled" : "Triggers are off"}
+        note={connected && lastCheckedAt ? <>Since <LocalDate value={lastCheckedAt} /></> : undefined}
+        action={<ProviderLogo provider={provider} />}
+      >
+        <s-stack {...row} gap="small-200">
+          <s-button variant="primary" href={`${adminBase}/apps/flow`} target="_blank">Open Shopify Flow</s-button>
+          {connected
+            ? <s-button tone="critical" onClick={() => submit("disable")} disabled={flag(busy)}>Disable Flow triggers</s-button>
+            : <s-button onClick={() => submit("enable")} loading={flag(busy && pendingAction === "enable")} disabled={flag(busy)}>Enable Flow triggers</s-button>}
+        </s-stack>
+        <Sub>Flow is installed. Open it, then follow the setup steps below.</Sub>
         <ResultBanner ok={result?.ok} message={result?.message} okTitle="Connected" failedTitle="Connection problem" />
-      </div>
+      </Card>
 
-      {/* Available triggers + Test buttons */}
-      <h3 style={{ fontSize: 14, fontWeight: 600, color: C.text, margin: "0 0 10px" }} className="tr-app-routes-app-integrations-provider-h3-11">Available Triggers</h3>
-      <div style={{ display: "flex", flexDirection: "column", gap: 10, marginBottom: 20 }} className="tr-app-routes-app-integrations-provider-div-12">
-        {provider.triggers.map((t) => {
-          const isTesting = pendingAction === "test_trigger" && pendingHandle === t.handle;
-          return (
-            <div key={t.handle} style={{ background: C.surface, borderRadius: 12, border: `1px solid ${C.border}`, padding: "14px 16px" }} className="tr-app-routes-app-integrations-provider-div-13">
-              <div style={{ display: "flex", alignItems: "flex-start", justifyContent: "space-between", flexWrap: "wrap", gap: 12 }} className="tr-app-routes-app-integrations-provider-div-14">
-                <div style={{ flex: "1 1 200px", minWidth: 0 }} className="tr-app-routes-app-integrations-provider-div-15">
-                  <div style={{ display: "flex", alignItems: "center", gap: 8, marginBottom: 4 }} className="tr-app-routes-app-integrations-provider-div-16">
-                    <span style={{ fontSize: 11, fontWeight: 600, background: C.tealLt, color: C.teal, borderRadius: 20, padding: "2px 8px", whiteSpace: "nowrap" }} className="tr-app-routes-app-integrations-provider-span-17">{t.handle}</span>
-                    <strong style={{ fontSize: 13 }} className="tr-app-routes-app-integrations-provider-strong-18">{t.label}</strong>
-                  </div>
-                  <p style={{ fontSize: 12.5, color: C.muted, margin: 0 }} className="tr-app-routes-app-integrations-provider-p-19">{t.description}</p>
-                </div>
-                <button
-                  onClick={() => submit("test_trigger", { handle: t.handle })}
-                  disabled={busy || !connected}
-                  title={connected ? "Fire a test event to verify the trigger works" : "Enable triggers first"}
-                  style={{
-                    flexShrink: 0, border: `1px solid ${C.teal}`, borderRadius: 8,
-                    padding: "6px 13px", fontSize: 12, fontWeight: 600,
-                    background: connected ? C.tealLt : "#f3f4f6",
-                    color: connected ? C.teal : C.muted,
-                    cursor: connected ? "pointer" : "default", whiteSpace: "nowrap",
-                  }}
-                 className="tr-app-routes-app-integrations-provider-button-20">
-                  {isTesting ? "Sending…" : "▶ Send Test"}
-                </button>
-              </div>
-            </div>
-          );
-        })}
-      </div>
-
-      {/* Open Flow button */}
-      <div style={{ marginBottom: 20 }} className="tr-app-routes-app-integrations-provider-div-21">
-        <a
-          href={`${adminBase}/apps/flow`}
-          target="_blank" rel="noreferrer"
-          style={{
-            display: "inline-flex", alignItems: "center", gap: 8,
-            padding: "10px 20px", borderRadius: 10, fontSize: 13, fontWeight: 600,
-            background: C.accent, color: C.onAccent, textDecoration: "none",
-            boxShadow: "0 2px 8px rgba(81,69,229,.25)",
-          }}
-         className="tr-app-routes-app-integrations-provider-a-22">
-          Open Shopify Flow ↗
-        </a>
-        <p style={{ fontSize: 12, color: C.muted, margin: "8px 0 0" }} className="tr-app-routes-app-integrations-provider-p-23">
-          Flow is installed — click above to open it, then follow the setup steps.
-        </p>
-      </div>
-
-      </div>
-
-      <div style={{ display: "flex", flexDirection: "column", gap: 16 }}>
-      {/* Step-by-step inside Flow */}
-      <div style={{ background: "#eff6ff", border: "1px solid #bfdbfe", borderRadius: 12, padding: "18px 20px" }} className="tr-app-routes-app-integrations-provider-div-24">
-        <strong style={{ fontSize: 13, color: "#1e40af" }} className="tr-app-routes-app-integrations-provider-strong-25">How to create a workflow in Flow</strong>
-        <div style={{ display: "flex", flexDirection: "column", gap: 14, marginTop: 12 }} className="tr-app-routes-app-integrations-provider-div-26">
-          {[
-            { step: "1", text: 'Click "Create workflow" button (top-right inside Flow).' },
-            { step: "2", text: 'Click "Select a trigger" → search for "Trust Reviews" → choose Review Submitted or Review Approved.' },
-            { step: "3", text: 'Click the "+" button → choose an action: Send email (Shopify Email), Add Klaviyo event, Add Mailchimp tag, etc.' },
-            { step: "4", text: 'Click "Turn on workflow" — it will now fire automatically on every review.' },
-          ].map(({ step, text }) => (
-            <div key={step} style={{ display: "flex", gap: 12, alignItems: "flex-start" }} className="tr-app-routes-app-integrations-provider-div-27">
-              <span style={{
-                flexShrink: 0, width: 26, height: 26, borderRadius: "50%",
-                background: "#1e40af", color: "#fff",
-                display: "flex", alignItems: "center", justifyContent: "center",
-                fontSize: 12, fontWeight: 600,
-              }} className="tr-app-routes-app-integrations-provider-span-28">{step}</span>
-              <span style={{ fontSize: 12.5, color: "#1e3a8a", lineHeight: 1.6, paddingTop: 3 }} className="tr-app-routes-app-integrations-provider-span-29">{text}</span>
-            </div>
-          ))}
-        </div>
-      </div>
-
-      {/* Verify via test */}
-      <div style={{ background: "#f0fdf4", border: "1px solid #bbf7d0", borderRadius: 12, padding: "16px 18px" }} className="tr-app-routes-app-integrations-provider-div-30">
-        <strong style={{ fontSize: 13, color: "#166534" }} className="tr-app-routes-app-integrations-provider-strong-31">Verify it's working</strong>
-        <ol style={{ fontSize: 12.5, color: "#14532d", paddingLeft: 18, margin: "8px 0 0", lineHeight: 1.9 }} className="tr-app-routes-app-integrations-provider-ol-32">
-          <li className="tr-app-routes-app-integrations-provider-li-33">Create and turn on a workflow in Flow (steps above).</li>
-          <li className="tr-app-routes-app-integrations-provider-li-34">Come back here and click <strong className="tr-app-routes-app-integrations-provider-strong-35">▶ Send Test</strong> on a trigger.</li>
-          <li className="tr-app-routes-app-integrations-provider-li-36">Go back to Flow → open your workflow → click <strong className="tr-app-routes-app-integrations-provider-strong-37">"Recent runs"</strong> in the left sidebar.</li>
-          <li className="tr-app-routes-app-integrations-provider-li-38">You'll see a run with <code style={{ background:"#dcfce7", padding:"1px 4px", borderRadius:3 }} className="tr-app-routes-app-integrations-provider-code-39">test@example.com</code> — confirming the trigger fired correctly.</li>
-        </ol>
-      </div>
-
-      {/* How to build */}
-      <div style={{ background: "#fffbeb", border: "1px solid #fcd34d", borderRadius: 12, padding: "16px 18px" }} className="tr-app-routes-app-integrations-provider-div-40">
-        <strong style={{ fontSize: 13, color: "#92400e" }} className="tr-app-routes-app-integrations-provider-strong-41">How to build a Flow automation</strong>
-        <ol style={{ fontSize: 12.5, color: "#78350f", paddingLeft: 18, margin: "8px 0 0", lineHeight: 1.9 }} className="tr-app-routes-app-integrations-provider-ol-42">
-          <li className="tr-app-routes-app-integrations-provider-li-43">In Shopify admin → <strong className="tr-app-routes-app-integrations-provider-strong-44">Marketing → Automations → Create automation</strong>.</li>
-          <li className="tr-app-routes-app-integrations-provider-li-45">Choose <strong className="tr-app-routes-app-integrations-provider-strong-46">Browse templates</strong> or start from scratch.</li>
-          <li className="tr-app-routes-app-integrations-provider-li-47">Set the trigger to <strong className="tr-app-routes-app-integrations-provider-strong-48">Trust Reviews — Review Submitted</strong> (or Review Approved).</li>
-          <li className="tr-app-routes-app-integrations-provider-li-49">Add an action: <em className="tr-app-routes-app-integrations-provider-em-50">Send email via Shopify Email</em>, <em className="tr-app-routes-app-integrations-provider-em-51">Add Klaviyo event</em>, <em className="tr-app-routes-app-integrations-provider-em-52">Add Mailchimp tag</em>, etc.</li>
-          <li className="tr-app-routes-app-integrations-provider-li-53">Turn on the automation. It fires automatically on every new review.</li>
-        </ol>
-      </div>
-      </div>
-    </div>
+      <Card title="Available triggers">
+        {provider.triggers.map((t, i) => (
+          <s-stack key={t.handle} gap="base">
+            {i > 0 && <s-divider />}
+            <s-grid gridTemplateColumns="1fr auto" gap="base" alignItems="center">
+              <s-stack gap="small-400">
+                <s-stack {...row} gap="small-200"><Strong>{t.label}</Strong><Mono>{t.handle}</Mono></s-stack>
+                <Sub>{t.description}</Sub>
+              </s-stack>
+              <s-button
+                icon="play"
+                disabled={flag(busy || !connected)}
+                loading={flag(pendingAction === "test_trigger" && pendingHandle === t.handle)}
+                accessibilityLabel={connected ? `Send a test ${t.label} event` : "Enable triggers first"}
+                onClick={() => submit("test_trigger", { handle: t.handle })}
+              >
+                Send test
+              </s-button>
+            </s-grid>
+          </s-stack>
+        ))}
+      </Card>
+      <Card title="How to create a workflow in Flow"><Steps items={FLOW_CREATE} /></Card>
+      <Card title="Verify it's working"><Steps items={FLOW_VERIFY} /></Card>
+      <Card title="How to build a Flow automation"><Steps items={FLOW_BUILD} /></Card>
+    </>
   );
 }
 
 /* ── Google Reviews Feed page ── */
 function FeedPage({ provider, feedUrl, connected, fetcher }) {
-  const [copied, setCopied] = useState(false);
   const busy = fetcher.state !== "idle";
   const result = fetcher.data;
   const submit = (actionType) => fetcher.submit({ actionType }, { method: "post" });
-  const copy = async () => {
-    try { await navigator.clipboard.writeText(feedUrl); setCopied(true); setTimeout(() => setCopied(false), 1500); } catch { /* ignore */ }
-  };
-  const btn = { borderRadius: 8, padding: "8px 16px", fontSize: 13, fontWeight: 600, cursor: busy ? "default" : "pointer" };
 
   return (
-    <div style={GRID}>
-    <div style={CARD}>
-      <div style={{ display: "flex", alignItems: "center", gap: 8, marginBottom: 16 }}>
-        <StatusDot connected={connected} />
-        <strong style={{ fontSize: 13 }}>{connected ? "Feed link active" : "No feed link yet"}</strong>
-      </div>
-
-      {feedUrl ? (
-        <>
-          <label style={{ fontSize: 12, fontWeight: 600, color: C.text, display: "block", marginBottom: 6 }}>Feed URL</label>
-          <input readOnly value={feedUrl} onFocus={(e) => e.target.select()}
-            style={{ width: "100%", border: `1px solid ${C.border}`, borderRadius: 8, padding: "8px 10px", fontSize: 12, marginBottom: 10, boxSizing: "border-box" }} />
-          <div style={{ display: "flex", gap: 8, flexWrap: "wrap" }}>
-            <button onClick={copy} style={{ ...btn, border: "none", background: C.accent, color: C.onAccent }}>{copied ? "Copied ✓" : "Copy URL"}</button>
-            <a href={feedUrl} target="_blank" rel="noreferrer" style={{ ...btn, border: `1px solid ${C.border}`, background: "#fff", color: C.text, textDecoration: "none" }}>Preview feed ↗</a>
-            <button onClick={async () => { if (await confirmDialog("The current link will stop working.", { title: "Regenerate link?", confirmLabel: "Regenerate", destructive: true })) submit("regenerate"); }} disabled={busy}
-              style={{ ...btn, border: `1px solid ${C.border}`, background: "#fff", color: C.text }}>Regenerate</button>
-            <button onClick={async () => { if (await confirmDialog("The feed link will stop working.", { title: "Remove the feed link?", confirmLabel: "Remove", destructive: true })) submit("disconnect"); }} disabled={busy}
-              style={{ ...btn, border: `1px solid ${C.border}`, background: "#fff", color: C.red, marginLeft: "auto" }}>Disconnect</button>
-          </div>
-        </>
-      ) : (
-        <button onClick={() => submit("create")} disabled={busy}
-          style={{ ...btn, border: "none", background: C.accent, color: C.onAccent }}>{busy ? "Creating…" : "Create feed link"}</button>
-      )}
-
-      <ResultBanner ok={result?.ok} message={result?.message} okTitle="Connected" failedTitle="Connection problem" />
-    </div>
-    <SetupGuide provider={provider} />
-    </div>
+    <>
+      <Card title={connected ? "Feed link active" : "No feed link yet"} action={<ProviderLogo provider={provider} />}>
+        {feedUrl ? (
+          <>
+            <Code>{feedUrl}</Code>
+            <s-grid gridTemplateColumns="1fr auto" gap="base">
+              <s-stack {...row} gap="small-200">
+                <s-button href={feedUrl} target="_blank">Preview feed</s-button>
+                <s-button disabled={flag(busy)} onClick={async () => { if (await confirmDialog("The current link will stop working.", { title: "Regenerate link?", confirmLabel: "Regenerate", destructive: true })) submit("regenerate"); }}>Regenerate</s-button>
+              </s-stack>
+              <s-button tone="critical" disabled={flag(busy)} onClick={async () => { if (await confirmDialog("The feed link will stop working.", { title: "Remove the feed link?", confirmLabel: "Remove", destructive: true })) submit("disconnect"); }}>Disconnect</s-button>
+            </s-grid>
+          </>
+        ) : (
+          <s-stack {...row}><s-button variant="primary" loading={flag(busy)} onClick={() => submit("create")}>Create feed link</s-button></s-stack>
+        )}
+        <ResultBanner ok={result?.ok} message={result?.message} okTitle="Connected" failedTitle="Connection problem" />
+      </Card>
+      <SetupGuide provider={provider} />
+    </>
   );
 }
 
-/* ── Klaviyo / Mailchimp page ── */
+/* ── Klaviyo / Mailchimp / AI / Translator page ── */
 function ApiKeyPage({ provider, providerKey, hasKey, maskedKey, listId: savedListId, connected, lastError, lastCheckedAt, mailchimpLists, googleServiceAccountEmail, fetcher }) {
   const [apiKey, setApiKey] = useState("");
   const [listId, setListId] = useState(savedListId || "");
@@ -448,142 +350,105 @@ function ApiKeyPage({ provider, providerKey, hasKey, maskedKey, listId: savedLis
     if (actionType === "save") { fd.set("apiKey", apiKey); fd.set("listId", listId); savingRef.current = true; }
     fetcher.submit(fd, { method: "post" });
   };
+  const save = () => (apiKey.trim() ? submit("save") : notify("Enter your API key to save these changes.", { isError: true }));
 
   return (
-    <div style={GRID}>
-    <div style={CARD} className="tr-app-routes-app-integrations-provider-div-54">
-      <SaveBar id="integration-save-bar" dirty={dirty} saving={busy && pendingAction === "save"} onSave={() => (apiKey.trim() ? submit("save") : notify("Enter your API key to save these changes.", { isError: true }))} onDiscard={discard} saveLabel="Save" discardLabel="Discard" />
-      <div style={{ display: "flex", alignItems: "center", gap: 8, marginBottom: 16 }} className="tr-app-routes-app-integrations-provider-div-55">
-        <StatusDot connected={connected} />
-        <strong style={{ fontSize: 13 }} className="tr-app-routes-app-integrations-provider-strong-56">{connected ? "Connected" : "Not connected"}</strong>
-        {lastCheckedAt && <span style={{ fontSize: 12, color: C.muted }} className="tr-app-routes-app-integrations-provider-span-57">· last checked <LocalDate value={lastCheckedAt} /></span>}
-      </div>
-
-      {/* Azure Translator: where to get a key/region, and a link to pricing */}
-      {providerKey === "azure_translator" && (
-        <div style={{ background: "#eff6ff", border: "1px solid #bfdbfe", borderRadius: 10, padding: "12px 14px", marginBottom: 16 }} className="tr-app-routes-app-integrations-provider-div-58">
-          <strong style={{ fontSize: 12, color: "#1e40af", display: "block", marginBottom: 4 }} className="tr-app-routes-app-integrations-provider-strong-59">Step 1 — create a Translator resource in Azure</strong>
-          <p style={{ fontSize: 11.5, color: "#1e3a8a", margin: "0 0 8px", lineHeight: 1.6 }} className="tr-app-routes-app-integrations-provider-p-60">
-            Azure Portal → Create a resource → "Translator" → deploy it, then open Keys and Endpoint to copy KEY 1 and the Region below. Azure bills per character translated (a free tier is included).
-          </p>
-          <a href={provider.pricingUrl} target="_blank" rel="noreferrer" style={{ fontSize: 11.5, color: "#1e40af", fontWeight: 600 }} className="tr-app-routes-app-integrations-provider-a-61">
-            View Azure Translator pricing ↗
-          </a>
-        </div>
-      )}
-
-      {/* Google Merchant: service account email to add as a Merchant Center user */}
-      {providerKey === "google_merchant" && (
-        <div style={{ background: "#eff6ff", border: "1px solid #bfdbfe", borderRadius: 10, padding: "12px 14px", marginBottom: 16 }} className="tr-app-routes-app-integrations-provider-div-62">
-          <strong style={{ fontSize: 12, color: "#1e40af", display: "block", marginBottom: 4 }} className="tr-app-routes-app-integrations-provider-strong-63">Step 1 — add this account as a Merchant Center user</strong>
-          <code style={{ fontSize: 12.5, color: "#1e3a8a", background: "#dbeafe", padding: "3px 8px", borderRadius: 6, display: "inline-block", wordBreak: "break-all" }} className="tr-app-routes-app-integrations-provider-code-64">
-            {googleServiceAccountEmail || "Not configured yet — set GOOGLE_MERCHANT_SERVICE_ACCOUNT_EMAIL"}
-          </code>
-          <p style={{ fontSize: 11.5, color: "#1e3a8a", margin: "6px 0 0" }} className="tr-app-routes-app-integrations-provider-p-65">
-            Merchant Center → Settings → Account access → Add user → paste the email above with Standard access.
-          </p>
-        </div>
-      )}
-
-      {/* API key */}
-      <label style={{ fontSize: 12, fontWeight: 600, color: C.text, display: "block", marginBottom: 6 }} className="tr-app-routes-app-integrations-provider-label-66">
-        {provider.keyLabel || "API Key"}
-      </label>
-      <input
-        type={providerKey === "google_merchant" ? "text" : "password"} value={apiKey} onChange={(e) => setApiKey(e.target.value)}
-        placeholder={hasKey ? maskedKey : provider.keyPlaceholder}
-        style={{ width: "100%", border: `1px solid ${C.border}`, borderRadius: 8, padding: "8px 10px", fontSize: 13, marginBottom: 4, boxSizing: "border-box" }}
-       className="tr-app-routes-app-integrations-provider-input-67"/>
-      <p style={{ fontSize: 11.5, color: C.muted, margin: "0 0 14px" }} className="tr-app-routes-app-integrations-provider-p-68">{provider.keyHelp}</p>
-
-      {/* Mailchimp: Audience ID */}
-      {provider.requiresListId && (
-        <>
-          <label style={{ fontSize: 12, fontWeight: 600, color: C.text, display: "block", marginBottom: 6 }} className="tr-app-routes-app-integrations-provider-label-69">
-            {provider.listIdLabel}
-          </label>
-          {mailchimpLists.length > 0 ? (
-            <select value={listId} onChange={(e) => setListId(e.target.value)}
-              style={{ width: "100%", border: `1px solid ${C.border}`, borderRadius: 8, padding: "8px 10px", fontSize: 13, marginBottom: 4, boxSizing: "border-box", background: "#fff" }} className="tr-app-routes-app-integrations-provider-select-70">
-              <option value="" className="tr-app-routes-app-integrations-provider-option-71">— choose an audience —</option>
-              {mailchimpLists.map((l) => <option key={l.id} value={l.id} className="tr-app-routes-app-integrations-provider-option-72">{l.name} ({l.id})</option>)}
-            </select>
-          ) : (
-            <input
-              type="text" value={listId} onChange={(e) => setListId(e.target.value)}
-              placeholder={provider.listIdPlaceholder}
-              style={{ width: "100%", border: `1px solid ${C.border}`, borderRadius: 8, padding: "8px 10px", fontSize: 13, marginBottom: 4, boxSizing: "border-box" }}
-             className="tr-app-routes-app-integrations-provider-input-73"/>
-          )}
-          <p style={{ fontSize: 11.5, color: C.muted, margin: "0 0 14px" }} className="tr-app-routes-app-integrations-provider-p-74">{provider.listIdHelp}</p>
-        </>
-      )}
-
-      <div style={{ display: "flex", gap: 8, flexWrap: "wrap" }} className="tr-app-routes-app-integrations-provider-div-75">
-        <button onClick={() => submit("test")} disabled={busy || !hasKey}
-          style={{ border: "1px solid #8A8A8A", borderRadius: 8, padding: "8px 16px", fontSize: 13, fontWeight: 600, cursor: busy || !hasKey ? "default" : "pointer", background: "#fff", color: C.text, opacity: !hasKey ? 0.5 : 1 }} className="tr-app-routes-app-integrations-provider-button-77">
-          {busy && pendingAction === "test" ? "Testing…" : "Test Connection"}
-        </button>
-        {providerKey === "google_merchant" && connected && (
-          <button onClick={() => submit("sync_all")} disabled={busy}
-            style={{ border: `1px solid ${C.accent}`, borderRadius: 8, padding: "8px 16px", fontSize: 13, fontWeight: 600, cursor: busy ? "default" : "pointer", background: "#fff", color: C.accentText }} className="tr-app-routes-app-integrations-provider-button-78">
-            {busy && pendingAction === "sync_all" ? "Syncing…" : "Sync existing approved reviews now"}
-          </button>
+    <>
+      <SaveBar id="integration-save-bar" dirty={dirty} saving={busy && pendingAction === "save"} onSave={save} onDiscard={discard} saveLabel="Save" discardLabel="Discard" />
+      <Card
+        title="Connection"
+        note={lastCheckedAt ? <>Last checked <LocalDate value={lastCheckedAt} /></> : undefined}
+        action={<ProviderLogo provider={provider} />}
+      >
+        {providerKey === "azure_translator" && (
+          <s-banner tone="info" heading="Step 1: create a Translator resource in Azure">
+            <s-paragraph>
+              Azure Portal → Create a resource → &quot;Translator&quot; → deploy it, then open Keys and Endpoint to copy KEY 1 and the Region below. Azure bills per character translated (a free tier is included).{" "}
+              <s-link href={provider.pricingUrl} target="_blank">View Azure Translator pricing</s-link>
+            </s-paragraph>
+          </s-banner>
         )}
-        {connected && (
-          <button onClick={async () => { if (await confirmDialog("This integration will be disconnected.", { title: "Remove integration?", confirmLabel: "Remove", destructive: true })) submit("disconnect"); }} disabled={busy}
-            style={{ border: `1px solid ${C.border}`, borderRadius: 8, padding: "8px 16px", fontSize: 13, fontWeight: 600, cursor: "pointer", background: "#fff", color: C.red, marginLeft: "auto" }} className="tr-app-routes-app-integrations-provider-button-79">
-            Disconnect
-          </button>
+        {providerKey === "google_merchant" && (
+          <s-banner tone="info" heading="Step 1: add this account as a Merchant Center user">
+            <s-stack gap="small-200">
+              <Mono>{googleServiceAccountEmail || "Not configured yet — set GOOGLE_MERCHANT_SERVICE_ACCOUNT_EMAIL"}</Mono>
+              <s-paragraph>Merchant Center → Settings → Account access → Add user → paste the email above with Standard access.</s-paragraph>
+            </s-stack>
+          </s-banner>
         )}
-      </div>
 
-      <ResultBanner ok={result?.ok} message={result?.message} okTitle="Connected" failedTitle="Connection problem" />
-      {!result && lastError && <ResultBanner ok={false} message={`Last check failed: ${lastError}`} failedTitle="Connection problem" />}
+        <PTextField
+          as={providerKey === "google_merchant" ? "s-text-field" : "s-password-field"}
+          label={provider.keyLabel || "API Key"}
+          placeholder={hasKey ? maskedKey : provider.keyPlaceholder}
+          details={provider.keyHelp}
+          autocomplete="off"
+          value={apiKey}
+          onInput={setApiKey}
+          onEnter={save}
+        />
 
-    </div>
+        {provider.requiresListId && (mailchimpLists.length > 0 ? (
+          <PolarisSelect
+            label={provider.listIdLabel}
+            details={provider.listIdHelp}
+            value={listId}
+            onChange={setListId}
+            options={[{ value: "", label: "Choose an audience" }, ...mailchimpLists.map((l) => ({ value: l.id, label: `${l.name} (${l.id})` }))]}
+          />
+        ) : (
+          <PTextField label={provider.listIdLabel} placeholder={provider.listIdPlaceholder} details={provider.listIdHelp} value={listId} onInput={setListId} />
+        ))}
 
-    <div style={{ display: "flex", flexDirection: "column", gap: 20 }}>
+        <s-grid gridTemplateColumns="1fr auto" gap="base">
+          <s-stack {...row} gap="small-200">
+            <s-button variant="primary" disabled={flag(!dirty || busy)} loading={flag(busy && pendingAction === "save")} onClick={save}>Save</s-button>
+            <s-button disabled={flag(busy || !hasKey)} loading={flag(busy && pendingAction === "test")} onClick={() => submit("test")}>Test connection</s-button>
+            {providerKey === "google_merchant" && connected && (
+              <s-button disabled={flag(busy)} loading={flag(busy && pendingAction === "sync_all")} onClick={() => submit("sync_all")}>Sync existing approved reviews now</s-button>
+            )}
+          </s-stack>
+          {connected ? (
+            <s-button tone="critical" disabled={flag(busy)} onClick={async () => { if (await confirmDialog("This integration will be disconnected.", { title: "Remove integration?", confirmLabel: "Remove", destructive: true })) submit("disconnect"); }}>Disconnect</s-button>
+          ) : <span />}
+        </s-grid>
+        <ResultLine result={result} lastError={lastError} />
+      </Card>
+
       <SetupGuide provider={provider} />
 
-      {/* Events that fire / what gets translated */}
-      <div style={{ ...CARD, background: "#f8f9fc" }} className="tr-app-routes-app-integrations-provider-div-82">
-        {providerKey === "azure_translator" ? (
-          <>
-            <strong style={{ fontSize: 12, color: C.text, display: "block", marginBottom: 8 }} className="tr-app-routes-app-integrations-provider-strong-83">What gets translated</strong>
-            <ul style={{ margin: 0, paddingLeft: 18, fontSize: 12.5, color: C.muted, lineHeight: 1.7 }} className="tr-app-routes-app-integrations-provider-ul-84">
-              <li className="tr-app-routes-app-integrations-provider-li-85">Review title and comment text, shown to each shopper in their storefront language</li>
-              <li className="tr-app-routes-app-integrations-provider-li-86">Your store reply to a review</li>
-              <li className="tr-app-routes-app-integrations-provider-li-87">Questions &amp; Answers content</li>
-            </ul>
-            <p style={{ fontSize: 11.5, color: C.muted, margin: "10px 0 0" }} className="tr-app-routes-app-integrations-provider-p-88">
-              Only the customer-facing display changes — the original text saved in your dashboard is never modified. Each piece of text is translated once per language and cached, so editing a review or reply is the only thing that re-triggers a translation.
-            </p>
-          </>
-        ) : (
-          <>
-            <strong style={{ fontSize: 12, color: C.text, display: "block", marginBottom: 8 }} className="tr-app-routes-app-integrations-provider-strong-89">Events sent to {provider.label}</strong>
-            <ul style={{ margin: 0, paddingLeft: 18, fontSize: 12.5, color: C.muted, lineHeight: 1.7 }} className="tr-app-routes-app-integrations-provider-ul-90">
-              <li className="tr-app-routes-app-integrations-provider-li-91"><strong className="tr-app-routes-app-integrations-provider-strong-92">Review Submitted</strong> — fires when a customer submits a new review</li>
-              <li className="tr-app-routes-app-integrations-provider-li-93"><strong className="tr-app-routes-app-integrations-provider-strong-94">Review Approved</strong> — fires when you approve a review in the dashboard</li>
-            </ul>
-          </>
-        )}
-      </div>
-    </div>
-    </div>
+      {providerKey === "azure_translator" ? (
+        <Card title="What gets translated">
+          <s-unordered-list>
+            <s-list-item>Review title and comment text, shown to each shopper in their storefront language</s-list-item>
+            <s-list-item>Your store reply to a review</s-list-item>
+            <s-list-item>Questions &amp; Answers content</s-list-item>
+          </s-unordered-list>
+          <Sub>Only the customer-facing display changes; the original text saved in your dashboard is never modified. Each piece of text is translated once per language and cached, so editing a review or reply is the only thing that re-triggers a translation.</Sub>
+        </Card>
+      ) : (
+        <Card title={`Events sent to ${provider.label}`}>
+          <s-unordered-list>
+            <s-list-item><b>Review Submitted:</b> fires when a customer submits a new review</s-list-item>
+            <s-list-item><b>Review Approved:</b> fires when you approve a review in the dashboard</s-list-item>
+          </s-unordered-list>
+        </Card>
+      )}
+    </>
   );
 }
 
 export default function IntegrationSettingsPage() {
-  const { providerKey, provider, isPro, shop, adminBase, hasKey, maskedKey, listId, connected, lastError, lastCheckedAt, mailchimpLists, googleServiceAccountEmail, feedUrl } = useLoaderData();
+  const { providerKey, provider, isPro, adminBase, hasKey, maskedKey, listId, connected, lastError, lastCheckedAt, mailchimpLists, googleServiceAccountEmail, feedUrl } = useLoaderData();
   const fetcher = useFetcher();
+  const navigate = useNavigate();
   // Success -> toast. Failures already show as the red banner on the page itself.
   useActionFeedback(fetcher.data, { silent: (r) => r.ok === false });
+  const back = { label: "Integrations", onClick: () => navigate("/app/integrations") };
 
   if (!isPro) {
     return (
-      <div style={{ fontFamily: "var(--app-font-family)", background: C.bg, minHeight: "100vh", padding: 28 }} className="tr-app-routes-app-integrations-provider-div-95">
+      <SettingsPage title={provider.label} back={back}>
         <AdvancedPaywall
           title={`${provider.label} — Advanced Plan`}
           description="Integrations are part of the Advanced plan."
@@ -595,32 +460,19 @@ export default function IntegrationSettingsPage() {
           ]}
           accentColor="#303030"
         />
-      </div>
+      </SettingsPage>
     );
   }
 
   return (
-    <div style={{ fontFamily: "var(--app-font-family)", background: C.bg, minHeight: "100vh", padding: 28 }} className="tr-app-routes-app-integrations-provider-div-96">
-      <div style={{ display: "flex", alignItems: "center", gap: 10, marginBottom: 4 }} className="tr-app-routes-app-integrations-provider-div-97">
-        <BackLink to="/app/integrations" label="Back to integrations" />
-        <div style={{
-          width: 40, height: 40, borderRadius: 10, background: provider.bg || "#eaf0ff",
-          color: C.accentText, display: "flex", alignItems: "center", justifyContent: "center",
-          fontSize: 15, fontWeight: 600,
-        }} className="tr-app-routes-app-integrations-provider-div-98">
-          {provider.logo
-            ? <img src={provider.logo} alt={provider.label} width={24} height={24} style={{ objectFit: "contain" }} />
-            : provider.label.charAt(0).toUpperCase()}
-        </div>
-        <h1 style={{ fontSize: 24, fontWeight: 600, color: C.text, margin: 0 }} className="tr-app-routes-app-integrations-provider-h1-99">{provider.label}</h1>
-        {connected && (
-          <span style={{ fontSize: 11, fontWeight: 600, background: C.greenLt, color: C.green, borderRadius: 20, padding: "3px 10px" }} className="tr-app-routes-app-integrations-provider-span-100">✓ Connected</span>
-        )}
-      </div>
-      <p style={{ fontSize: 13, color: C.muted, margin: "0 0 20px 44px" }} className="tr-app-routes-app-integrations-provider-p-101">{provider.description}</p>
-
+    <SettingsPage
+      title={provider.label}
+      intro={provider.description}
+      back={back}
+      badge={<s-badge tone={connected ? "success" : "neutral"}>{connected ? "Connected" : "Not connected"}</s-badge>}
+    >
       {providerKey === "shopify_flow" ? (
-        <FlowPage provider={provider} connected={connected} lastCheckedAt={lastCheckedAt} fetcher={fetcher} shop={shop} adminBase={adminBase} />
+        <FlowPage provider={provider} connected={connected} lastCheckedAt={lastCheckedAt} fetcher={fetcher} adminBase={adminBase} />
       ) : providerKey === "google_feed" ? (
         <FeedPage provider={provider} feedUrl={feedUrl} connected={connected} fetcher={fetcher} />
       ) : (
@@ -632,6 +484,6 @@ export default function IntegrationSettingsPage() {
           fetcher={fetcher}
         />
       )}
-    </div>
+    </SettingsPage>
   );
 }

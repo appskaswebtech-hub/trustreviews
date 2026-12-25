@@ -154,11 +154,18 @@ export async function loader({ request }) {
   /* ── fetch + inject (one request for every badge on the page) ── */
   function loadRatings() {
     var els = Array.prototype.slice.call(document.querySelectorAll('[data-trust-product-id]:not([data-trust-loaded])'));
-    if (!els.length) return;
-    els.forEach(function(el) { el.setAttribute('data-trust-loaded', ''); });
+    // Review Count Badge snippet (<span data-trust-count="{{ product.id }}">),
+    // so it works with only the app embed on (e.g. vintage themes).
+    var countEls = Array.prototype.slice.call(document.querySelectorAll('[data-trust-count]:not([data-trust-loaded]):not([data-tr-done])'));
+    if (!els.length && !countEls.length) return;
+    els.concat(countEls).forEach(function(el) { el.setAttribute('data-trust-loaded', ''); });
     var ids = [];
     els.forEach(function(el) {
       var id = el.getAttribute('data-trust-product-id');
+      if (id && ids.indexOf(id) < 0) ids.push(id);
+    });
+    countEls.forEach(function(el) {
+      var id = el.getAttribute('data-trust-count');
       if (id && ids.indexOf(id) < 0) ids.push(id);
     });
     var shop = CFG.shop || (window.Shopify && window.Shopify.shop) || '';
@@ -170,6 +177,14 @@ export async function loader({ request }) {
           if (r && (r.count > 0 || CFG.showEmpty)) {
             el.innerHTML = render(r.average, r.count, currentWords());
             el.style.display = 'inline-block';
+          }
+        });
+        countEls.forEach(function(el) {
+          if (el.hasAttribute('data-tr-done')) return; // the Star Rating Text block already filled it
+          var r = (data.ratings || {})[el.getAttribute('data-trust-count')];
+          if (r && (r.count > 0 || CFG.showEmpty)) {
+            var w = currentWords();
+            el.textContent = r.count.toLocaleString() + ' ' + (r.count === 1 ? w.review : w.reviews);
           }
         });
       })

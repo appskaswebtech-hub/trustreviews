@@ -12,6 +12,33 @@
   // only downloaded when there is actually a coupon to show.
   var TR_ASSET_BASE = ((document.currentScript && document.currentScript.src) || '').replace(/[^\/?#]*([?#].*)?$/, '');
 
+  // "Clean" designs (style ids trl_*) are drawn by assets/trust-layouts.js,
+  // the same file the admin preview uses. Downloaded once, only when a widget
+  // on the page uses one of them.
+  var trLayoutsPromise = null;
+  function trLoadLayouts() {
+    if (window.TrustLayouts) return Promise.resolve(window.TrustLayouts);
+    if (trLayoutsPromise) return trLayoutsPromise;
+    trLayoutsPromise = new Promise(function (resolve, reject) {
+      var sc = document.createElement('script');
+      sc.src = TR_ASSET_BASE + 'trust-layouts.js';
+      sc.async = true;
+      sc.onload = function () { window.TrustLayouts ? resolve(window.TrustLayouts) : reject(new Error('trust-layouts')); };
+      sc.onerror = function () { trLayoutsPromise = null; reject(new Error('trust-layouts')); };
+      document.head.appendChild(sc);
+    });
+    return trLayoutsPromise;
+  }
+
+  // A/B test group for this shopper: 'a' or 'b', kept in this browser; null when
+  // the shopper declined analytics (they just see the saved design).
+  function trAbArm(id){
+    try{ var cp=window.Shopify&&window.Shopify.customerPrivacy; if(cp&&typeof cp.analyticsProcessingAllowed==='function'&&cp.analyticsProcessingAllowed()===false) return null; }catch(e){}
+    var k='tr_ab_'+id, v=null;
+    try{ v=window.localStorage.getItem(k); }catch(e){}
+    if(v!=='a'&&v!=='b'){ v=Math.random()<0.5?'a':'b'; try{ window.localStorage.setItem(k,v); }catch(e){} }
+    return v;
+  }
   // Helpful votes — one per shopper per review, enforced by the server. Guests
   // are identified by a random id kept in localStorage (logged-in customers by
   // their Shopify id, added by the app proxy); trVotes remembers this browser's
@@ -126,7 +153,7 @@
     function buildCard(r, s) {
       var card = document.createElement('div'); card.className = 'trust-reviews__card';
       var avatarHTML   = s.showAvatar   ? '<span class="trust-reviews__avatar" style="background:' + s.accentColor + '">' + esc(initials(r.customer)) + '</span>' : '';
-      var verifiedHTML = s.showVerified ? '<span class="trust-reviews__verified">' + s.t.verified + '</span>' : '';
+      var verifiedHTML = (s.showVerified && r.isVerified) ? '<span class="trust-reviews__verified">' + s.t.verified + '</span>' : '';
       var dateHTML     = (s.showDate && r.createdAt) ? '<span class="tr-extensions-product-review-assets-reviews-widget-span-4">' + fmtDate(r.createdAt) + '</span>' : '';
       var titleHTML    = r.title ? '<p class="trust-reviews__title">' + esc(r.title) + '</p>' : '';
       var likeHTML     = '<button class="trust-reviews__like-btn" data-id="' + r.id + '">+1 <span class="like-count">' + (r.likes || 0) + '</span></button>';
@@ -251,7 +278,7 @@
         pageItems.forEach(function(r){
           var row=document.createElement('div'); row.className='trust-reviews__classic-row';
           var avatarHTML=s.showAvatar?'<span class="trust-reviews__avatar trust-reviews__classic-avatar" style="background:'+s.accentColor+'">'+esc(initials(r.customer))+'</span>':'';
-          var verifiedHTML=s.showVerified?'<span class="trust-reviews__verified">'+(s.t?s.t.verified:'Verified')+'</span>':'';
+          var verifiedHTML=(s.showVerified&&r.isVerified)?'<span class="trust-reviews__verified">'+(s.t?s.t.verified:'Verified')+'</span>':'';
           var dateHTML=(s.showDate&&r.createdAt)?'<span class="trust-reviews__classic-date">'+fmtDate(r.createdAt)+'</span>':'';
           var titleHTML=r.title?'<p class="trust-reviews__classic-title">'+esc(r.title)+'</p>':'';
           row.innerHTML='<div class="trust-reviews__classic-meta-row">'+avatarHTML+'<strong class="trust-reviews__classic-name">'+esc(r.customer)+'</strong><span class="trust-reviews__classic-stars-inline">'+starHTML(r.rating,starCol)+'</span>'+verifiedHTML+dateHTML+'</div>'+titleHTML+'<p class="trust-reviews__classic-comment">'+esc(r.comment)+'</p>'+replyHTML(r,s);
@@ -402,7 +429,7 @@
         for(var si=0;si<pageItems.length;si++){
           var r=pageItems[si], row=document.createElement('div'); row.className='trust-reviews__sl-review-row';
           var avatarHTML2=s.showAvatar?'<span class="trust-reviews__sl-row-avatar" style="background:'+s.accentColor+'">'+esc(initials(r.customer))+'</span>':'';
-          var verifiedHTML2=s.showVerified?'<span class="trust-reviews__verified">'+(s.t?s.t.verified:'Verified')+'</span>':'';
+          var verifiedHTML2=(s.showVerified&&r.isVerified)?'<span class="trust-reviews__verified">'+(s.t?s.t.verified:'Verified')+'</span>':'';
           var dateHTML2=(s.showDate&&r.createdAt)?'<span class="trust-reviews__sl-row-date">'+fmtDate(r.createdAt)+'</span>':'';
           var titleHTML2=r.title?'<p class="trust-reviews__sl-row-title">'+esc(r.title)+'</p>':'';
           var helpfulHTML2=s.showHelpfulVoting?('<div class="trust-reviews__sl-helpful">'+
@@ -478,6 +505,43 @@
       fab.addEventListener('click',openPopup);
       if(closeBtn) closeBtn.addEventListener('click',closePopup);
       overlay.addEventListener('click',function(e){ if(e.target===overlay) closePopup(); });
+    }
+
+    // Draws a "Clean" design (trl_*) with assets/trust-layouts.js.
+    function renderClean(reviews,s,apiData){
+      var layout=s.style.slice(4);
+      var floating={popup:1,side_tab:1}[layout];
+      if(reviews.length) injectWidgetSchema(apiData.averageRating||0, apiData.total||reviews.length, reviews);
+      applyVars(s);
+      if(floating && headingEl) headingEl.style.display='none';
+      if(!reviews.length){
+        if(floating){ widget.style.display='none'; return; }
+        container.innerHTML='<p style="color:#6b6b6b;font-size:.9rem">'+(s.t?s.t.noReviews:'No reviews yet.')+'</p>'; return;
+      }
+      var t=s.t||{};
+      var items=reviews.map(function(r){
+        var isVideo=(r.mediaType||'').indexOf('video')===0;
+        return { rating:Number(r.rating)||0, title:r.title||'', text:r.comment||'', name:r.customer||'', date:r.createdAt||'',
+          photo:(!isVideo&&r.mediaUrl)?r.mediaUrl:'', verified:r.isVerified===true };
+      });
+      var out=document.createElement('div');
+      container.innerHTML=''; container.appendChild(out);
+      trLoadLayouts().then(function(TL){
+        var drawn=TL.mount(out,{
+          layout:layout, reviews:items, total:apiData.total||0, average:apiData.averageRating||0, distribution:apiData.distribution||null,
+          colors:{ star:s.starColor, text:s.textColor, muted:s.mutedTextColor, card:s.cardBackground, line:s.borderColor, hero:s.accentColor },
+          radius:s.borderRadius, cols:s.columns, showName:true, showDate:s.showDate, showVerified:s.showVerified,
+          max:s.maxRev, minRating:s.minRating, perPage:s.perPage, delay:Math.round((s.popupDelay||0)/1000), side:s.floatingSide, heading:(s.customHeading&&s.heading)||t.customerReviews||'',
+          editor:!!(window.Shopify&&window.Shopify.designMode), id:bid, locale:storeLocale,
+          t:{ prev:t.previous, next:t.next, close:t.close, verified:t.verified, region:t.customerReviews,
+              count:'[n] '+(t.reviews||'reviews'), more:t.showMore }
+        });
+        if(!drawn){
+          if(window.Shopify&&window.Shopify.designMode&&!floating){
+            out.innerHTML='<p style="padding:20px;border:1px dashed #8a8a8a;font-size:14px;color:#6b6b6b">'+(layout==='photos'?'No reviews with photos yet.':'No reviews match these settings yet.')+' Shoppers do not see this block.</p>';
+          } else widget.style.display='none';
+        }
+      }).catch(function(){ container.innerHTML='<p style="color:#6b6b6b;font-size:.9rem">'+(t.couldNotLoad||'Could not load reviews.')+'</p>'; });
     }
 
     function applyVars(s) {
@@ -1535,7 +1599,7 @@
         card.appendChild(mw);
       }
       var who = '<span class="trust-reviews__cc-who"><strong>' + esc(r.customer || 'Customer') + '</strong>' +
-        (s.showVerified ? '<span class="trust-reviews__cc-verified"><svg viewBox="0 0 24 24" width="12" height="12" fill="currentColor" aria-hidden="true"><path d="M12 2l2.4 1.8 3-.2.9 2.9 2.5 1.7-1 2.8 1 2.8-2.5 1.7-.9 2.9-3-.2L12 22l-2.4-1.8-3 .2-.9-2.9-2.5-1.7 1-2.8-1-2.8 2.5-1.7.9-2.9 3 .2z"/><path d="M8.5 12.3l2.3 2.2 4.7-4.8" fill="none" stroke="#fff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>' + esc(s.t.verified || 'Verified') + '</span>' : '') +
+        ((s.showVerified && r.isVerified) ? '<span class="trust-reviews__cc-verified"><svg viewBox="0 0 24 24" width="12" height="12" fill="currentColor" aria-hidden="true"><path d="M12 2l2.4 1.8 3-.2.9 2.9 2.5 1.7-1 2.8 1 2.8-2.5 1.7-.9 2.9-3-.2L12 22l-2.4-1.8-3 .2-.9-2.9-2.5-1.7 1-2.8-1-2.8 2.5-1.7.9-2.9 3 .2z"/><path d="M8.5 12.3l2.3 2.2 4.7-4.8" fill="none" stroke="#fff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>' + esc(s.t.verified || 'Verified') + '</span>' : '') +
         '</span>';
       card.insertAdjacentHTML('beforeend',
         '<div class="trust-reviews__cc-body">' +
@@ -1622,7 +1686,7 @@
           '<div class="trust-reviews__bb-author">' +
             (r.mediaUrl && !isVid(r) ? '<img class="trust-reviews__bb-photo" src="' + esc(r.mediaUrl) + '" alt="" loading="lazy">' : '<span class="trust-reviews__cc-avatar trust-reviews__bb-photo">' + esc(initials(r.customer)) + '</span>') +
             '<span class="trust-reviews__cc-who"><strong>' + esc(r.customer || 'Customer') + '</strong>' +
-              (s.showDate && r.createdAt ? '<small>' + esc(fmtDate(r.createdAt)) + '</small>' : (s.showVerified ? '<small>' + esc(s.t.verified || 'Verified') + '</small>' : '')) + '</span>' +
+              (s.showDate && r.createdAt ? '<small>' + esc(fmtDate(r.createdAt)) + '</small>' : ((s.showVerified && r.isVerified) ? '<small>' + esc(s.t.verified || 'Verified') + '</small>' : '')) + '</span>' +
           '</div>';
         if (r.mediaUrl) { card.classList.add('has-media'); asButton(card.querySelector('.trust-reviews__bb-photo'), function(){ openInstaLightbox(items, i, s); }); }
         track.appendChild(card);
@@ -1683,7 +1747,7 @@
           '<div class="trust-reviews__sp-author">' +
             '<span class="trust-reviews__cc-avatar">' + esc(initials(r.customer)) + '</span>' +
             '<span class="trust-reviews__cc-who"><strong>' + esc(r.customer || 'Customer') + '</strong>' +
-              '<small>' + starHTML(r.rating, s.starColor || '#F59E0B') + (s.showVerified ? ' &middot; ' + esc(s.t.verified || 'Verified') : '') + '</small></span>' +
+              '<small>' + starHTML(r.rating, s.starColor || '#F59E0B') + ((s.showVerified && r.isVerified) ? ' &middot; ' + esc(s.t.verified || 'Verified') : '') + '</small></span>' +
           '</div>';
         if (r.mediaUrl) {
           var mw = document.createElement('div'); mw.className = 'trust-reviews__sp-media';
@@ -2055,7 +2119,7 @@
           prod = (p.url && /^(\/(?!\/)|https?:\/\/)/i.test(p.url)) ? '<a class="trust-hp__product" href="' + esc(p.url) + '">' + inner + '</a>' : '<div class="trust-hp__product">' + inner + '</div>';
         }
         el.innerHTML = media + '<div class="trust-hp__body">' +
-          '<div class="trust-hp__who"><strong>' + esc(r.customer) + '</strong>' + (s.showVerified ? '<span class="trust-hp__verified">' + CHECK_SVG + esc(T('verified', 'Verified')) + '</span>' : '') + '</div>' +
+          '<div class="trust-hp__who"><strong>' + esc(r.customer) + '</strong>' + ((s.showVerified && r.isVerified) ? '<span class="trust-hp__verified">' + CHECK_SVG + esc(T('verified', 'Verified')) + '</span>' : '') + '</div>' +
           stars(r.rating) + (r.title ? '<p class="trust-hp__title">' + esc(r.title) + '</p>' : '') +
           '<p class="trust-hp__text">' + esc(r.comment) + '</p>' + replyHTML(r, s) +
           (s.showDate && r.createdAt ? '<p class="trust-hp__date">' + fmtDate(r.createdAt) + '</p>' : '') + prod + '</div>';
@@ -2092,6 +2156,7 @@
       var reviews=apiData.reviews||[];
       // summary_side ships its own "Write a Review" button/modal, so it must render
       // even with zero reviews — otherwise there'd be no way for a customer to add one.
+      if(s.style.indexOf('trl_')===0){ renderClean(reviews,s,apiData); return; }
       if(!reviews.length && s.style!=='summary_side'){ container.innerHTML='<p class="tr-extensions-product-review-assets-reviews-widget-p-112" style="color:#6b6b6b;font-size:.9rem">'+(s.t?s.t.noReviews:'No reviews yet.')+'</p>'; return; }
       if(reviews.length) injectWidgetSchema(apiData.averageRating || 0, apiData.total || reviews.length, reviews);
       applyVars(s);
@@ -2142,6 +2207,7 @@
     .then(function(r){return r.json();})
     .then(function(resp){
       if (resp.widgetKey) widgetKey = resp.widgetKey; // resolved 'auto' → real key for the reviews fetch below
+      if (widgetKey && widgetKey !== 'auto') widget.setAttribute('data-tr-track', widgetKey); // view/click counts (tr-track.js)
       var d=resp.settings||{}, t=resp.translations||TRANSLATIONS.en; resolvedT=t;
       var accentColor=(blockColor&&blockColor!==D_COLOR)?blockColor:(d.accentColor||D_COLOR);
       // blockStyle is the block-level "Widget Design Override" field. '' is its new
@@ -2150,6 +2216,14 @@
       // must keep inheriting rather than suddenly start overriding on next page load.
       var style=(widgetKey==='custom_template'&&d.defaultStyle)?d.defaultStyle:((blockStyle&&blockStyle!==D_STYLE&&blockStyle!=='')?blockStyle:(d.defaultStyle||D_STYLE));
       if(widgetKey==='happy_page'&&!(blockStyle&&blockStyle!==D_STYLE&&blockStyle!=='')) style='happy_page';
+      // Design A/B test (set up in the app): half of the shoppers see design B.
+      // Not when the block overrides the design, in the Theme Editor, or when the
+      // shopper declined analytics; their group (a/b) is kept in this browser.
+      var abTest=resp.abTest;
+      if(abTest&&abTest.id&&abTest.styleB&&!(blockStyle&&blockStyle!==D_STYLE&&blockStyle!=='')&&!(window.Shopify&&window.Shopify.designMode)){
+        var abArm=trAbArm(abTest.id);
+        if(abArm){ if(abArm==='b') style=abTest.styleB; widget.setAttribute('data-tr-ab', abTest.id+':'+abArm); }
+      }
       // Pro designs (Advanced plan): the server lists them in lockedStyles only for
       // stores without the plan. A locked block override falls back to the saved free
       // design; a Pro widget or a saved Pro design hides the block (note in the editor).
@@ -2188,7 +2262,7 @@
       var backgroundColor=(blockBgColor&&blockBgColor!==D_BG_COLOR)?blockBgColor:(d.backgroundColor||'transparent');
       var cardBackground=(blockCardBg&&blockCardBg!==D_CARD_BG)?blockCardBg:(d.cardBackground||D_CARD_BG);
       if(headingEl){ var customH=(d.heading&&!isStockHeading(d.heading))?d.heading:null; if(isStockHeading(headingEl.textContent)) headingEl.textContent=customH||t.defaultHeading||D_HEADING; headingEl.style.display=d.showHeading===false?'none':''; }
-      var s={t:t,accentColor:accentColor,starColor:starColor,starGap:d.starGap!=null?d.starGap:2,textAlign:d.textAlign||'left',style:style,columns:columns,maxRev:maxRev,showVerified:showVerified,showAvatar:showAvatar,showDate:showDate,showHelpfulVoting:showHelpfulVoting,mutedTextColor:mutedTextColor,headingColor:headingColor,writeBtnColor:writeBtnColor,tabletColumns:d.tabletColumns||2,mobileColumns:d.mobileColumns||1,paddingTop:d.paddingTop!=null?d.paddingTop:40,paddingBottom:d.paddingBottom!=null?d.paddingBottom:40,cardPadding:d.cardPadding!=null?d.cardPadding:16,cardGap:d.cardGap!=null?d.cardGap:16,borderRadius:d.borderRadius!=null?d.borderRadius:10,showShadow:d.showShadow!==false,backgroundColor:backgroundColor,cardBackground:cardBackground,textColor:textColor,borderColor:borderColor,fontFamily:d.fontFamily||'inherit',headingSize:d.headingSize||32,reviewSize:d.reviewSize||16,metaSize:d.metaSize||13,autoplay:d.autoplay!==false,autoplaySpeed:d.autoplaySpeed||3000,slidesPerView:d.slidesPerView||1,showArrows:d.showArrows!==false,showDots:d.showDots!==false,popupEnabled:d.popupEnabled||false,popupDelay:d.popupDelay!=null?d.popupDelay:5000,summaryPosition:d.summaryPosition||'left',showWriteReviewBtn:d.showWriteReviewBtn||false,heading:d.heading||D_HEADING,showHeading:d.showHeading!==false};
+      var s={t:t,accentColor:accentColor,starColor:starColor,starGap:d.starGap!=null?d.starGap:2,textAlign:d.textAlign||'left',style:style,columns:columns,maxRev:maxRev,showVerified:showVerified,showAvatar:showAvatar,showDate:showDate,showHelpfulVoting:showHelpfulVoting,mutedTextColor:mutedTextColor,headingColor:headingColor,writeBtnColor:writeBtnColor,tabletColumns:d.tabletColumns||2,mobileColumns:d.mobileColumns||1,paddingTop:d.paddingTop!=null?d.paddingTop:40,paddingBottom:d.paddingBottom!=null?d.paddingBottom:40,cardPadding:d.cardPadding!=null?d.cardPadding:16,cardGap:d.cardGap!=null?d.cardGap:16,borderRadius:d.borderRadius!=null?d.borderRadius:10,showShadow:d.showShadow!==false,backgroundColor:backgroundColor,cardBackground:cardBackground,textColor:textColor,borderColor:borderColor,fontFamily:d.fontFamily||'inherit',headingSize:d.headingSize||32,reviewSize:d.reviewSize||16,metaSize:d.metaSize||13,autoplay:d.autoplay!==false,autoplaySpeed:d.autoplaySpeed||3000,slidesPerView:d.slidesPerView||1,showArrows:d.showArrows!==false,showDots:d.showDots!==false,popupEnabled:d.popupEnabled||false,popupDelay:d.popupDelay!=null?d.popupDelay:5000,minRating:d.minRating||1,perPage:d.perPage||5,floatingSide:d.floatingSide==='right'?'right':'left',summaryPosition:d.summaryPosition||'left',showWriteReviewBtn:d.showWriteReviewBtn||false,heading:d.heading||D_HEADING,showHeading:d.showHeading!==false};
       s.customHeading=!!(d.heading&&!isStockHeading(d.heading));
       if(s.style==='happy_page'){ loadingEl.style.display='none'; applyVars(s); container.innerHTML=''; container.appendChild(buildHappyPage(s)); return; }
       return fetch('/apps/review?shop='+shop+'&productId='+productId+'&widgetKey='+widgetKey+'&locale='+encodeURIComponent(storeLocale)+(window.Shopify&&window.Shopify.designMode?'&designMode=1':'')).then(function(r){return r.json();}).then(function(apiData){ (apiData.reviews||[]).forEach(function(r){ r.mediaUrl=resolveMedia(r.mediaUrl); }); var rt=apiData.translations||{}; for(var k in rt) if(!s.t[k]) s.t[k]=rt[k]; renderReviews(apiData,s); });

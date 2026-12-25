@@ -18,8 +18,10 @@ const SHOP_KEYED_MODELS = [
   "widgetInstall", "widgetBlockAssignment", "reviewFormSettings", "reviewListSettings",
   "reviewCoupon", "shopPlan", "widgetSettings", "storeApiKey", "integration",
   "googleReviewsWidget", "googleBusinessConnection", "socialConnection", "socialOAuthState",
-  "socialVideo", "googleOAuthState", "googleFullReview", "storeCustomCode",
-  "widgetTemplate", "widget", "session",
+  "socialVideo", "googleOAuthState", "googleFullReview", "googleSyncLog", "storeCustomCode",
+  "widgetTemplate", "widget", "aiInsightReport", "aiTopicReport", "widgetStat",
+  "widgetSpeed", "widgetAbTest", "storeLinkCode", "reviewRequestSetting", "reviewRequest",
+  "session",
 ];
 
 // customers/redact: erase what the app holds about one customer in one shop —
@@ -32,6 +34,8 @@ async function redactCustomer(shop, data) {
   const email = data?.customer?.email?.trim();
   const customerId = data?.customer?.id;
   if (email) {
+    // Review requests (Review requests page) hold the customer's email.
+    await prisma.reviewRequest.deleteMany({ where: { shop, email: email.toLowerCase() } }).catch(() => {});
     const media = await reviewMedia({ storeId: store.id, email });
     const reviews = await prisma.review.deleteMany({ where: { storeId: store.id, email } });
     const questions = await prisma.question.deleteMany({ where: { storeId: store.id, email } });
@@ -56,6 +60,19 @@ async function redactShop(shop) {
     } catch (err) {
       console.error(`[shop/redact] ${shop}: ${model} delete failed:`, err?.message || err);
     }
+  }
+  // Store sync links where this shop is either side, and their copy records.
+  // Copies already made in the other store stay there (they carry no email).
+  try {
+    for (const side of ["sourceShop", "targetShop"]) {
+      const links = await prisma.storeLink.findMany({ where: { [side]: shop }, select: { id: true } });
+      const ids = links.map((l) => l.id);
+      if (!ids.length) continue;
+      await prisma.syncedReview.deleteMany({ where: { linkId: { in: ids } } });
+      await prisma.storeLink.deleteMany({ where: { id: { in: ids } } });
+    }
+  } catch (err) {
+    console.error(`[shop/redact] ${shop}: store links delete failed:`, err?.message || err);
   }
   await prisma.store.deleteMany({ where: { shop } });
   const files = await deleteUploadedFiles(media, fileStillUsed);

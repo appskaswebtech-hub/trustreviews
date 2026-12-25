@@ -1,7 +1,7 @@
 {{ 'reviews-summary.css' | asset_url | stylesheet_tag }}
 
 <div
-  class="rs-section"
+  class="rs-section" data-tr-track="reviews_summary"
   data-product-id="{{ product.id }}"
   data-product-title="{{ product.title | escape }}"
   data-locale="{{ request.locale.iso_code }}"
@@ -121,9 +121,10 @@
 
 {% render 'widget-gate' %}
 
+<script src="{{ 'tr-track.js' | asset_url }}" defer></script>
 {% schema %}
 {
-  "name": "Summary + Write Review",
+  "name": "Summary + Write a Review",
   "target": "section",
   "enabled_on": {
     "templates": ["product"]

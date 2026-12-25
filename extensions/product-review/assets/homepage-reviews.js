@@ -21,6 +21,13 @@
     return '<img class="' + cls + '" src="' + src + '" alt="review" loading="lazy">';
   }
 
+  // Summary panel stars: filled up to the average (rounded to the nearest
+  // star), the rest dimmed, so 3.0 shows 3 of 5.
+  function panelStars(avg) {
+    var n = Math.max(0, Math.min(5, Math.round(avg || 0)));
+    return new Array(n + 1).join('&#9733;') + '<span style="opacity:.3">' + new Array(5 - n + 1).join('&#9733;') + '</span>';
+  }
+
   function starHTML(rating, color) {
     var s = '';
     for (var i = 0; i < 5; i++) s += '<span class="tr-extensions-product-review-assets-homepage-reviews-span-1" style="color:' + (i < rating ? (color || D_ACCENT) : '#ddd') + '">&#9733;</span>';
@@ -44,7 +51,7 @@
     div.className = 'hr-card';
 
     var starsHtml = starHTML(r.rating, s.starColor);
-    var verifiedHtml = s.showVerified
+    var verifiedHtml = (s.showVerified && r.isVerified)
       ? '<div class="hr-card-verified"><span class="tr-extensions-product-review-assets-homepage-reviews-span-2">&#10003;</span> ' + (t.verifiedPurchase || 'Verified purchase') + '</div>' : '';
     var imgHtml = (s.showMedia && r.mediaUrl)
       ? '<div class="hr-card-img">' + mediaTag(r, 'tr-extensions-product-review-assets-homepage-reviews-img-3') + '</div>' : '';
@@ -69,7 +76,7 @@
     panel.className = 'hr-sc-panel';
     panel.innerHTML =
       '<div class="hr-sc-panel-label">' + labelStr + '</div>' +
-      '<div class="hr-sc-panel-stars">&#9733;&#9733;&#9733;&#9733;&#9733;</div>' +
+      '<div class="hr-sc-panel-stars" role="img" aria-label="' + avg.toFixed(1) + ' / 5">' + panelStars(avg) + '</div>' +
       '<div class="hr-sc-panel-avg">' + avg.toFixed(1) + ' ' + (t.average || 'average') + '</div>' +
       '<div class="hr-sc-panel-count">' + total + ' ' + (t.reviews || 'reviews') + '</div>';
     wrap.appendChild(panel);
@@ -181,7 +188,7 @@
     left.className = 'hr-spotlight-left';
     left.innerHTML =
       '<div class="hr-spotlight-avg">' + avg.toFixed(1) + '</div>' +
-      '<div class="hr-spotlight-stars">&#9733;&#9733;&#9733;&#9733;&#9733;</div>' +
+      '<div class="hr-spotlight-stars" role="img" aria-label="' + avg.toFixed(1) + ' / 5">' + panelStars(avg) + '</div>' +
       '<div class="hr-spotlight-count">' + (t.basedOn || 'Based on') + ' ' + total + ' ' + (t.reviews || 'reviews') + '</div>';
     wrap.appendChild(left);
 
@@ -196,7 +203,7 @@
         '<div class="tr-extensions-product-review-assets-homepage-reviews-div-4" style="font-size:.85rem;margin-bottom:4px">' + starHTML(r.rating, s.starColor) + '</div>' +
         '<div class="hr-spotlight-text">"' + esc(r.comment || '') + '"</div>' +
         '<div class="hr-spotlight-meta"><strong class="tr-extensions-product-review-assets-homepage-reviews-strong-5">' + esc(r.customer || 'Customer') + '</strong>' +
-        (s.showVerified ? ' &middot; &#10003; ' + (t.verified || 'Verified') : '') + '</div>';
+        ((s.showVerified && r.isVerified) ? ' &middot; &#10003; ' + (t.verified || 'Verified') : '') + '</div>';
       right.appendChild(card);
     }
     wrap.appendChild(right);

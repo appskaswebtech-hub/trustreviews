@@ -1,9 +1,12 @@
-import { useState, useEffect } from "react";
-import { Link, useLoaderData, useSubmit, useFetcher, useActionData } from "react-router";
+import { useState, useEffect, useRef } from "react";
+import { Link, useLoaderData, useSubmit, useFetcher, useActionData, useRevalidator } from "react-router";
 import { authenticate } from "../shopify.server";
 import db from "../db.server";
 import { refreshGoogleReviewsCache, connectFromMapsUrl } from "../utils/google-places.server";
-import { listAccountsAndLocations, connectLocation, syncAllReviews } from "../utils/google-business.server";
+import {
+  listAccountsAndLocations, connectLocation, syncAllReviews, buildAuthUrl,
+  disconnectGoogleBusiness, getSyncHistory, GoogleBusinessError,
+} from "../utils/google-business.server";
 import WidgetCustomizeShell, {
   InstallSection, ColorField, SelectField, TextFieldInput, RangeField, ToggleField, SHELL_C,
 } from "../components/WidgetCustomizeShell";
@@ -11,6 +14,7 @@ import GoogleReviewsPreview, { GOOGLE_REVIEWS_STYLE_OPTIONS } from "../component
 import { hasAdvancedAccess } from "../utils/planGuard.server";
 import { useActionFeedback } from "../utils/useActionFeedback";
 import LocalDate from "../components/LocalDate";
+import { confirmDialog } from "../utils/dialogs";
 
 export async function loader({ request }) {
   const { session } = await authenticate.admin(request);
@@ -30,8 +34,23 @@ export async function loader({ request }) {
 
   const businessConnection = await db.googleBusinessConnection.findUnique({ where: { shop } });
   const fullReviewCount = await db.googleFullReview.count({ where: { shop } });
+  const syncHistory = businessConnection ? await getSyncHistory(shop, 10) : [];
 
-  return { isPro, widget, installUrl, businessConnection, fullReviewCount };
+  // Tokens never go to the browser.
+  const business = businessConnection
+    ? {
+        linked: Boolean(businessConnection.refreshToken),
+        connected: businessConnection.connected,
+        locationName: businessConnection.locationName,
+        lastSyncedAt: businessConnection.lastSyncedAt,
+        lastSyncError: businessConnection.lastSyncError,
+      }
+    : null;
+
+  return {
+    isPro, widget, installUrl, business, fullReviewCount, syncHistory,
+    autoSync: Boolean(process.env.CRON_SECRET),
+  };
 }
 
 export async function action({ request }) {
@@ -85,34 +104,74 @@ export async function action({ request }) {
     }
   }
 
+  // Business Profile errors are already worded for the merchant; anything
+  // else is logged and replaced by a generic sentence.
+  const businessError = (err) => {
+    if (err instanceof GoogleBusinessError) return { ok: false, message: err.message };
+    console.error("[google-reviews] business action failed:", err);
+    return { ok: false, message: "Something went wrong. Please try again." };
+  };
+
+  if (actionType === "connect_start") {
+    try {
+      return { ok: true, authUrl: await buildAuthUrl(shop) };
+    } catch (err) {
+      return businessError(err);
+    }
+  }
+
   if (actionType === "list_locations") {
     try {
       const locations = await listAccountsAndLocations(shop);
+      if (!locations.length) {
+        return { ok: false, locations, message: "No business locations were found on this Google account." };
+      }
       return { ok: true, locations };
     } catch (err) {
-      return { ok: false, message: err.message };
+      return businessError(err);
     }
   }
 
   if (actionType === "pick_location") {
     try {
       await connectLocation(shop, {
-        accountId: form.get("accountId"),
-        locationId: form.get("locationId"),
-        locationName: form.get("locationName"),
+        accountId: String(form.get("accountId") || ""),
+        locationId: String(form.get("locationId") || ""),
+        locationName: String(form.get("locationName") || ""),
       });
-      return { ok: true, message: "Location connected." };
     } catch (err) {
-      return { ok: false, message: err.message };
+      return businessError(err);
+    }
+    // Import right away so the merchant sees reviews without another click.
+    try {
+      const { total } = await syncAllReviews(shop, { trigger: "connect" });
+      return { ok: true, message: `Location connected. Imported ${total} review(s) from Google.` };
+    } catch (err) {
+      return { ok: false, message: `Location connected, but the first import failed: ${businessError(err).message}` };
     }
   }
 
   if (actionType === "sync_business") {
     try {
-      const { total } = await syncAllReviews(shop);
-      return { ok: true, message: `Synced ${total} review(s) from Google.` };
+      const { total, removed } = await syncAllReviews(shop, { trigger: "manual" });
+      return {
+        ok: true,
+        message: `Synced ${total} review(s) from Google.${removed ? ` Removed ${removed} deleted on Google.` : ""}`,
+      };
     } catch (err) {
-      return { ok: false, message: err.message };
+      return businessError(err);
+    }
+  }
+
+  if (actionType === "disconnect_business") {
+    try {
+      const { removedReviews } = await disconnectGoogleBusiness(shop);
+      return {
+        ok: true,
+        message: `Google Business Profile disconnected.${removedReviews ? ` Removed ${removedReviews} imported review(s).` : ""}`,
+      };
+    } catch (err) {
+      return businessError(err);
     }
   }
 
@@ -173,7 +232,7 @@ function PaywallPage() {
     textAlign: "center",
     background:
       "linear-gradient(145deg, #FFFFFF 0%, #F7FAFF 100%)",
-    border: "1px solid #D5E6FB",
+    border: "1px solid #E3E3E3",
     borderRadius: 22,
     boxShadow:
       "0 16px 42px rgba(16,34,74,.08)",
@@ -338,7 +397,7 @@ function PaywallPage() {
       padding: "5px 10px",
       borderRadius: 999,
       background: "#EDF5FF",
-      border: "1px solid #D5E6FB",
+      border: "1px solid #E3E3E3",
       color: "#10224A",
       fontSize: 10.5,
       fontWeight: 800,
@@ -575,13 +634,140 @@ function PaywallPage() {
   );
 }
 
+const GBP_STATUS = {
+  pick:    { label: "Choose a location", tone: "warning" },
+  pending: { label: "Waiting for first sync", tone: "info" },
+  ok:      { label: "Healthy", tone: "success" },
+  error:   { label: "Sync problem", tone: "critical" },
+};
+const GBP_TRIGGER = { manual: "Manual", auto: "Daily auto-sync", connect: "First import" };
+const wcFlag = (on) => (on ? "" : undefined); // boolean attribute for web components
+
+// Google Business Profile panel (Polaris web components).
+function GoogleBusinessPanel({
+  business, status, fullReviewCount, syncHistory, autoSync, busy, busyAction, connecting,
+  locations, pickerOpen, message, onConnect, onReloadLocations, onPick, onSync,
+  onChangeLocation, onCancelPicker, onDisconnect,
+}) {
+  const chip = GBP_STATUS[status];
+  const loadingLocations = busy && busyAction === "list_locations";
+
+  if (status === "none") {
+    return (
+      <s-stack gap="base">
+        <s-text>
+          The Place ID method below shows up to 5 reviews (a Google limit). Connect your Google Business Profile
+          to import every review. After that they update automatically once a day.
+        </s-text>
+        <s-button variant="primary" onClick={onConnect} loading={wcFlag(connecting)} data-no-dirty="true">
+          Connect Google Business Profile
+        </s-button>
+        <s-text color="subdued">
+          Opens Google in a new tab. Sign in with the Google account that manages your business and allow access,
+          then come back to this page.
+        </s-text>
+        {message && <s-banner tone={message.ok ? "success" : "critical"}>{message.message}</s-banner>}
+      </s-stack>
+    );
+  }
+
+  return (
+    <s-stack gap="base">
+      <s-stack direction="inline" alignItems="center" gap="small">
+        <s-badge tone={chip.tone}>{chip.label}</s-badge>
+        {business.connected && <s-text type="strong">{business.locationName}</s-text>}
+      </s-stack>
+
+      {business.connected && (
+        <s-stack gap="small-200">
+          <s-text color="subdued">
+            {fullReviewCount} review(s) imported
+            {business.lastSyncedAt && <> · last synced <LocalDate value={business.lastSyncedAt} /></>}
+          </s-text>
+          <s-text color="subdued">{autoSync ? "Auto-sync: once a day" : "Auto-sync is off. Use Sync now to update."}</s-text>
+        </s-stack>
+      )}
+
+      {business.lastSyncError && <s-banner tone="critical">{business.lastSyncError}</s-banner>}
+
+      {pickerOpen && (
+        <s-stack gap="small">
+          <s-text type="strong">Choose the business location to import reviews from</s-text>
+          {loadingLocations ? (
+            <s-stack direction="inline" gap="small" alignItems="center">
+              <s-spinner accessibilityLabel="Loading" size="base" />
+              <s-text color="subdued">Loading your business locations…</s-text>
+            </s-stack>
+          ) : locations ? (
+            <s-stack gap="small">
+              {locations.map((loc) => (
+                <s-button key={loc.locationId} onClick={() => onPick(loc)} disabled={wcFlag(busy)} data-no-dirty="true">
+                  {loc.title}
+                </s-button>
+              ))}
+            </s-stack>
+          ) : (
+            <s-button onClick={onReloadLocations} disabled={wcFlag(busy)} data-no-dirty="true">Load business locations</s-button>
+          )}
+          {business.connected && (
+            <s-button variant="tertiary" onClick={onCancelPicker} data-no-dirty="true">Cancel</s-button>
+          )}
+        </s-stack>
+      )}
+
+      <s-stack direction="inline" gap="small">
+        {business.connected && (
+          <s-button variant="primary" onClick={onSync} loading={wcFlag(busy && busyAction === "sync_business")} disabled={wcFlag(busy)} data-no-dirty="true">
+            Sync now
+          </s-button>
+        )}
+        {business.connected && !pickerOpen && (
+          <s-button onClick={onChangeLocation} disabled={wcFlag(busy)} data-no-dirty="true">Change location</s-button>
+        )}
+        <s-button tone="critical" onClick={onDisconnect} loading={wcFlag(busy && busyAction === "disconnect_business")} disabled={wcFlag(busy)} data-no-dirty="true">
+          Disconnect
+        </s-button>
+      </s-stack>
+
+      {syncHistory?.length > 0 && (
+        <s-stack gap="small">
+          <s-text type="strong">Sync history</s-text>
+          {syncHistory.map((row) => (
+            <s-box key={row.id} padding="small" background="subdued" borderRadius="base">
+              <s-stack direction="inline" justifyContent="space-between" alignItems="center" gap="small">
+                <s-stack gap="small-200">
+                  <s-text><LocalDate value={row.startedAt} /></s-text>
+                  <s-text color="subdued">{GBP_TRIGGER[row.trigger] || row.trigger}</s-text>
+                </s-stack>
+                {row.status === "success" && (
+                  <s-badge tone="success">{`${row.imported} review(s)${row.removed ? `, ${row.removed} removed` : ""}`}</s-badge>
+                )}
+                {row.status === "error" && <s-badge tone="critical">Failed</s-badge>}
+                {row.status === "running" && <s-badge tone="info">Running</s-badge>}
+              </s-stack>
+              {row.status === "error" && row.error && <s-text color="subdued">{row.error}</s-text>}
+            </s-box>
+          ))}
+        </s-stack>
+      )}
+
+      {message && <s-banner tone={message.ok ? "success" : "critical"}>{message.message}</s-banner>}
+    </s-stack>
+  );
+}
+
 function GoogleReviewsWidgetPageInner({ onDiscard }) {
-  const { isPro, widget, installUrl, businessConnection, fullReviewCount } = useLoaderData();
+  const { isPro, widget, installUrl, business, fullReviewCount, syncHistory, autoSync } = useLoaderData();
   const submit = useSubmit();
   const refreshFetcher = useFetcher();
   const connectFetcher = useFetcher();
   const businessFetcher = useFetcher();
+  const connectBusinessFetcher = useFetcher();
+  const revalidator = useRevalidator();
   const actionData = useActionData();
+  const authWindowRef = useRef(null);
+  const autoLoadedRef = useRef(false);
+  const [showPicker, setShowPicker] = useState(false);
 
   const [placeId, setPlaceId] = useState(widget.placeId || "");
   const [mapsUrl, setMapsUrl] = useState("");
@@ -623,8 +809,64 @@ function GoogleReviewsWidgetPageInner({ onDiscard }) {
   useActionFeedback(connectFetcher.data, { success: "Business connected" });
   useActionFeedback(businessFetcher.data, {
     success: "Done",
-    silent: (r) => Boolean(r.locations), // just the location list, nothing was changed
+    silent: (r) => Boolean(r.locations) && r.ok, // just the location list, nothing was changed
   });
+  useActionFeedback(connectBusinessFetcher.data, { silent: (r) => Boolean(r.authUrl) });
+
+  // Google's consent screen can't load inside the Shopify admin iframe, so it
+  // opens in a new tab. The tab is opened on the click itself (so the browser
+  // doesn't block it) and pointed at Google once the server returns the URL.
+  useEffect(() => {
+    const data = connectBusinessFetcher.data;
+    if (!data) return;
+    const win = authWindowRef.current;
+    if (data.authUrl) {
+      if (win && !win.closed) win.location.href = data.authUrl;
+      else authWindowRef.current = window.open(data.authUrl, "_blank");
+    } else if (win && !win.closed) {
+      win.close();
+      authWindowRef.current = null;
+    }
+  }, [connectBusinessFetcher.data]);
+
+  // The callback tab posts a message when it finishes; returning to this tab
+  // also reloads, in case the message was missed.
+  useEffect(() => {
+    const reload = () => {
+      if (revalidator.state === "idle") revalidator.revalidate();
+    };
+    const onMessage = (event) => {
+      if (event.origin === window.location.origin && event.data?.type === "trust-reviews:google-business") reload();
+    };
+    const onFocus = () => {
+      if (authWindowRef.current) {
+        if (authWindowRef.current.closed) authWindowRef.current = null;
+        reload();
+      }
+    };
+    window.addEventListener("message", onMessage);
+    window.addEventListener("focus", onFocus);
+    return () => {
+      window.removeEventListener("message", onMessage);
+      window.removeEventListener("focus", onFocus);
+    };
+  }, [revalidator]);
+
+  // Google account linked but no location chosen yet: load the list straight away.
+  useEffect(() => {
+    if (!isPro || !business?.linked || business.connected || autoLoadedRef.current) return;
+    autoLoadedRef.current = true;
+    const fd = new FormData();
+    fd.set("actionType", "list_locations");
+    businessFetcher.submit(fd, { method: "post" });
+  }, [isPro, business?.linked, business?.connected, businessFetcher]);
+
+  // A location was picked or the profile disconnected: close the picker.
+  useEffect(() => {
+    const data = businessFetcher.data;
+    if (data?.ok && !data.locations) setShowPicker(false);
+    if (data?.ok && /disconnected/i.test(data.message || "")) autoLoadedRef.current = false;
+  }, [businessFetcher.data]);
 
   if (!isPro) {
     return (
@@ -680,6 +922,29 @@ function GoogleReviewsWidgetPageInner({ onDiscard }) {
     businessFetcher.submit(fd, { method: "post" });
   };
 
+  const handleConnectBusiness = () => {
+    authWindowRef.current = window.open("", "_blank");
+    const fd = new FormData();
+    fd.set("actionType", "connect_start");
+    connectBusinessFetcher.submit(fd, { method: "post" });
+  };
+
+  const handleChangeLocation = () => {
+    setShowPicker(true);
+    handleListLocations();
+  };
+
+  const handleDisconnect = async () => {
+    const ok = await confirmDialog(
+      "Your Google access is removed and the reviews imported from Google Business Profile are deleted from the app. The storefront widget goes back to the Place ID reviews. You can connect again at any time.",
+      { title: "Disconnect Google Business Profile?", confirmLabel: "Disconnect", destructive: true },
+    );
+    if (!ok) return;
+    const fd = new FormData();
+    fd.set("actionType", "disconnect_business");
+    businessFetcher.submit(fd, { method: "post" });
+  };
+
   const handlePickLocation = (loc) => {
     const fd = new FormData();
     fd.set("actionType", "pick_location");
@@ -696,8 +961,20 @@ function GoogleReviewsWidgetPageInner({ onDiscard }) {
   };
 
   const businessBusy = businessFetcher.state !== "idle";
+  const businessAction = businessFetcher.formData?.get("actionType");
   const businessMsg = businessFetcher.data;
-  const businessLocations = businessMsg?.ok && businessMsg?.locations ? businessMsg.locations : null;
+  const businessLocations = businessMsg?.locations?.length ? businessMsg.locations : null;
+  const connectingBusiness = connectBusinessFetcher.state !== "idle";
+  const pickerOpen = Boolean(business?.linked) && (!business.connected || showPicker);
+  const businessStatus = !business?.linked
+    ? "none"
+    : !business.connected
+      ? "pick"
+      : business.lastSyncError
+        ? "error"
+        : business.lastSyncedAt
+          ? "ok"
+          : "pending";
 
   return (
     <WidgetCustomizeShell
@@ -714,81 +991,28 @@ function GoogleReviewsWidgetPageInner({ onDiscard }) {
       }
       sections={[
         {
-          key: "fullsync", label: "Full review sync (all reviews)",
+          key: "fullsync", label: "Google Business Profile (all reviews)",
           content: (
-            <>
-              {!businessConnection?.connected ? (
-                <>
-                  <p style={{ fontSize: 12, color: SHELL_C.muted, lineHeight: 1.6 }} className="tr-app-routes-app-widgets-google-reviews-p-10">
-                    The Place ID method above is capped at 5 reviews by Google. To pull in every review, connect your
-                    Google Business Profile account — requires Google's own approval for this API, so it may not work
-                    immediately.
-                  </p>
-                  <a
-                    href="/app/google-business-connect"
-                    target="_blank"
-                    rel="noreferrer"
-                    style={{
-                      display: "inline-block", border: "none", borderRadius: 8, padding: "8px 16px",
-                      fontSize: 12.5, fontWeight: 600, background: SHELL_C.accent, color: SHELL_C.onAccent, textDecoration: "none",
-                    }}
-                   className="tr-app-routes-app-widgets-google-reviews-a-11">
-                    Connect Google Business Profile ↗
-                  </a>
-                  {businessConnection?.refreshToken && (
-                    <div style={{ marginTop: 10 }} className="tr-app-routes-app-widgets-google-reviews-div-12">
-                      <button
-                        onClick={handleListLocations} data-no-dirty="true"
-                        disabled={businessBusy}
-                        style={{ border: "1px solid #8A8A8A", borderRadius: 8, padding: "8px 16px", fontSize: 12.5, fontWeight: 600, background: "#fff", color: SHELL_C.text, cursor: businessBusy ? "default" : "pointer" }}
-                       className="tr-app-routes-app-widgets-google-reviews-button-13">
-                        {businessBusy ? "Loading…" : "Load your business locations"}
-                      </button>
-                      {businessLocations && (
-                        <div style={{ marginTop: 10, display: "flex", flexDirection: "column", gap: 6 }} className="tr-app-routes-app-widgets-google-reviews-div-14">
-                          {businessLocations.map((loc) => (
-                            <button
-                              key={loc.locationId}
-                              onClick={() => handlePickLocation(loc)} data-no-dirty="true"
-                              disabled={businessBusy}
-                              style={{ textAlign: "left", border: "1px solid #8A8A8A", borderRadius: 8, padding: "8px 12px", fontSize: 12.5, background: "#fff", cursor: "pointer" }}
-                             className="tr-app-routes-app-widgets-google-reviews-button-15">
-                              {loc.title}
-                            </button>
-                          ))}
-                        </div>
-                      )}
-                    </div>
-                  )}
-                </>
-              ) : (
-                <>
-                  <div style={{ fontSize: 12.5, color: SHELL_C.text, marginBottom: 4 }} className="tr-app-routes-app-widgets-google-reviews-div-16">
-                    ✓ Connected — <strong className="tr-app-routes-app-widgets-google-reviews-strong-17">{businessConnection.locationName}</strong>
-                  </div>
-                  <div style={{ fontSize: 11.5, color: SHELL_C.muted, marginBottom: 10 }} className="tr-app-routes-app-widgets-google-reviews-div-18">
-                    {fullReviewCount} review(s) synced
-                    {businessConnection.lastSyncedAt && <> · last synced <LocalDate value={businessConnection.lastSyncedAt} /></>}
-                  </div>
-                  <button
-                    onClick={handleSyncBusiness} data-no-dirty="true"
-                    disabled={businessBusy}
-                    style={{ border: "none", borderRadius: 8, padding: "8px 16px", fontSize: 12.5, fontWeight: 600, background: SHELL_C.accent, color: SHELL_C.onAccent, cursor: businessBusy ? "default" : "pointer" }}
-                   className="tr-app-routes-app-widgets-google-reviews-button-19">
-                    {businessBusy ? "Syncing…" : "Sync all reviews now"}
-                  </button>
-                </>
-              )}
-              {businessMsg?.message && (
-                <div style={{
-                  marginTop: 8, fontSize: 11.5, padding: "8px 10px", borderRadius: 8,
-                  background: businessMsg.ok ? "#d1fae5" : "#fee2e2",
-                  color: businessMsg.ok ? "#059669" : "#dc2626",
-                }} className="tr-app-routes-app-widgets-google-reviews-div-20">
-                  {businessMsg.message}
-                </div>
-              )}
-            </>
+            <GoogleBusinessPanel
+              business={business}
+              status={businessStatus}
+              fullReviewCount={fullReviewCount}
+              syncHistory={syncHistory}
+              autoSync={autoSync}
+              busy={businessBusy}
+              busyAction={businessAction}
+              connecting={connectingBusiness}
+              locations={businessLocations}
+              pickerOpen={pickerOpen}
+              message={businessMsg?.message ? businessMsg : null}
+              onConnect={handleConnectBusiness}
+              onReloadLocations={handleListLocations}
+              onPick={handlePickLocation}
+              onSync={handleSyncBusiness}
+              onChangeLocation={handleChangeLocation}
+              onCancelPicker={() => setShowPicker(false)}
+              onDisconnect={handleDisconnect}
+            />
           ),
         },
         {

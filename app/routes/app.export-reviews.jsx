@@ -1,22 +1,9 @@
 import { authenticate } from "../shopify.server";
 import db from "../db.server";
+import { buildReviewWhere, parseReviewFilters } from "../utils/reviewFilters";
+import { toCSVCell, csvResponse as csvResponseFor } from "../utils/csv";
 
-// A cell that starts with = + - @ (or a tab / CR) can run as a formula when
-// the CSV is opened in Excel, so it gets a leading apostrophe. Plain numbers
-// such as -5 are left alone.
-const toCSVCell = (value) => {
-  let s = String(value ?? "");
-  if (/^[=+@\t\r]/.test(s) || (/^-/.test(s) && !/^-\d+(\.\d+)?$/.test(s))) s = `'${s}`;
-  return `"${s.replace(/"/g, '""')}"`;
-};
-
-const csvResponse = (csv) =>
-  new Response(csv, {
-    headers: {
-      "Content-Type": "text/csv; charset=utf-8",
-      "Content-Disposition": 'attachment; filename="reviews.csv"',
-    },
-  });
+const csvResponse = (csv) => csvResponseFor(csv, "reviews.csv");
 
 const EMPTY_CSV = ["Customer", "Email", "Product", "ProductId", "Rating", "Comment", "Status", "Date"]
   .map(toCSVCell).join(",") + "\n";
@@ -36,22 +23,15 @@ export const loader = async ({ request }) => {
   const store = await db.store.findUnique({ where: { shop: session.shop }, select: { id: true } });
   if (!store) return csvResponse(EMPTY_CSV);
 
-  const where = { storeId: store.id };
+  let where = { storeId: store.id };
   if (scope === "selected") {
     const ids = idsParam.split(",").map(Number).filter(Number.isFinite);
     if (!ids.length) return csvResponse(EMPTY_CSV);
     where.id = { in: ids };
   } else {
-    if (tab === "approved") where.status = "approved";
-    if (tab === "pending")  where.status = "pending";
-    if (tab === "rejected") where.status = "rejected";
-    if (search) {
-      where.OR = [
-        { customer: { contains: search } },
-        { email:    { contains: search } },
-        { comment:  { contains: search } },
-      ];
-    }
+    // Same filters as the dashboard list (rating, source, media, date, reply).
+    const productIds = (url.searchParams.get("productIds") || "").split(",").map(Number).filter((n) => Number.isInteger(n) && n > 0);
+    where = buildReviewWhere(store.id, { tab, search, filters: parseReviewFilters(url.searchParams), productIds });
   }
 
   const reviews = await db.review.findMany({

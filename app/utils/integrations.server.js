@@ -9,6 +9,7 @@ import { testAzureTranslatorConnection } from "./azureTranslator.server";
 import { testOmnisendConnection } from "./omnisend.server";
 import { testHubspotConnection } from "./hubspot.server";
 import { testWebhookConnection } from "./webhook.server";
+import { AI_TESTERS } from "./aiProviders.server";
 
 // Shopify Flow has no external API key to test — connection is always valid
 // once the extension is deployed. Return ok:true immediately.
@@ -31,6 +32,7 @@ export const TESTERS = {
   hubspot:          testHubspotConnection,
   webhook:          testWebhookConnection,
   google_feed:      testFeedConnection,
+  ...AI_TESTERS,
 };
 
 export { getMailchimpLists };

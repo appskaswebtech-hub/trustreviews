@@ -2,7 +2,7 @@
 
 <div
   id="rw-widget-{{ block.id }}"
-  class="rw-widget"
+  class="rw-widget" data-tr-track="review_wall"
   {{ block.shopify_attributes }}
   data-shop="{{ shop.permanent_domain }}"
   data-block-id="{{ block.id }}"
@@ -45,9 +45,10 @@
 
 {% render 'widget-gate' %}
 
+<script src="{{ 'tr-track.js' | asset_url }}" defer></script>
 {% schema %}
 {
-  "name": "Review Wall",
+  "name": "All Reviews Page",
   "target": "section",
   "settings": [
     {

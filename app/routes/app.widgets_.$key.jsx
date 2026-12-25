@@ -2,6 +2,7 @@
 // Shared customizer for every "display a styled collection of reviews" gallery card.
 
 import { useState } from "react";
+import { useEditHistory } from "../utils/editHistory";
 import { data, redirect } from "react-router";
 import { useLoaderData, useSubmit, useActionData } from "react-router";
 import { authenticate } from "../shopify.server";
@@ -12,38 +13,14 @@ import WidgetCustomizeShell, {
 } from "../components/WidgetCustomizeShell";
 import { HAPPY_PAGE_DEFAULTS, isUntouchedWidgetRow } from "../utils/happyPageDefaults";
 import ReviewWidgetPreview from "../components/ReviewWidgetPreview";
+import PolarisSelect from "../components/PolarisSelect";
 import { useActionFeedback } from "../utils/useActionFeedback";
 import { hasAdvancedAccess } from "../utils/planGuard.server";
 import { PRO_WIDGET_KEYS, PRO_WIDGET_STYLES } from "../utils/proWidgets";
 import AdvancedPaywall from "../components/AdvancedPaywall";
+import { KEY_DEFAULTS, defaultsFor, unsavedWidgetSettings } from "../utils/widgetKeyDefaults";
 
-// ── Per-card defaults ─────────────────────────────────────────────────────────
-const KEY_DEFAULTS = {
-  review_widget:         { label: "Review Widget",         defaultStyle: "dark_grid",       contentFilter: "all",   blockHandle: "reviews-widget" },
-  cards_carousel:        { label: "Cards Carousel",        defaultStyle: "slider",          contentFilter: "all",   blockHandle: "showcase-cards-carousel" },
-  single_review:         { label: "Single Review",         defaultStyle: "slider",          contentFilter: "all",   blockHandle: "showcase-single-review", columns: 1 },
-  testimonial_carousel:  { label: "Testimonial Carousel",  defaultStyle: "editorial",       contentFilter: "all",   blockHandle: "showcase-testimonial-carousel" },
-  videos_carousel:       { label: "Videos Carousel",       defaultStyle: "scroll_strip",    contentFilter: "video", blockHandle: "showcase-videos-carousel" },
-  popup_reviews:         { label: "Pop-up Reviews",        defaultStyle: "popup",           contentFilter: "all",   blockHandle: "reviews-widget" },
-  reviews_grid:          { label: "Reviews Grid",          defaultStyle: "minimal_grid",    contentFilter: "all",   blockHandle: "showcase-reviews-grid" },
-  happy_customers:       { label: "Happy Customers widget",defaultStyle: "badge_strip",     contentFilter: "photo", blockHandle: "showcase-happy-customers" },
-  review_snippets:       { label: "Review Snippets",       defaultStyle: "snippet_rotator", contentFilter: "all",   blockHandle: "showcase-review-snippets" },
-  summary_list:          { label: "Summary + List",         defaultStyle: "summary_side",    contentFilter: "all",   blockHandle: "showcase-summary-list" },
-  classic_list:          { label: "Classic Reviews List",  defaultStyle: "classic_list",    contentFilter: "all",   blockHandle: "showcase-classic-list" },
-  happy_page:            { label: "Happy Customers Page",  defaultStyle: "happy_page",      contentFilter: "all",   blockHandle: "reviews-widget", template: "page" },
-  floating_reviews_tab:  { label: "Floating Reviews Tab",  defaultStyle: "floating_tab",    contentFilter: "all",   blockHandle: "reviews-widget" },
-  insta_stories:         { label: "Insta Stories",         defaultStyle: "insta_stories",   contentFilter: "all",   blockHandle: "showcase-insta-stories" },
-  hero_quote_carousel:   { label: "Hero Quote Carousel",   defaultStyle: "hero_quote",      contentFilter: "all",   blockHandle: "showcase-hero-quote-carousel" },
-  coverflow_carousel:    { label: "Coverflow Carousel",    defaultStyle: "coverflow",       contentFilter: "all",   blockHandle: "showcase-coverflow-carousel" },
-  split_media_carousel:  { label: "Split Media Carousel",  defaultStyle: "split_media",     contentFilter: "all",   blockHandle: "showcase-split-media-carousel" },
-  trust_medals:          { label: "Trust Medals",          defaultStyle: "trust_medals",    contentFilter: "all",   blockHandle: "trust-medals" },
-  verified_counter:      { label: "Verified Reviews Counter", defaultStyle: "verified_counter", contentFilter: "all", blockHandle: "verified-counter" },
-  all_reviews_counter:   { label: "All Reviews Counter",   defaultStyle: "all_reviews_counter", contentFilter: "all", blockHandle: "all-reviews-counter" },
-};
-
-function defaultsFor(key) {
-  return KEY_DEFAULTS[key] || { label: "Widget", defaultStyle: "dark_grid", contentFilter: "all", blockHandle: "reviews-widget" };
-}
+// Per-card defaults live in utils/widgetKeyDefaults.js (shared with the storefront).
 
 // ── Loader ────────────────────────────────────────────────────────────────────
 export async function loader({ request, params }) {
@@ -57,13 +34,10 @@ export async function loader({ request, params }) {
   });
 
   if (!settings) {
-    const d = defaultsFor(key);
     settings = await db.widget.create({
       data: {
         shop: session.shop, widgetKey: key,
-        defaultStyle: d.defaultStyle, contentFilter: d.contentFilter,
-        ...(d.columns ? { columns: d.columns } : {}),
-        ...(d.maxReviews ? { maxReviews: d.maxReviews } : {}),
+        ...unsavedWidgetSettings(key),
         ...(key === "happy_page" ? HAPPY_PAGE_DEFAULTS : {}),
       },
     });
@@ -139,6 +113,10 @@ export async function action({ request, params }) {
 
     popupEnabled:    form.get("popupEnabled")  === "true",
     popupDelay:      parseInt(form.get("popupDelay"))   || 5000,
+
+    minRating:       Math.min(Math.max(parseInt(form.get("minRating")) || 1, 1), 5),
+    perPage:         Math.min(Math.max(parseInt(form.get("perPage")) || 5, 1), 50),
+    floatingSide:    form.get("floatingSide") === "right" ? "right" : "left",
   };
 
   // Pro widgets / Pro designs need the Advanced plan (utils/proWidgets.js).
@@ -156,6 +134,18 @@ export async function action({ request, params }) {
 }
 
 const STYLE_OPTIONS = [
+  // "Clean" designs, drawn by extensions/product-review/assets/trust-layouts.js.
+  { label: "Clean: Rating Summary + List", value: "trl_summary_list" },
+  { label: "Clean: One Review at a Time",  value: "trl_single" },
+  { label: "Clean: 3D Cards Slider",       value: "trl_cards_3d" },
+  { label: "Clean: Review Cards Slider",   value: "trl_slider" },
+  { label: "Clean: Big Quote Slider",      value: "trl_big_quote" },
+  { label: "Clean: Review Highlights",     value: "trl_highlights" },
+  { label: "Clean: Reviews Grid",          value: "trl_grid" },
+  { label: "Clean: Simple List",           value: "trl_list" },
+  { label: "Clean: Customer Photos Wall",  value: "trl_photos" },
+  { label: "Clean: Pop-up",                value: "trl_popup" },
+  { label: "Clean: Side Tab",              value: "trl_side_tab" },
   { label: "Dark Grid",             value: "dark_grid"    },
   { label: "Minimal Grid",          value: "minimal_grid" },
   { label: "Slider",                value: "slider"       },
@@ -274,6 +264,7 @@ const COL_OPTIONS_WIDE = [...COL_OPTIONS, { label: "5", value: "5" }, { label: "
 const GRID_FIELDS = ["accent", "starGap", "cardBg", "text", "muted", "border", "reviewSize", "metaSize", "maxRev", "columns", "verified", "avatar", "date", "cardPadding", "cardGap", "radius", "shadow"];
 const without = (list, ...drop) => list.filter((f) => !drop.includes(f));
 const CAROUSEL_ALL = [...GRID_FIELDS, "star", "autoplay", "arrows", "dots"];
+const TRL_FIELDS = ["star", "cardBg", "text", "muted", "border", "radius", "maxRev", "verified", "date", "minRating"];
 const STYLE_FIELDS = {
   dark_grid:        without(GRID_FIELDS, "cardBg", "text", "muted"),   // dark cards + light text are built in
   minimal_grid:     without(GRID_FIELDS, "radius", "shadow", "border"), // flat cards with an accent top line
@@ -311,7 +302,78 @@ const STYLE_FIELDS = {
   // These two have their own option sections below; only the extras live here.
   classic_list:     ["accent", "star", "starGap", "text", "muted", "border"],
   summary_side:     ["accent", "text", "muted", "border", "metaSize"],
+  // Clean designs (trust-layouts.js).
+  trl_summary_list: [...TRL_FIELDS, "perPage"],
+  trl_single:       TRL_FIELDS,
+  trl_cards_3d:     TRL_FIELDS,
+  trl_slider:       [...TRL_FIELDS, "columns"],
+  trl_big_quote:    [...TRL_FIELDS, "accent"],
+  trl_highlights:   [...TRL_FIELDS, "columns"],
+  trl_grid:         [...TRL_FIELDS, "columns"],
+  trl_list:         [...TRL_FIELDS, "perPage"],
+  trl_photos:       [...TRL_FIELDS, "columns"],
+  trl_popup:        [...TRL_FIELDS, "side"],
+  trl_side_tab:     [...TRL_FIELDS, "side", "perPage"],
 };
+
+// Editor values from a saved Widget row. Fallbacks match the Prisma
+// defaults, so the same function gives the factory settings for Reset.
+function editorValues(settings) {
+  return {
+    style: settings.defaultStyle ?? "dark_grid",
+    accentColor: settings.accentColor ?? "#6B1A2C",
+    starColor: settings.starColor ?? "#F59E0B",
+    starGap: settings.starGap ?? 2,
+    textAlign: settings.textAlign ?? "left",
+    summaryPosition: settings.summaryPosition ?? "left",
+    showWriteReviewBtn: settings.showWriteReviewBtn ?? false,
+    showHelpfulVoting: settings.showHelpfulVoting ?? true,
+    heading: settings.heading ?? "",
+    showHeading: settings.showHeading ?? true,
+    contentFilter: settings.contentFilter ?? "all",
+    fontFamily: settings.fontFamily ?? "inherit",
+    headingSize: settings.headingSize ?? 32,
+    reviewSize: settings.reviewSize ?? 16,
+    metaSize: settings.metaSize ?? 13,
+    bgColor: settings.backgroundColor ?? "#FFFFFF",
+    cardBg: settings.cardBackground ?? "#FFFFFF",
+    textColor: settings.textColor ?? "#333333",
+    borderCol: settings.borderColor ?? "#E5E5E5",
+    mutedTextColor: !settings.mutedTextColor || settings.mutedTextColor.toLowerCase() === "#888888" ? "#6B6B6B" : settings.mutedTextColor,
+    headingColor: settings.headingColor ?? "#333333",
+    writeBtnColor: settings.writeBtnColor ?? "#333333",
+    verified: settings.showVerified ?? true,
+    avatar: settings.showAvatar ?? true,
+    date: settings.showDate ?? true,
+    shadow: settings.showShadow ?? true,
+    maxRev: settings.maxReviews ?? 6,
+    columns: String(settings.columns ?? 3),
+    paddingTop: settings.paddingTop ?? 40,
+    paddingBottom: settings.paddingBottom ?? 40,
+    cardPadding: settings.cardPadding ?? 16,
+    cardGap: settings.cardGap ?? 16,
+    borderRadius: settings.borderRadius ?? 10,
+    autoplay: settings.autoplay ?? true,
+    slidesPerView: settings.slidesPerView ?? 1,
+    showArrows: settings.showArrows ?? true,
+    showDots: settings.showDots ?? true,
+    popupEnabled: settings.popupEnabled ?? false,
+    minRating: settings.minRating ?? 1,
+    perPage: settings.perPage ?? 5,
+    floatingSide: settings.floatingSide ?? "left",
+  };
+}
+
+// Settings a newly created widget of this key starts with (see the loader).
+function factorySettings(key) {
+  const d = defaultsFor(key);
+  return {
+    defaultStyle: d.defaultStyle, contentFilter: d.contentFilter,
+    ...(d.columns ? { columns: d.columns } : {}),
+    ...(d.maxReviews ? { maxReviews: d.maxReviews } : {}),
+    ...(key === "happy_page" ? HAPPY_PAGE_DEFAULTS : {}),
+  };
+}
 
 function WidgetCustomizePageInner({ onDiscard }) {
   const { settings, key, shop, apiKey, isPro } = useLoaderData();
@@ -320,51 +382,101 @@ function WidgetCustomizePageInner({ onDiscard }) {
   useActionFeedback(actionData, { success: "Settings saved" });
   const meta = defaultsFor(key);
 
-  const [style, setStyle]               = useState(settings.defaultStyle ?? "dark_grid");
-  const [accentColor, setAccentColor]   = useState(settings.accentColor ?? "#6B1A2C");
-  const [starColor, setStarColor]           = useState(settings.starColor ?? "#F59E0B");
-  const [starGap, setStarGap]               = useState(settings.starGap ?? 2);
-  const [textAlign, setTextAlign]           = useState(settings.textAlign ?? "left");
-  const [summaryPosition, setSummaryPosition] = useState(settings.summaryPosition ?? "left");
-  const [showWriteReviewBtn, setShowWriteReviewBtn] = useState(settings.showWriteReviewBtn ?? false);
-  const [showHelpfulVoting, setShowHelpfulVoting] = useState(settings.showHelpfulVoting ?? true);
-  const [heading, setHeading]           = useState(settings.heading ?? "");
-  const [showHeading, setShowHeading]   = useState(settings.showHeading ?? true);
-  const [contentFilter, setContentFilter] = useState(settings.contentFilter ?? "all");
+  const initial = editorValues(settings);
+  const [style, setStyle] = useState(initial.style);
+  const [accentColor, setAccentColor] = useState(initial.accentColor);
+  const [starColor, setStarColor] = useState(initial.starColor);
+  const [starGap, setStarGap] = useState(initial.starGap);
+  const [textAlign, setTextAlign] = useState(initial.textAlign);
+  const [summaryPosition, setSummaryPosition] = useState(initial.summaryPosition);
+  const [showWriteReviewBtn, setShowWriteReviewBtn] = useState(initial.showWriteReviewBtn);
+  const [showHelpfulVoting, setShowHelpfulVoting] = useState(initial.showHelpfulVoting);
+  const [heading, setHeading] = useState(initial.heading);
+  const [showHeading, setShowHeading] = useState(initial.showHeading);
+  const [contentFilter, setContentFilter] = useState(initial.contentFilter);
+  const [fontFamily, setFontFamily] = useState(initial.fontFamily);
+  const [headingSize, setHeadingSize] = useState(initial.headingSize);
+  const [reviewSize, setReviewSize] = useState(initial.reviewSize);
+  const [metaSize, setMetaSize] = useState(initial.metaSize);
+  const [bgColor, setBgColor] = useState(initial.bgColor);
+  const [cardBg, setCardBg] = useState(initial.cardBg);
+  const [textColor, setTextColor] = useState(initial.textColor);
+  const [borderCol, setBorderCol] = useState(initial.borderCol);
+  const [mutedTextColor, setMutedTextColor] = useState(initial.mutedTextColor);
+  const [headingColor, setHeadingColor] = useState(initial.headingColor);
+  const [writeBtnColor, setWriteBtnColor] = useState(initial.writeBtnColor);
+  const [verified, setVerified] = useState(initial.verified);
+  const [avatar, setAvatar] = useState(initial.avatar);
+  const [date, setDate] = useState(initial.date);
+  const [shadow, setShadow] = useState(initial.shadow);
+  const [maxRev, setMaxRev] = useState(initial.maxRev);
+  const [columns, setColumns] = useState(initial.columns);
+  const [paddingTop, setPaddingTop] = useState(initial.paddingTop);
+  const [paddingBottom, setPaddingBottom] = useState(initial.paddingBottom);
+  const [cardPadding, setCardPadding] = useState(initial.cardPadding);
+  const [cardGap, setCardGap] = useState(initial.cardGap);
+  const [borderRadius, setBorderRadius] = useState(initial.borderRadius);
+  const [autoplay, setAutoplay] = useState(initial.autoplay);
+  const [slidesPerView, setSlidesPerView] = useState(initial.slidesPerView);
+  const [showArrows, setShowArrows] = useState(initial.showArrows);
+  const [showDots, setShowDots] = useState(initial.showDots);
+  const [popupEnabled, setPopupEnabled] = useState(initial.popupEnabled);
+  const [minRating, setMinRating] = useState(initial.minRating);
+  const [perPage, setPerPage] = useState(initial.perPage);
+  const [floatingSide, setFloatingSide] = useState(initial.floatingSide);
 
-  const [fontFamily, setFontFamily]     = useState(settings.fontFamily ?? "inherit");
-  const [headingSize, setHeadingSize]   = useState(settings.headingSize ?? 32);
-  const [reviewSize, setReviewSize]     = useState(settings.reviewSize ?? 16);
-  const [metaSize, setMetaSize]         = useState(settings.metaSize ?? 13);
-
-  const [bgColor, setBgColor]       = useState(settings.backgroundColor ?? "#FFFFFF");
-  const [cardBg, setCardBg]         = useState(settings.cardBackground ?? "#FFFFFF");
-  const [textColor, setTextColor]   = useState(settings.textColor ?? "#333333");
-  const [borderCol, setBorderCol]   = useState(settings.borderColor ?? "#E5E5E5");
-  // "#888888" was the old default (fails WCAG AA); show the new default instead.
-  const [mutedTextColor, setMutedTextColor] = useState(!settings.mutedTextColor || settings.mutedTextColor.toLowerCase() === "#888888" ? "#6B6B6B" : settings.mutedTextColor);
-  const [headingColor, setHeadingColor]     = useState(settings.headingColor ?? "#333333");
-  const [writeBtnColor, setWriteBtnColor]   = useState(settings.writeBtnColor ?? "#333333");
-
-  const [verified, setVerified] = useState(settings.showVerified ?? true);
-  const [avatar, setAvatar]     = useState(settings.showAvatar ?? true);
-  const [date, setDate]         = useState(settings.showDate ?? true);
-  const [shadow, setShadow]     = useState(settings.showShadow ?? true);
-
-  const [maxRev, setMaxRev]   = useState(settings.maxReviews ?? 6);
-  const [columns, setColumns] = useState(String(settings.columns ?? 3));
-
-  const [paddingTop, setPaddingTop]       = useState(settings.paddingTop ?? 40);
-  const [paddingBottom, setPaddingBottom] = useState(settings.paddingBottom ?? 40);
-  const [cardPadding, setCardPadding]     = useState(settings.cardPadding ?? 16);
-  const [cardGap, setCardGap]             = useState(settings.cardGap ?? 16);
-  const [borderRadius, setBorderRadius]   = useState(settings.borderRadius ?? 10);
-
-  const [autoplay, setAutoplay]           = useState(settings.autoplay ?? true);
-  const [slidesPerView, setSlidesPerView] = useState(settings.slidesPerView ?? 1);
-  const [showArrows, setShowArrows]       = useState(settings.showArrows ?? true);
-  const [showDots, setShowDots]           = useState(settings.showDots ?? true);
-  const [popupEnabled, setPopupEnabled]   = useState(settings.popupEnabled ?? false);
+  // Undo / redo / reset (toolbar above the preview).
+  const editorSetters = {
+    style: setStyle,
+    accentColor: setAccentColor,
+    starColor: setStarColor,
+    starGap: setStarGap,
+    textAlign: setTextAlign,
+    summaryPosition: setSummaryPosition,
+    showWriteReviewBtn: setShowWriteReviewBtn,
+    showHelpfulVoting: setShowHelpfulVoting,
+    heading: setHeading,
+    showHeading: setShowHeading,
+    contentFilter: setContentFilter,
+    fontFamily: setFontFamily,
+    headingSize: setHeadingSize,
+    reviewSize: setReviewSize,
+    metaSize: setMetaSize,
+    bgColor: setBgColor,
+    cardBg: setCardBg,
+    textColor: setTextColor,
+    borderCol: setBorderCol,
+    mutedTextColor: setMutedTextColor,
+    headingColor: setHeadingColor,
+    writeBtnColor: setWriteBtnColor,
+    verified: setVerified,
+    avatar: setAvatar,
+    date: setDate,
+    shadow: setShadow,
+    maxRev: setMaxRev,
+    columns: setColumns,
+    paddingTop: setPaddingTop,
+    paddingBottom: setPaddingBottom,
+    cardPadding: setCardPadding,
+    cardGap: setCardGap,
+    borderRadius: setBorderRadius,
+    autoplay: setAutoplay,
+    slidesPerView: setSlidesPerView,
+    showArrows: setShowArrows,
+    showDots: setShowDots,
+    popupEnabled: setPopupEnabled,
+    minRating: setMinRating,
+    perPage: setPerPage,
+    floatingSide: setFloatingSide,
+  };
+  const editorState = {
+    style, accentColor, starColor, starGap, textAlign, summaryPosition, showWriteReviewBtn, showHelpfulVoting, heading, showHeading, contentFilter, fontFamily, headingSize, reviewSize, metaSize, bgColor, cardBg, textColor, borderCol, mutedTextColor, headingColor, writeBtnColor, verified, avatar, date, shadow, maxRev, columns, paddingTop, paddingBottom, cardPadding, cardGap, borderRadius, autoplay, slidesPerView, showArrows, showDots, popupEnabled, minRating, perPage, floatingSide,
+  };
+  const applyEditorValues = (snapshot) => {
+    for (const [name, value] of Object.entries(snapshot)) editorSetters[name]?.(value);
+  };
+  const history = useEditHistory(editorState, applyEditorValues);
+  const resetToDefaults = () => history.reset(editorValues(factorySettings(key)));
 
 
   const isInstaStories = style === "insta_stories" || style === "insta_reels" || style === "insta_phone";
@@ -418,6 +530,9 @@ function WidgetCustomizePageInner({ onDiscard }) {
     fd.set("showDots", String(showDots));
     fd.set("popupEnabled", String(popupEnabled));
     fd.set("popupDelay", "5000");
+    fd.set("minRating", String(minRating));
+    fd.set("perPage", String(perPage));
+    fd.set("floatingSide", floatingSide);
     submit(fd, { method: "post" });
   };
 
@@ -430,6 +545,7 @@ function WidgetCustomizePageInner({ onDiscard }) {
     maxReviews: maxRev, columns: Number(columns),
     showArrows, showDots, autoplay, slidesPerView,
     paddingTop, paddingBottom, cardPadding, cardGap, borderRadius,
+    minRating, perPage, floatingSide,
   };
 
   // Same endpoint the widgets gallery uses: stamps this widget as "just
@@ -451,6 +567,8 @@ function WidgetCustomizePageInner({ onDiscard }) {
       pro={PRO_WIDGET_KEYS.has(key)}
       onSave={handleSave}
       onDiscard={onDiscard}
+      history={history}
+      onResetDefaults={resetToDefaults}
       installSection={
         <InstallSection
           description={meta.template === "page" ? `Add the ${meta.label} block to a page of its own (Online Store → Pages, e.g. "Happy customers").` : `Add the ${meta.label} block to your product pages.`}
@@ -622,6 +740,31 @@ function WidgetCustomizePageInner({ onDiscard }) {
                     : "Off: viewer waits for a tap on the left/right side to move between stories"}
                 />
               )}
+              {has("minRating") && (
+                <PolarisSelect
+                  label="Lowest rating to show"
+                  value={String(minRating)}
+                  onChange={(v) => setMinRating(Number(v))}
+                  options={[1, 2, 3, 4, 5].map((n) => ({ value: String(n), label: n === 1 ? "All ratings" : `${n} stars and up` }))}
+                  details="The average and review count always include every review."
+                />
+              )}
+              {has("perPage") && (
+                <PolarisSelect
+                  label="Reviews before Show more"
+                  value={String(perPage)}
+                  onChange={(v) => setPerPage(Number(v))}
+                  options={[3, 5, 8, 10, 15, 20].map((n) => ({ value: String(n), label: String(n) }))}
+                />
+              )}
+              {has("side") && (
+                <PolarisSelect
+                  label={style === "trl_popup" ? "Pop-up position" : "Tab position"}
+                  value={floatingSide}
+                  onChange={setFloatingSide}
+                  options={[{ value: "left", label: style === "trl_popup" ? "Bottom left" : "Left edge" }, { value: "right", label: style === "trl_popup" ? "Bottom right" : "Right edge" }]}
+                />
+              )}
               {isPopup && (
                 <ToggleField label="Enable popup widget" checked={popupEnabled} onChange={setPopupEnabled} helpText="A floating button + modal that shows reviews on click" />
               )}
@@ -629,7 +772,7 @@ function WidgetCustomizePageInner({ onDiscard }) {
           ),
         }] : []),
       ]}
-      preview={
+      preview={(device) => (
         // <div style={{ display: 'flex', flexDirection: 'column', gap: 36 }} className="tr-app-routes-app-widgets-key-div-32">
         //   <div className="tr-app-routes-app-widgets-key-div-33">
         //     <div style={{ fontSize: 11, fontWeight: 600, color: '#6b6b6b', textTransform: 'uppercase', letterSpacing: 0.5, marginBottom: 12 }} className="tr-app-routes-app-widgets-key-div-34">Widget Preview</div>
@@ -722,7 +865,7 @@ function WidgetCustomizePageInner({ onDiscard }) {
     style={{
       width: "100%",
       background: "#FFFFFF",
-      border: "1px solid #D5E6FB",
+      border: "1px solid #E3E3E3",
       borderRadius: 18,
       overflow: "hidden",
       boxShadow: "0 10px 28px rgba(16,34,74,.06)",
@@ -761,9 +904,9 @@ function WidgetCustomizePageInner({ onDiscard }) {
             flexShrink: 0,
             background:
               "linear-gradient(145deg,#EDF5FF,#E1EEF6)",
-            border: "1px solid #D5E6FB",
+            border: "1px solid #E3E3E3",
             color: "#10224A",
-            boxShadow: "0 5px 12px rgba(16,34,74,.06)",
+            boxShadow: "0 1px 0 rgba(26,26,26,.07), 0 0 0 1px rgba(26,26,26,.02)",
           }}
           className="tr-widget-preview-icon"
         >
@@ -833,7 +976,7 @@ function WidgetCustomizePageInner({ onDiscard }) {
           padding: "5px 9px",
           borderRadius: 999,
           background: "#F1F7FA",
-          border: "1px solid #D5E6FB",
+          border: "1px solid #E3E3E3",
           color: "#5C5F62",
           fontSize: 10.5,
           fontWeight: 750,
@@ -875,7 +1018,7 @@ function WidgetCustomizePageInner({ onDiscard }) {
       >
         <ReviewWidgetPreview
           style={style}
-          settings={previewSettings}
+          settings={device === "mobile" ? { ...previewSettings, columns: 1, slidesPerView: 1 } : previewSettings}
           heading={heading || (key === "happy_page" ? "Happy customers" : "What our customers say")}
         />
       </div>
@@ -887,7 +1030,7 @@ function WidgetCustomizePageInner({ onDiscard }) {
     style={{
       width: "100%",
       background: "#FFFFFF",
-      border: "1px solid #D5E6FB",
+      border: "1px solid #E3E3E3",
       borderRadius: 18,
       overflow: "hidden",
       boxShadow: "0 10px 28px rgba(16,34,74,.06)",
@@ -926,9 +1069,9 @@ function WidgetCustomizePageInner({ onDiscard }) {
             flexShrink: 0,
             background:
               "linear-gradient(145deg,#EDF5FF,#E1EEF6)",
-            border: "1px solid #D5E6FB",
+            border: "1px solid #E3E3E3",
             color: "#10224A",
-            boxShadow: "0 5px 12px rgba(16,34,74,.06)",
+            boxShadow: "0 1px 0 rgba(26,26,26,.07), 0 0 0 1px rgba(26,26,26,.02)",
           }}
           className="tr-widget-preview-icon"
         >
@@ -992,7 +1135,7 @@ function WidgetCustomizePageInner({ onDiscard }) {
           padding: "5px 9px",
           borderRadius: 999,
           background: "#F1F7FA",
-          border: "1px solid #D5E6FB",
+          border: "1px solid #E3E3E3",
           color: "#5C5F62",
           fontSize: 10.5,
           fontWeight: 750,
@@ -1020,7 +1163,7 @@ function WidgetCustomizePageInner({ onDiscard }) {
     </div>
   </div> */}
 </div>
-      }
+      )}
     />
   );
 }
