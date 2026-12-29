@@ -22,7 +22,8 @@
   var EXISTING = '.trust-cr, [data-trust-product-id], [data-trust-count], .trust-inline-rating';
   // Promotional tiles that happen to link to a product ("New in", banners).
   var PROMO = '[class*="promo"], [class*="banner"], [class*="hero"], [class*="slideshow"]';
-  var CARD_TITLE_SELECTORS = 'h2, h3, h4, h5, .h2, .h3, .h4, .h5, .card__heading, [class*="title"], [class*="name"]';
+  // [role="heading"]: Horizon prints the card name as <p role="heading">.
+  var CARD_TITLE_SELECTORS = 'h2, h3, h4, h5, .h2, .h3, .h4, .h5, .card__heading, [class*="title"], [class*="name"], [role="heading"]';
 
   /* ── finding product cards ─────────────────────────────────────────────── */
 
@@ -96,13 +97,17 @@
     // Card covered by an overlay link (e.g. Horizon): the name isn't in a link
     // at all — take the first visible heading / "title" element.
     for (var j = 0; j < all.length; j++) {
-      if (/^H[2-5]$/.test(all[j].tagName) || /title/i.test(String(all[j].className))) return all[j];
+      if (/^H[2-5]$/.test(all[j].tagName) || /title/i.test(String(all[j].className)) || all[j].getAttribute('role') === 'heading') return all[j];
     }
     return null;
   }
 
   var idCache = {};
   function productIdFor(handle, card) {
+    // Horizon: <product-card data-product-id="1234567890">.
+    var host = card.matches('[data-product-id]') ? card : card.querySelector('[data-product-id]');
+    var direct = host && String(host.getAttribute('data-product-id'));
+    if (direct && /^[0-9]{6,}$/.test(direct)) return Promise.resolve(direct);
     // Dawn-style card links carry the id ("CardLink-…-1234567890").
     var withId = card.querySelectorAll('a[id]');
     for (var k = 0; k < withId.length; k++) {
