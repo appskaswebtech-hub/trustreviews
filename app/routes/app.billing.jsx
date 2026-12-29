@@ -337,7 +337,7 @@ export default function BillingPage() {
 }
 
 const FREE_FEATURES = [
-  "All core review widgets & group products",
+  "All core review widgets",
   "Review Wall, Homepage Reviews (5 layouts)",
   "Questions & Answers widget",
   "CSV import/export, bulk moderation actions",
@@ -347,8 +347,15 @@ const FREE_FEATURES = [
 ];
 const ADVANCED_FEATURES = [
   "Everything in Free, plus:",
+  "Product groups — shared reviews across products",
   "Google Reviews — Business Profile sync",
   "Custom Template Builder — 20+ blocks",
+  "8 more Homepage Reviews layouts",
+  "Instagram-style Stories & Photo + Review Slider widgets",
+  "Review analytics, analytics export & AI insight reports",
+  "Design A/B tests",
+  "Review QR codes",
+  "Reviews API access",
   "Custom CSS/JS code injection",
   "Review-Reward Coupon thank-you discount",
   "Photo/video-only reward coupons",
