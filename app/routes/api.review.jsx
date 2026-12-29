@@ -1,5 +1,6 @@
 // app/routes/api.review.jsx
 import prisma from "../db.server";
+import { queueRatingSync } from "../utils/productRatings.server";
 import { authenticate } from "../shopify.server";
 import { saveUpload, UploadError, cleanStorefrontMediaUrl } from "../utils/uploads.server";
 import { REVIEW_TRANSLATIONS, QA_TRANSLATIONS, SLIDER_TRANSLATIONS, resolveLanguage, isStockHeading } from "../utils/widgetTranslations.server";
@@ -590,6 +591,7 @@ async function reviewsLoader({ request }) {
               fontFamily:         s.fontFamily         || "inherit",
             },
             blocks: Array.isArray(tpl.blocks) ? tpl.blocks : null,
+            ...(Array.isArray(tpl.blocks) ? await designCode(shop, templateId) : {}),
             language: widgetLanguage,
             translations: SLIDER_TRANSLATIONS[widgetLanguage] || SLIDER_TRANSLATIONS.en,
           });
@@ -1114,6 +1116,8 @@ export async function action({ request }) {
     },
     select: { id: true, status: true, createdAt: true, mediaUrl: true, mediaType: true },
   });
+  // Published straight away: update the product's rating metafields.
+  if (review.status === "approved" && scopedProduct.productId) queueRatingSync(shop, [scopedProduct.productId]);
 
   notifyIntegrations(shop, {
     metricName: "Review Submitted",
@@ -1146,4 +1150,17 @@ export async function action({ request }) {
   }
 
   return Response.json({ success: true, review, coupon }, { status: 201 });
+}
+
+// Page builder design CSS/JS (Code panel). Advanced plan only, like Custom
+// CSS & JS. Read on its own so widgets keep working before `prisma db push`.
+async function designCode(shop, templateId) {
+  try {
+    if (!(await hasAdvancedAccess(shop))) return {};
+    const where = templateId ? { shop, id: templateId } : { shop, isDefault: true };
+    const row = await prisma.widgetTemplate.findFirst({ where, select: { customCss: true, customJs: true } });
+    return { customCss: row?.customCss || "", customJs: row?.customJs || "" };
+  } catch {
+    return {};
+  }
 }

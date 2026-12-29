@@ -162,6 +162,23 @@
     return el;
   }
 
+  // Puts the stars under the product name. When the name shares a flex row
+  // with other things (Savor: name and price side by side), a slot after
+  // the name would become a third item in that row, between name and price.
+  // There the stars go inside the name element, as its last line.
+  function placeUnder(anchor, slot) {
+    var parent = anchor.parentElement;
+    var row = parent ? getComputedStyle(parent) : null;
+    var sideBySide = row && /flex/.test(row.display) && row.flexDirection.indexOf('row') === 0 &&
+      [].some.call(parent.children, function (c) { return c !== anchor && c !== slot && isVisible(c); });
+    if (sideBySide && !/^(IMG|INPUT|BR|HR)$/.test(anchor.tagName)) {
+      slot.style.width = '100%';
+      anchor.insertAdjacentElement('beforeend', slot);
+    } else {
+      anchor.insertAdjacentElement('afterend', slot);
+    }
+  }
+
   /* ── main loop ─────────────────────────────────────────────────────────── */
 
   function placeOnCards() {
@@ -187,7 +204,7 @@
         var titleLink = title.closest('a');
         var anchor = titleLink && titleLink !== tile && tile.contains(titleLink) &&
           titleLink.textContent.trim() === title.textContent.trim() ? titleLink : title;
-        anchor.insertAdjacentElement('afterend', makeSlot(pid));
+        placeUnder(anchor, makeSlot(pid));
       }));
     });
     return Promise.all(jobs);
@@ -211,7 +228,7 @@
     title.setAttribute('data-trust-cr-card', '');
     jobs.push(productIdFor(handle, title.parentElement || title).then(function (pid) {
       if (!pid || pid === CFG.currentProductId) return;
-      title.insertAdjacentElement('afterend', makeSlot(pid));
+      placeUnder(title, makeSlot(pid));
     }));
   }
 

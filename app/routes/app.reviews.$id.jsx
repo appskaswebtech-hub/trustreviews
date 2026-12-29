@@ -3,6 +3,7 @@
 // with an AI draft, translation, and the moderation log / edit history.
 // UI: Polaris web components.
 import { useEffect, useRef, useState } from "react";
+import { queueRatingSync } from "../utils/productRatings.server";
 import { useLoaderData, useFetcher, Link } from "react-router";
 import { authenticate } from "../shopify.server";
 import db from "../db.server";
@@ -95,6 +96,7 @@ export async function action({ request, params }) {
     if (review.status !== (intent === "approve" ? "approved" : "rejected") || hideReason !== review.hideReason) {
       await logReviewEvent(review.id, intent === "approve" ? "approved" : "rejected", { note: hideReason });
     }
+    if (review.productId) queueRatingSync(session.shop, [review.productId]);
     return { ok: true, message: intent === "approve" ? "Review published" : "Review hidden" };
   }
 

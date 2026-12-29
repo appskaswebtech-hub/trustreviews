@@ -30,7 +30,7 @@ export async function action({ request }) {
     let name = tpl.name;
     for (let n = 2; names.has(name); n++) name = `${tpl.name} (${n})`;
     const isDefault = !mine.some((t) => t.isDefault); // first design becomes the active one
-    await db.widgetTemplate.create({ data: { shop, name, blocks: tpl.build(tpl.accent), isDefault } });
+    await db.widgetTemplate.create({ data: { shop, name, blocks: tpl.build(tpl.accent), isDefault }, select: { id: true } });
     return { ok: true, message: isDefault ? `"${name}" added and set as your active design` : `"${name}" added to your designs`, installed: name };
   } catch (error) {
     console.error("[template-gallery]", error?.message);

@@ -107,9 +107,20 @@ export function PTextArea({ label, details, placeholder, value = "", rows = 3, o
 }
 
 // <s-clickable-chip removable>: "remove" fires when its x is pressed.
+// `removable` must be set as a property (React 18 only writes the attribute,
+// and the chip then draws no x). The chip hides itself after "remove";
+// "afterhide" is a fallback, and `fired` keeps it to one call per press.
 export function PChip({ children, accessibilityLabel, removable, onRemove, onClick }) {
   const ref = useRef(null);
-  useEvents(ref, { remove: () => onRemove?.() });
+  const fired = useRef(false);
+  const handle = () => {
+    if (fired.current) return;
+    fired.current = true;
+    setTimeout(() => { fired.current = false; }, 500);
+    onRemove?.();
+  };
+  useEvents(ref, { remove: handle, afterhide: handle });
+  useProp(ref, "removable", Boolean(removable));
   return (
     <s-clickable-chip ref={ref} accessibilityLabel={accessibilityLabel} removable={flag(removable)} onClick={onClick}>
       {children}

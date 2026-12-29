@@ -120,3 +120,33 @@
 /* Helpful votes: the picked button (inline styles set the base look, hence !important). */
 .ct-helpful-btn.is-voted{font-weight:700!important;border-color:currentColor!important;opacity:1!important}
 .ct-helpful-btn.is-voted .ct-helpful-count{font-weight:700}
+
+/* Review slider (page builder): moves with the arrows, no scrollbar */
+.ct-slider2-row{display:flex;align-items:center;gap:10px}
+.ct-slider2-viewport{flex:1;min-width:0;overflow:hidden;touch-action:pan-y}
+.ct-slider2-track{display:flex;transition:transform .4s ease;will-change:transform}
+.ct-slider2-slide{min-width:0;display:flex}
+.ct-slider2-card{flex:1;border:1px solid #e4e4e4;padding:16px;box-sizing:border-box}
+.ct-slider2-head{display:flex;align-items:center;gap:10px;margin-bottom:8px}
+.ct-slider2-avatar{width:30px;height:30px;border-radius:50%;background:#1f1f1f;color:#fff;display:inline-flex;align-items:center;justify-content:center;font-size:12px;font-weight:700;flex-shrink:0}
+.ct-slider2-name{font-size:13px;font-weight:700;color:#1a1a1a}
+.ct-slider2-verified{font-size:11px;color:#107837}
+.ct-slider2-stars{display:flex;gap:1px;margin-bottom:8px}
+.ct-slider2-title{font-size:13.5px;font-weight:700;color:#1a1a1a;margin-bottom:4px}
+.ct-slider2-text{font-size:13.5px;line-height:1.55;color:#333;margin:0;overflow-wrap:anywhere}
+.ct-slider2-date{font-size:11px;color:#6b7280;margin-top:10px}
+.ct-slider2-btn{width:36px;height:36px;flex-shrink:0;border-radius:50%;border:1px solid #e4e4e4;background:#fff;box-shadow:0 2px 8px rgba(0,0,0,.12);font-size:20px;line-height:1;cursor:pointer;display:inline-flex;align-items:center;justify-content:center;padding:0}
+.ct-slider2-btn:disabled{opacity:.35;cursor:default}
+.ct-slider2-dots{display:flex;justify-content:center;gap:6px;margin-top:14px}
+.ct-slider2-dot{width:8px;height:8px;border-radius:4px;border:none;padding:0;background:#d9d9d9;cursor:pointer;transition:width .2s,background .2s}
+.ct-slider2-dot.ct-active{width:20px;background:var(--ct-accent,#1a1a1a)}
+@media(max-width:749px){.ct-slider2-btn{width:30px;height:30px;font-size:17px}.ct-slider2-row{gap:6px}}
+
+/* "Show on" screen sizes from the page builder */
+@media(min-width:990px){.ct-hide-d{display:none!important}}
+@media(min-width:750px) and (max-width:989px){.ct-hide-t{display:none!important}}
+@media(max-width:749px){.ct-hide-m{display:none!important}}
+@media(max-width:749px){.ct-cols{grid-template-columns:1fr!important}}
+.ct-featured>:first-child{grid-column:span 2;grid-row:span 2}
+.ct-featured>:first-child .trc-text{font-size:16px}
+@media(max-width:480px){.ct-featured>:first-child{grid-column:auto;grid-row:auto}}

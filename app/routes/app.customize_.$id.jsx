@@ -133,7 +133,7 @@ export async function loader({ request, params }) {
   const { session } = await authenticate.admin(request);
   if (params.id === "new") return { template: null };
   try {
-    const template = await db.widgetTemplate.findFirst({ where: { id: params.id, shop: session.shop } });
+    const template = await db.widgetTemplate.findFirst({ where: { id: params.id, shop: session.shop }, select: { id: true, shop: true, name: true, blocks: true, isDefault: true, createdAt: true, updatedAt: true } });
     if (!template) return redirect("/app/customize");
     return { template };
   } catch {
@@ -148,7 +148,7 @@ export async function action({ request, params }) {
     const settings = JSON.parse(fd.get("settings") || "{}");
     try {
       if (params.id === "new") {
-        const tpl = await db.widgetTemplate.create({ data: { shop: session.shop, name, blocks: settings } });
+        const tpl = await db.widgetTemplate.create({ data: { shop: session.shop, name, blocks: settings }, select: { id: true } });
         return redirect(`/app/customize/${tpl.id}`);
       }
       await db.widgetTemplate.updateMany({ where: { id: params.id, shop: session.shop }, data: { name, blocks: settings } });

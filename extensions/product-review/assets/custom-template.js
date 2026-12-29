@@ -74,7 +74,7 @@
 
         if (Array.isArray(blocks) && blocks.length) {
           var openWrite = buildWriteModal(s, t, productId, shop);
-          renderBlockBased(container, widget, blocks, apiData, t, productId, shop, openWrite);
+          trRenderDesign(container, widget, blocks, apiData, t, productId, shop, openWrite, resp);
         } else {
           render(container, widget, apiData, s, t, productId, shop);
         }
@@ -83,6 +83,44 @@
     .catch(function () {
       if (loadingEl) loadingEl.textContent = 'Could not load reviews.';
     });
+  }
+
+  /* Page builder design: blocks drawn with the settings for this screen size
+     (drawn again when the size changes), then the design's hover styles and
+     CSS, then its JavaScript (window.TrDesign, assets/tr-design.js). */
+  function trRenderDesign(container, widget, blocks, apiData, t, productId, shop, openWrite, resp) {
+    var D = window.TrDesign;
+    var device = null;
+    function draw() {
+      var now = D ? D.deviceFor(window.innerWidth || document.documentElement.clientWidth || 1200) : 'desktop';
+      if (now === device) return;
+      device = now;
+      container.innerHTML = '';
+      renderBlockBased(container, widget, D ? D.mapBlocks(blocks, device) : blocks, apiData, t, productId, shop, openWrite);
+    }
+    draw();
+    if (!D) return;
+    if (D.hasResponsive(blocks)) {
+      var timer = null;
+      window.addEventListener('resize', function () { clearTimeout(timer); timer = setTimeout(draw, 150); });
+    }
+    if (!widget.id) widget.id = 'ct-widget-' + Math.random().toString(36).slice(2, 9);
+    var css = D.buildCss(blocks, resp && resp.customCss, '#' + widget.id);
+    if (css) {
+      var styleEl = document.createElement('style');
+      styleEl.setAttribute('data-tr-design', '');
+      styleEl.textContent = css;
+      widget.insertBefore(styleEl, widget.firstChild);
+    }
+    if (resp && resp.customJs) D.runJs(resp.customJs, widget);
+  }
+
+  // Marks a block's element so the design's hover styles and CSS can find it.
+  function trTagBlock(el, block) {
+    if (!el || !el.setAttribute || !block) return el;
+    if (block.id) el.setAttribute('data-tr-block', String(block.id));
+    el.classList.add('tr-block', 'tr-block-' + String(block.type || '').replace(/[^a-z_]/g, ''));
+    return el;
   }
 
   /* ══════════════════════════════════════════════════════════════
@@ -134,7 +172,7 @@
         emp.textContent = t.noReviews || 'No reviews yet.';
         listGridEl.appendChild(emp);
       } else {
-        visible.forEach(function (r) { listGridEl.appendChild(buildCTCard(r, rlSettings, t)); });
+        visible.forEach(function (r) { listGridEl.appendChild(trStyledCard(r, rlSettings.raw || {}, t) || buildCTCard(r, rlSettings, t)); });
         attachCTHelpfulVotes(listGridEl, shop);
       }
       if (loadMoreBtn) {
@@ -142,7 +180,28 @@
       }
     }
 
+    // Blocks inside Columns or a Section. Review cards, the rating filter,
+    // sort and search share the list state, so they are built here too.
+    function renderChild(child) {
+      var el = (child && ['review_list', 'filter', 'sort', 'search', 'widget'].indexOf(child.type) >= 0)
+        ? buildBlockEl(child)
+        : renderSingleBlock(child, starCounts, reviews, total, avgRating, t, rlSettings, openWrite);
+      return trTagBlock(applyBoxStyle(el, child && child.settings), child);
+    }
+
     blocksDef.forEach(function (block) {
+      var st = block.settings || {};
+      var el = buildBlockEl(block);
+      if (el) {
+        applyBoxStyle(el, st);
+        trTagBlock(el, block);
+        var mb = (block.type === 'two_col' || block.type === 'three_col') ? 0 : (st.marginB != null ? st.marginB : 24);
+        if (!el.style.marginBottom || el.style.marginBottom === '0px') el.style.marginBottom = mb + 'px';
+        container.appendChild(el);
+      }
+    });
+
+    function buildBlockEl(block) {
       var st = block.settings || {};
       var el = null;
 
@@ -150,6 +209,7 @@
         // ── Layout blocks ──────────────────────────────────────────
         case 'heading': {
           el = document.createElement(st.level || 'h2');
+          el.className = 'tr-heading';
           el.textContent = st.text || (t.defaultHeading || 'Customer Reviews');
           el.style.cssText =
             'font-size:' + (st.fontSize || 28) + 'px;' +
@@ -166,6 +226,7 @@
 
         case 'paragraph': {
           el = document.createElement('p');
+          el.className = 'tr-text';
           el.textContent = st.text || '';
           el.style.cssText =
             'font-size:' + (st.fontSize || 16) + 'px;' +
@@ -196,6 +257,7 @@
         case 'three_col': {
           var colCount = block.type === 'three_col' ? 3 : 2;
           el = document.createElement('div');
+          el.className = 'ct-cols';
           el.style.cssText =
             'display:grid;grid-template-columns:' + (st.colTemplate || ('1fr '.repeat(colCount).trim())) + ';' +
             'gap:' + (st.gap || 20) + 'px;align-items:' + (st.alignItems || 'start') + ';' +
@@ -204,7 +266,7 @@
           cols.forEach(function (col) {
             var colEl = document.createElement('div');
             col.forEach(function (childBlock) {
-              var childEl = renderSingleBlock(childBlock, starCounts, reviews, total, avgRating, t, rlSettings, openWrite);
+              var childEl = renderChild(childBlock);
               if (childEl) colEl.appendChild(childEl);
             });
             el.appendChild(colEl);
@@ -229,7 +291,7 @@
 
         // ── Review data blocks ─────────────────────────────────────
         case 'summary': {
-          el = buildSummaryBlock(total, avgRating, st, t);
+          el = buildSummaryBlock(total, avgRating, st, t, starCounts);
           break;
         }
 
@@ -300,6 +362,7 @@
             elementOrder: st.elementOrder,
             elementPositions: st.elementPositions,
             cardMinHeight: st.cardMinHeight,
+            raw: st,
           };
 
           var wrap = document.createElement('div');
@@ -314,6 +377,7 @@
             grid.style.cssText =
               'display:grid;grid-template-columns:repeat(' + (st.columns || 3) + ',1fr);' +
               'gap:' + (st.gap || 16) + 'px';
+            grid.className = 'ct-grid' + (st.layout === 'featured' ? ' ct-featured' : '');
           }
 
           rerenderList();
@@ -321,6 +385,7 @@
 
           // Load More button
           loadMoreBtn = document.createElement('button');
+          loadMoreBtn.className = ((loadMoreBtn.className || '') + ' tr-btn').trim();
           loadMoreBtn.textContent = t.loadMore || 'Load More Reviews';
           loadMoreBtn.style.cssText =
             'display:none;margin:' + (st.gap || 16) + 'px auto 0;padding:10px 28px;' +
@@ -372,16 +437,36 @@
           break;
         }
 
+        case 'button': {
+          el = buildLinkButton(st);
+          break;
+        }
+
+        case 'accordion': {
+          el = buildAccordionBlock(st);
+          break;
+        }
+
+        case 'custom_html': {
+          el = buildCustomHtmlBlock(st);
+          break;
+        }
+
+        case 'widget': {
+          el = buildAppWidgetBlock(block, productId, shop, (widget.dataset && widget.dataset.locale) || '');
+          break;
+        }
+
+        case 'section': {
+          el = buildSectionBlock(block, renderChild);
+          break;
+        }
+
         default:
           break;
       }
-
-      if (el) {
-        var mb = (block.type === 'two_col' || block.type === 'three_col') ? 0 : (st.marginB != null ? st.marginB : 24);
-        if (!el.style.marginBottom || el.style.marginBottom === '0px') el.style.marginBottom = mb + 'px';
-        container.appendChild(el);
-      }
-    });
+      return el;
+    }
   }
 
   /* Render a single block (used for column children — a nested column can't
@@ -419,7 +504,7 @@
         sp.style.height = (st.size || 32) + 'px';
         return sp;
       }
-      case 'summary':   return buildSummaryBlock(total, avgRating, st, t);
+      case 'summary':   return buildSummaryBlock(total, avgRating, st, t, starCounts);
       case 'progress_bars': return buildProgressBarsBlock(reviews, total, st, t);
       case 'stats_row': return buildStatsRowBlock(total, avgRating, starCounts, st, t);
       case 'slider':    return buildSliderBlock(reviews, st, t);
@@ -430,18 +515,23 @@
       case 'button_group': return buildButtonGroupBlock(st, t, openWrite);
       case 'image': return buildImageBlock(st);
       case 'video': return buildVideoBlock(st);
+      case 'button': return buildLinkButton(st);
+      case 'accordion': return buildAccordionBlock(st);
+      case 'custom_html': return buildCustomHtmlBlock(st);
       default: return null;
     }
   }
 
   /* ── Block builders ───────────────────────────────────────────── */
 
-  function buildSummaryBlock(total, avgRating, st, t) {
+  function buildSummaryBlock(total, avgRating, st, t, starCounts) {
+    if (st.style === 'badge' || st.style === 'hero' || st.style === 'card') return buildSummaryDesign(total, avgRating, st, t, starCounts || {});
     var el = document.createElement('div');
     el.style.cssText = 'display:flex;align-items:center;gap:12px;flex-wrap:wrap;justify-content:' + (st.align === 'center' ? 'center' : st.align === 'right' ? 'flex-end' : 'flex-start');
 
     var scoreEl = document.createElement('div');
-    scoreEl.style.cssText = 'font-size:' + (st.style === 'large' ? 56 : 40) + 'px;font-weight:900;color:' + (st.accentColor || '#6B1A2C') + ';line-height:1';
+    scoreEl.className = 'tr-summary';
+    scoreEl.style.cssText = 'font-size:' + (st.style === 'large' ? 56 : 40) + 'px;font-weight:900;color:' + (st.scoreColor || st.accentColor || '#6B1A2C') + ';line-height:1';
     scoreEl.textContent = avgRating.toFixed(1);
 
     var rightEl = document.createElement('div');
@@ -462,6 +552,7 @@
   }
 
   function buildProgressBarsBlock(reviews, total, st, t) {
+    if (st.style && st.style !== 'classic') return buildBarsDesign(reviews, total, st);
     var el = document.createElement('div');
     el.style.cssText = 'display:flex;flex-direction:column;gap:6px';
     for (var n = 5; n >= 1; n--) {
@@ -473,7 +564,7 @@
       row.innerHTML =
         '<span class="tr-extensions-product-review-assets-custom-template-span-1" style="width:20px;text-align:right;color:#374151">' + n + '</span>' +
         '<span class="tr-extensions-product-review-assets-custom-template-span-2" style="color:' + (st.accentColor || '#F59E0B') + ';font-size:12px">★</span>' +
-        '<div class="tr-extensions-product-review-assets-custom-template-div-3" style="flex:1;height:' + (st.barHeight || 8) + 'px;background:' + (st.trackColor || '#e4e4e4') + ';border-radius:' + (st.barRadius || 4) + 'px;overflow:hidden">' +
+        '<div class="tr-extensions-product-review-assets-custom-template-div-3 tr-bar" style="flex:1;height:' + (st.barHeight || 8) + 'px;background:' + (st.trackColor || '#e4e4e4') + ';border-radius:' + (st.barRadius || 4) + 'px;overflow:hidden">' +
           '<div class="tr-extensions-product-review-assets-custom-template-div-4" style="width:' + pct + '%;height:100%;background:' + (st.accentColor || '#6B1A2C') + ';border-radius:' + (st.barRadius || 4) + 'px"></div>' +
         '</div>' +
         (st.showCount !== false ? '<span class="tr-extensions-product-review-assets-custom-template-span-5" style="width:22px;color:#6b7280">' + cnt + '</span>' : '') +
@@ -484,6 +575,7 @@
   }
 
   function buildStatsRowBlock(total, avgRating, starCounts, st, t) {
+    if (st.style && st.style !== 'soft') return buildStatsDesign(total, avgRating, starCounts, st, t);
     var el = document.createElement('div');
     var isGrid = st.layout === 'grid';
     el.style.cssText = isGrid
@@ -528,6 +620,7 @@
       var star  = pair[0];
       var label = pair[1];
       var chip  = document.createElement('button');
+      chip.className = ((chip.className || '') + ' tr-chip').trim();
       var count = star === 0 ? null : (starCounts[star] || 0);
       chip.textContent = label + (st.showCounts !== false && count !== null ? ' (' + count + ')' : '');
       chip.style.cssText = chipStyle(i === 0);
@@ -547,6 +640,7 @@
     label.style.cssText = 'font-size:13px;color:#6b7280;font-weight:500';
 
     var sel = document.createElement('select');
+    sel.className = ((sel.className || '') + ' tr-input').trim();
     sel.style.cssText = 'padding:6px 10px;border:1.5px solid #e4e4e4;border-radius:8px;font-size:13px;cursor:pointer;background:#fff;color:#374151;outline:none';
     var opts = [
       [t.sortNewest  || 'Newest First',    'newest'],
@@ -568,6 +662,7 @@
       var tabEls = [];
       opts.forEach(function (o) {
         var btn = document.createElement('button');
+        btn.className = ((btn.className || '') + ' tr-chip').trim();
         btn.textContent = o[0]; btn.dataset.v = o[1];
         btn.style.cssText = 'padding:6px 12px;border:none;font-size:12px;font-weight:600;cursor:pointer;background:' +
           (o[1] === activeSort ? '#fff' : 'transparent') + ';color:' + (o[1] === activeSort ? '#1a1a1a' : '#6b7280');
@@ -604,6 +699,7 @@
     wrap.style.cssText = 'display:flex;align-items:center;border:1.5px solid #e4e4e4;border-radius:' + bRadius + ';overflow:hidden;background:#fff';
     wrap.innerHTML = '<span class="tr-extensions-product-review-assets-custom-template-span-9" style="padding:0 10px;color:#6b7280;font-size:16px">🔍</span>';
     var inp = document.createElement('input');
+    inp.className = ((inp.className || '') + ' tr-input').trim();
     inp.type = 'text';
     inp.placeholder = st.placeholder || (t.searchPlaceholder || 'Search reviews…');
     inp.style.cssText = 'flex:1;padding:10px 10px 10px 0;border:none;outline:none;font-size:14px;background:transparent';
@@ -613,88 +709,397 @@
     return alignWrap;
   }
 
-  function buildSliderBlock(reviews, st, t) {
-    var wrap = document.createElement('div');
-    wrap.style.cssText = 'position:relative';
-    var track = document.createElement('div');
-    track.className = 'ct-slider';
-    track.style.setProperty('--ct-gap', (st.gap || 20) + 'px');
+  // Screen size the page builder designs for: desktop, tablet or mobile.
+  function ctDevice() {
+    var w = window.innerWidth || document.documentElement.clientWidth || 1200;
+    return w < 750 ? 'mobile' : w < 990 ? 'tablet' : 'desktop';
+  }
 
-    var accent = st.accentColor || '#6B1A2C';
-    var cardWidth = st.cardWidth || 300;
-    var gap = st.gap || 20;
-    var step = cardWidth + gap;
-    var items = reviews.slice(0, 12);
+  // Review slider: moves only with the arrows, the dots, a swipe or autoplay
+  // (no scrollbar). perView / perViewTablet / perViewMobile cards show at once.
+  function buildSliderBlock(reviews, st, t) {
+    var accent = st.accentColor || '#1a1a1a';
+    var gap = st.gap != null ? Number(st.gap) : 20;
+    var loop = st.loop !== false;
+    var items = reviews.slice(0, Math.max(1, Number(st.maxReviews) || 12));
+    var wrap = document.createElement('div');
+    wrap.className = 'ct-slider2';
+    if (!items.length) return null;
+
+    var row = document.createElement('div');
+    row.className = 'ct-slider2-row';
+    var viewport = document.createElement('div');
+    viewport.className = 'ct-slider2-viewport';
+    var track = document.createElement('div');
+    track.className = 'ct-slider2-track';
+    track.style.gap = gap + 'px';
 
     items.forEach(function (r) {
-      var card = document.createElement('div');
-      card.className = 'ct-card';
-      card.style.cssText = 'min-width:' + cardWidth + 'px;max-width:' + cardWidth + 'px;background:' + (st.cardBg || '#fff') + ';border-radius:' + (st.cardRadius || 14) + 'px;padding:18px;box-shadow:0 2px 10px rgba(0,0,0,.08);scroll-snap-align:start;flex-shrink:0';
-      card.innerHTML =
-        '<div class="tr-extensions-product-review-assets-custom-template-div-10" style="display:flex;gap:2px;margin-bottom:10px">' + starsHtml(r.rating, accent, 15) + '</div>' +
-        '<p class="tr-extensions-product-review-assets-custom-template-p-11" style="font-size:14px;color:#374151;line-height:1.5;margin:0 0 12px">' + escapeHTML(r.comment || '') + '</p>' +
-        '<div class="tr-extensions-product-review-assets-custom-template-div-12" style="font-size:12px;font-weight:700;color:#1a1a1a">' + escapeHTML(r.customer || '') + '</div>';
-      track.appendChild(card);
+      var slide = document.createElement('div');
+      slide.className = 'ct-slider2-slide';
+      var styled = trStyledCard(r, st, t);
+      if (styled) { styled.style.flex = '1'; slide.appendChild(styled); track.appendChild(slide); return; }
+      var date = '';
+      try { date = r.createdAt ? new Date(r.createdAt).toLocaleDateString(undefined, { month: 'short', day: 'numeric', year: 'numeric' }) : ''; } catch (_e) {}
+      slide.innerHTML =
+        '<div class="ct-slider2-card" style="background:' + escapeHTML(st.cardBg || '#fff') + ';border-radius:' + (st.cardRadius != null ? st.cardRadius : 14) + 'px">' +
+          '<div class="ct-slider2-head"><span class="ct-slider2-avatar">' + escapeHTML(initials(r.customer).slice(0, 1)) + '</span>' +
+            '<div><div class="ct-slider2-name">' + escapeHTML(r.customer || '') + '</div>' +
+            ((st.showVerified !== false && r.isVerified) ? '<div class="ct-slider2-verified">&#10003; ' + escapeHTML(t.verified || 'Verified') + '</div>' : '') + '</div></div>' +
+          '<div class="ct-slider2-stars">' + starsHtml(r.rating, accent === '#1a1a1a' ? '#E0A100' : accent, 14) + '</div>' +
+          (r.title ? '<div class="ct-slider2-title">' + escapeHTML(r.title) + '</div>' : '') +
+          '<p class="ct-slider2-text">' + escapeHTML(r.comment || '') + '</p>' +
+          (date ? '<div class="ct-slider2-date">' + escapeHTML(date) + '</div>' : '') +
+        '</div>';
+      track.appendChild(slide);
     });
+    viewport.appendChild(track);
 
-    wrap.appendChild(track);
+    var start = 0, per = 1, maxStart = 0, timer = null, dotEls = [];
+    var prevBtn = null, nextBtn = null, dots = null;
 
-    var total = items.length;
-    var current = 0;
-    var dotEls = [];
-
-    function goTo(idx) {
-      current = ((idx % total) + total) % total;
-      track.scrollTo({ left: current * step, behavior: 'smooth' });
+    function arrow(dir) {
+      var btn = document.createElement('button');
+      btn.type = 'button';
+      btn.className = 'ct-slider2-btn';
+      btn.style.color = accent;
+      btn.setAttribute('aria-label', dir < 0 ? (t.previous || 'Previous reviews') : (t.next || 'Next reviews'));
+      btn.innerHTML = dir < 0 ? '&#8249;' : '&#8250;';
+      btn.addEventListener('click', function () { go(start + dir); restart(); });
+      return btn;
     }
+    if (st.showArrows !== false) { prevBtn = arrow(-1); nextBtn = arrow(1); row.appendChild(prevBtn); }
+    row.appendChild(viewport);
+    if (nextBtn) row.appendChild(nextBtn);
+    wrap.appendChild(row);
+    if (st.showDots !== false) { dots = document.createElement('div'); dots.className = 'ct-slider2-dots'; wrap.appendChild(dots); }
 
-    // Keep the dots in sync with manual scroll/swipe, not just arrow/dot clicks.
-    track.addEventListener('scroll', function () {
-      var idx = Math.max(0, Math.min(total - 1, Math.round(track.scrollLeft / step)));
-      if (idx !== current) {
-        current = idx;
-        dotEls.forEach(function (d, i) { d.classList.toggle('ct-active', i === current); });
+    function perView() {
+      var d = ctDevice();
+      var n = d === 'mobile' ? (st.perViewMobile != null ? st.perViewMobile : 1) : d === 'tablet' ? (st.perViewTablet != null ? st.perViewTablet : 2) : (st.perView != null ? st.perView : 3);
+      return Math.max(1, Math.min(6, Number(n) || 1, items.length));
+    }
+    function layout() {
+      per = perView();
+      maxStart = Math.max(0, items.length - per);
+      if (start > maxStart) start = maxStart;
+      var basis = 'calc((100% - ' + (gap * (per - 1)) + 'px) / ' + per + ')';
+      Array.prototype.forEach.call(track.children, function (c) { c.style.flex = '0 0 ' + basis; });
+      var several = maxStart > 0;
+      if (prevBtn) { prevBtn.style.display = several ? '' : 'none'; nextBtn.style.display = several ? '' : 'none'; }
+      if (dots) {
+        dots.innerHTML = ''; dotEls = [];
+        dots.style.display = several ? '' : 'none';
+        for (var i = 0; i <= maxStart; i++) {
+          (function (i) {
+            var dot = document.createElement('button');
+            dot.type = 'button';
+            dot.className = 'ct-slider2-dot';
+            dot.style.setProperty('--ct-accent', accent);
+            dot.setAttribute('aria-label', (t.goToReview || 'Go to review') + ' ' + (i + 1));
+            dot.addEventListener('click', function () { go(i); restart(); });
+            dots.appendChild(dot); dotEls.push(dot);
+          })(i);
+        }
       }
+      paint();
+    }
+    function paint() {
+      var shift = 'calc(' + start + ' * ((100% - ' + (gap * (per - 1)) + 'px) / ' + per + ' + ' + gap + 'px))';
+      track.style.transform = 'translateX(calc(-1 * ' + shift + '))';
+      dotEls.forEach(function (d, i) { d.classList.toggle('ct-active', i === start); });
+      if (prevBtn && !loop) { prevBtn.disabled = start === 0; nextBtn.disabled = start === maxStart; }
+    }
+    function go(to) {
+      if (to > maxStart) to = loop ? 0 : maxStart;
+      if (to < 0) to = loop ? maxStart : 0;
+      start = to;
+      paint();
+    }
+    function stop() { if (timer) { clearInterval(timer); timer = null; } }
+    function restart() {
+      stop();
+      if (st.autoplay && maxStart > 0) timer = setInterval(function () { go(start + 1); }, Math.max(2, Number(st.autoplayDelay) || 4) * 1000);
+    }
+
+    var touchX = null;
+    viewport.addEventListener('touchstart', function (e) { touchX = e.touches[0].clientX; }, { passive: true });
+    viewport.addEventListener('touchend', function (e) {
+      if (touchX == null) return;
+      var dx = e.changedTouches[0].clientX - touchX;
+      touchX = null;
+      if (Math.abs(dx) > 40) { go(start + (dx < 0 ? 1 : -1)); restart(); }
     });
+    wrap.addEventListener('mouseenter', stop);
+    wrap.addEventListener('mouseleave', restart);
+    var resizeT = null;
+    window.addEventListener('resize', function () { clearTimeout(resizeT); resizeT = setTimeout(layout, 120); });
 
-    if (total > 1 && st.showArrows !== false) {
-      var arrows = document.createElement('div');
-      arrows.className = 'ct-slider-arrows';
-      var prevBtn = document.createElement('button');
-      prevBtn.type = 'button'; prevBtn.className = 'ct-slider-btn'; prevBtn.innerHTML = '&#8249;'; prevBtn.style.color = accent;
-      var nextBtn = document.createElement('button');
-      nextBtn.type = 'button'; nextBtn.className = 'ct-slider-btn'; nextBtn.innerHTML = '&#8250;'; nextBtn.style.color = accent;
-      prevBtn.addEventListener('click', function () { goTo(current - 1); });
-      nextBtn.addEventListener('click', function () { goTo(current + 1); });
-      arrows.appendChild(prevBtn); arrows.appendChild(nextBtn);
-      wrap.appendChild(arrows);
-    }
-
-    if (total > 1 && st.showDots !== false) {
-      var dots = document.createElement('div');
-      dots.className = 'ct-slider-dots';
-      dots.style.setProperty('--ct-accent', accent);
-      items.forEach(function (_, i) {
-        var dot = document.createElement('span');
-        dot.className = 'ct-slider-dot' + (i === 0 ? ' ct-active' : '');
-        dot.addEventListener('click', function () { goTo(i); });
-        dots.appendChild(dot);
-        dotEls.push(dot);
-      });
-      wrap.appendChild(dots);
-    }
-
-    if (st.autoplay && total > 1) {
-      var delayMs = (st.autoplayDelay || 4) * 1000;
-      var timer = setInterval(function () { goTo(current + 1); }, delayMs);
-      wrap.addEventListener('mouseenter', function () { clearInterval(timer); });
-      wrap.addEventListener('mouseleave', function () { timer = setInterval(function () { goTo(current + 1); }, delayMs); });
-    }
-
+    layout();
+    restart();
     return wrap;
   }
 
+
+  // ── Extra designs chosen in the page builder (match BlockView.jsx) ──
+  function ctStars(n, color, size) {
+    var h = '';
+    for (var i = 1; i <= 5; i++) h += '<span style="color:' + (i <= Math.round(n) ? color : '#d4d4d4') + ';font-size:' + size + 'px">&#9733;</span>';
+    return '<span style="display:inline-flex;gap:1px;line-height:1">' + h + '</span>';
+  }
+
+  function buildSummaryDesign(total, avg, st, t, counts) {
+    var c = st.accentColor || '#E0A100';
+    var score = avg.toFixed(1);
+    var countTxt = st.showTotal !== false ? '<div style="font-size:12.5px;color:#6b7280;margin-top:3px">' + escapeHTML((t.basedOn || 'Based on') + ' ' + total + ' ' + (t.reviews || 'reviews')) + '</div>' : '';
+    var el = document.createElement('div');
+    if (st.style === 'badge') {
+      el.style.cssText = 'display:flex;justify-content:' + (st.align === 'center' ? 'center' : st.align === 'right' ? 'flex-end' : 'flex-start');
+      el.innerHTML = '<span style="display:inline-flex;align-items:center;gap:10px;padding:8px 16px;border-radius:999px;background:#fff;box-shadow:0 4px 14px rgba(0,0,0,.08);border:1px solid #ececec;font-size:14px">' +
+        ctStars(avg, c, 15) + '<strong>' + score + '</strong>' + (st.showTotal !== false ? '<span style="color:#6b7280">&middot; ' + total + ' ' + escapeHTML(t.reviews || 'reviews') + '</span>' : '') + '</span>';
+    } else if (st.style === 'hero') {
+      el.style.textAlign = 'center';
+      el.innerHTML = '<div style="font-size:72px;font-weight:800;line-height:1;letter-spacing:-.03em">' + score + '</div><div style="margin:8px 0 4px">' + ctStars(avg, c, 24) + '</div>' + countTxt;
+    } else {
+      var bars = '';
+      for (var n = 5; n >= 1; n--) {
+        var p = total ? Math.round(((counts[n] || 0) / total) * 100) : 0;
+        bars += '<div style="display:flex;align-items:center;gap:8px;font-size:12.5px"><span style="width:26px">' + n + ' &#9733;</span>' +
+          '<div style="flex:1;height:8px;border-radius:4px;background:#eee;overflow:hidden"><div style="width:' + p + '%;height:100%;background:' + c + ';border-radius:4px"></div></div>' +
+          '<span style="width:24px;text-align:right;color:#6b7280">' + (counts[n] || 0) + '</span></div>';
+      }
+      el.style.cssText = 'display:flex;gap:24px;align-items:center;flex-wrap:wrap;padding:22px;border-radius:16px;background:#fff;border:1px solid #ececec;box-shadow:0 8px 26px rgba(0,0,0,.06)';
+      el.innerHTML = '<div style="text-align:center;min-width:110px"><div style="font-size:48px;font-weight:800;line-height:1">' + score + '</div><div style="margin:6px 0 2px">' + ctStars(avg, c, 16) + '</div>' + countTxt + '</div>' +
+        '<div style="flex:1;min-width:180px;display:flex;flex-direction:column;gap:6px">' + bars + '</div>';
+    }
+    return el;
+  }
+
+  function buildBarsDesign(reviews, total, st) {
+    var ps = st.style;
+    var h = ps === 'thin' ? 4 : ps === 'bold' ? 14 : (st.barHeight || 8);
+    var rad = ps === 'bold' ? 7 : ps === 'thin' ? 2 : (st.barRadius != null ? st.barRadius : 4);
+    var c = st.accentColor || '#E0A100';
+    var el = document.createElement('div');
+    el.style.cssText = 'display:flex;flex-direction:column;gap:' + (ps === 'bold' ? 10 : 7) + 'px' + (ps === 'boxed' ? ';padding:18px;border-radius:14px;border:1px solid #ececec;background:#fff;box-shadow:0 6px 20px rgba(0,0,0,.05)' : '');
+    var html = '';
+    for (var n = 5; n >= 1; n--) {
+      var cnt = 0;
+      reviews.forEach(function (r) { if (r.rating === n) cnt++; });
+      var p = total ? Math.round(cnt / total * 100) : 0;
+      html += '<div style="display:flex;align-items:center;gap:8px;font-size:13px"><span style="width:28px;white-space:nowrap">' + n + ' <span style="color:' + c + '">&#9733;</span></span>' +
+        '<div style="flex:1;height:' + h + 'px;background:' + (st.trackColor || '#e4e4e4') + ';border-radius:' + rad + 'px;overflow:hidden"><div style="width:' + p + '%;height:100%;background:' + c + ';border-radius:' + rad + 'px"></div></div>' +
+        (st.showCount !== false ? '<span style="width:26px;text-align:right;color:#6b7280">' + cnt + '</span>' : '') +
+        (st.showPercent ? '<span style="width:34px;text-align:right;color:#6b7280">' + p + '%</span>' : '') + '</div>';
+    }
+    el.innerHTML = html;
+    return el;
+  }
+
+  function buildStatsDesign(total, avg, counts, st, t) {
+    var c = st.accentColor || '#1a1a1a';
+    var items = [];
+    if (st.showAvg !== false) items.push([avg.toFixed(1), t.average || 'Average rating']);
+    if (st.showTotal !== false) items.push([String(total), t.reviews || 'Reviews']);
+    if (st.showFiveStar !== false) items.push([String(counts[5] || 0), '5 ' + (t.reviews || 'star reviews')]);
+    var el = document.createElement('div');
+    el.style.cssText = 'display:flex;flex-wrap:wrap;gap:' + (st.style === 'plain' ? 0 : 12) + 'px';
+    items.forEach(function (it, i) {
+      var box = 'flex:1;min-width:90px;text-align:center;padding:' + (st.style === 'plain' ? '6px 14px' : '16px 14px') + ';border-radius:' + (st.statRadius != null ? st.statRadius : 12) + 'px;';
+      if (st.style === 'outline') box += 'border:1.5px solid ' + c;
+      else if (st.style === 'dark') box += 'background:#141414';
+      else if (st.style === 'plain') box += 'border-radius:0;border-left:' + (i ? '1px solid #e4e4e4' : 'none');
+      var d = document.createElement('div');
+      d.style.cssText = box;
+      d.innerHTML = '<div style="font-size:28px;font-weight:800;color:' + (st.style === 'dark' ? '#fff' : c) + '">' + escapeHTML(it[0]) + '</div><div style="font-size:12px;margin-top:2px;color:' + (st.style === 'dark' ? '#bdbdbd' : '#6b7280') + '">' + escapeHTML(it[1]) + '</div>';
+      el.appendChild(d);
+    });
+    return el;
+  }
+
+  function buildTestimonialDesign(reviews, st) {
+    var r = reviews.filter(function (x) { return x.rating === 5; })[0] || reviews[0];
+    if (!r) return null;
+    var accent = st.accentColor || '#1a1a1a';
+    var light = st.style === 'dark' || st.style === 'gradient';
+    var bg = st.style === 'dark' ? '#141414' : st.style === 'gradient' ? 'linear-gradient(135deg,' + accent + ',#3b3b6d)' : (st.cardBg || '#f6f3ef');
+    var el = document.createElement('div');
+    el.style.cssText = 'background:' + bg + ';border-radius:16px;padding:30px 34px;text-align:' + (st.style === 'split' ? 'left' : (st.align || 'center')) + (st.style === 'split' ? ';display:flex;gap:28px;align-items:center;flex-wrap:wrap' : '');
+    var photo = '';
+    if (st.style === 'split') {
+      var withPhoto = reviews.filter(function (x) { return x.mediaUrl && (!x.mediaType || x.mediaType.indexOf('image') === 0); })[0];
+      photo = withPhoto
+        ? '<img src="' + escapeHTML(withPhoto.mediaUrl) + '" alt="" loading="lazy" style="width:220px;max-width:100%;aspect-ratio:1/1;object-fit:cover;border-radius:14px">'
+        : '<div style="width:220px;max-width:100%;aspect-ratio:1/1;border-radius:14px;background:#e8e2da;display:flex;align-items:center;justify-content:center;font-size:54px;font-weight:800;color:#fff">' + escapeHTML(initials(r.customer).slice(0, 1)) + '</div>';
+    }
+    el.innerHTML = photo + '<div style="flex:1;min-width:0">' +
+      (st.showQuote ? '<div style="font-size:' + (st.quoteSize || 48) + 'px;line-height:.8;font-family:Georgia,serif;color:' + (light ? '#fff' : accent) + ';opacity:' + (light ? '.5' : '.25') + '">&ldquo;</div>' : '') +
+      '<div style="margin-bottom:10px">' + ctStars(r.rating, light ? '#FFD36E' : '#E0A100', 16) + '</div>' +
+      '<p style="font-size:19px;line-height:1.6;margin:0 0 14px;color:' + (light ? '#fff' : (st.textColor || '#1a1a1a')) + '">' + escapeHTML(r.comment || '') + '</p>' +
+      '<div style="font-size:13px;font-weight:700;color:' + (light ? '#fff' : '#1a1a1a') + '">' + escapeHTML(r.customer || '') + '</div></div>';
+    return el;
+  }
+
+  // A card from tr-cards.js (loaded before this file). Returns null when it
+  // is missing so the caller keeps the original card.
+  function trStyledCard(r, st, t) {
+    if (!st.cardStyle || !window.TrCards) return null;
+    window.TrCards.ensureCss();
+    var wrap = document.createElement('div');
+    wrap.style.height = '100%';
+    wrap.innerHTML = window.TrCards.card(r, {
+      style: st.cardStyle, star: st.starColor || '#E0A100', accent: st.accentColor || '#1a1a1a',
+      bg: st.cardBg, border: st.cardBorder, radius: st.cardRadius, pad: st.cardPadding,
+      avatar: st.showAvatar !== false, date: st.showDate !== false, verified: st.showVerified !== false,
+      media: st.showMedia !== false, helpful: !!st.showHelpful, t: t,
+    });
+    return wrap;
+  }
+
+  // One of the shop's app widgets inside the design. reviews-widget.js draws
+  // it with the design saved on that widget's page in the app.
+  var trWidgetScript = null;
+  function buildAppWidgetBlock(block, productId, shop, storeLocale) {
+    var st = block.settings || {};
+    var key = String(st.widgetKey || '').replace(/[^a-z_]/g, '');
+    if (!key || (!TR_ASSET_BASE && !window.TrustReviewsInitWidget)) return null;
+    var bid = 'ct' + String(block.id || Math.random().toString(36).slice(2)).replace(/[^A-Za-z0-9_-]/g, '');
+    var el = document.createElement('div');
+    el.innerHTML =
+      '<div id="trust-reviews-widget-' + bid + '" class="trust-reviews-widget" data-block-id="' + bid + '" data-shop="' + escapeHTML(shop) + '" data-product-id="' + escapeHTML(productId) + '" data-locale="' + escapeHTML(storeLocale) + '" data-widget-key="' + key + '" data-tr-track="' + key + '" data-design-mode="' + (window.Shopify && window.Shopify.designMode ? 'true' : 'false') + '">' +
+        '<h2 class="trust-reviews__heading"></h2><div class="trust-reviews__loading">' + escapeHTML('Loading reviews...') + '</div><div class="trust-reviews__container"></div></div>' +
+      '<button id="trust-reviews-popup-btn-' + bid + '" class="trust-reviews__popup-fab" aria-label="Read reviews" style="display:none">Reviews</button>' +
+      '<div id="trust-reviews-popup-' + bid + '" class="trust-reviews__popup-overlay" role="dialog" aria-modal="true" style="display:none"><div class="trust-reviews__popup-modal"><button class="trust-reviews__popup-close" aria-label="Close">&times;</button><h3 class="trust-reviews__popup-title">Customer Reviews</h3><div class="trust-reviews__popup-body"></div></div></div>';
+    var widget = el.firstChild;
+    if (TR_ASSET_BASE && !document.querySelector('link[data-tr-rw-css]')) {
+      var link = document.createElement('link');
+      link.rel = 'stylesheet'; link.href = TR_ASSET_BASE + 'reviews-widget.css'; link.setAttribute('data-tr-rw-css', '1');
+      document.head.appendChild(link);
+    }
+    // Start it once it is on the page.
+    setTimeout(function () {
+      if (window.TrustReviewsInitWidget) { window.TrustReviewsInitWidget(widget); return; }
+      if (!trWidgetScript) {
+        trWidgetScript = document.createElement('script');
+        trWidgetScript.src = TR_ASSET_BASE + 'reviews-widget.js';
+        document.head.appendChild(trWidgetScript);
+      } else {
+        trWidgetScript.addEventListener('load', function () { if (window.TrustReviewsInitWidget) window.TrustReviewsInitWidget(widget); });
+      }
+    }, 0);
+    return el;
+  }
+
+  // ── Blocks added with the new page builder editor ─────────────────
+  function buildLinkButton(st) {
+    var align = document.createElement('div');
+    align.style.cssText = 'display:flex;justify-content:' + (st.align === 'center' ? 'center' : st.align === 'right' ? 'flex-end' : 'flex-start');
+    var url = String(st.url || '').trim();
+    var safe = /^(https?:\/\/|\/|#|mailto:|tel:)/i.test(url) ? url : '';
+    var btn = document.createElement(safe ? 'a' : 'span');
+    btn.className = ((btn.className || '') + ' tr-btn').trim();
+    if (safe) { btn.href = safe; if (st.newTab) { btn.target = '_blank'; btn.rel = 'noopener'; } }
+    var bg = st.bg || '#1a1a1a';
+    var pad = st.size === 'small' ? '6px 14px' : st.size === 'large' ? '14px 30px' : '10px 22px';
+    var fs = st.size === 'small' ? '12.5px' : st.size === 'large' ? '16px' : '14px';
+    btn.textContent = st.text || 'Shop now';
+    btn.style.cssText = 'display:inline-flex;justify-content:center;text-decoration:none;padding:' + pad + ';font-size:' + fs + ';font-weight:600;border-radius:' + (st.radius != null ? st.radius : 8) + 'px;border:2px solid ' + bg + ';' +
+      'background:' + (st.outline ? 'transparent' : bg) + ';color:' + (st.outline ? bg : (st.color || '#fff')) + (st.fullWidth ? ';width:100%' : '');
+    align.appendChild(btn);
+    return align;
+  }
+
+  function buildAccordionBlock(st) {
+    var el = document.createElement('div');
+    var line = st.lineColor || '#e4e4e4';
+    el.style.borderTop = '1px solid ' + line;
+    String(st.items || '').split('\n').forEach(function (l, i) {
+      var parts = l.split('|');
+      var q = (parts.shift() || '').trim();
+      if (!q) return;
+      var item = document.createElement('div');
+      item.style.borderBottom = '1px solid ' + line;
+      var btn = document.createElement('button');
+      btn.type = 'button';
+      btn.style.cssText = 'width:100%;display:flex;justify-content:space-between;gap:12px;align-items:center;padding:14px 2px;background:none;border:none;cursor:pointer;font:inherit;font-size:15px;font-weight:600;text-align:left;color:' + (st.accentColor || '#1a1a1a');
+      var label = document.createElement('span'); label.textContent = q;
+      var sign = document.createElement('span'); sign.setAttribute('aria-hidden', 'true');
+      btn.appendChild(label); btn.appendChild(sign);
+      var body = document.createElement('div');
+      body.style.cssText = 'padding:0 2px 14px;font-size:14px;line-height:1.6;color:#444';
+      body.textContent = parts.join('|').trim();
+      function set(open) { body.style.display = open ? '' : 'none'; sign.textContent = open ? '\u2212' : '+'; btn.setAttribute('aria-expanded', open ? 'true' : 'false'); }
+      set(i === 0 && st.firstOpen !== false);
+      btn.addEventListener('click', function () {
+        var open = body.style.display === 'none';
+        Array.prototype.forEach.call(el.children, function (other) { if (other !== item && other._ctSet) other._ctSet(false); });
+        set(open);
+      });
+      item._ctSet = set;
+      item.appendChild(btn); item.appendChild(body);
+      el.appendChild(item);
+    });
+    return el;
+  }
+
+  // The merchant's own HTML (Advanced plan, written in the admin builder).
+  function buildCustomHtmlBlock(st) {
+    var el = document.createElement('div');
+    el.className = 'ct-custom-html';
+    el.innerHTML = String(st.html || '');
+    // Scripts added through innerHTML do not run; re-create them so they do.
+    Array.prototype.forEach.call(el.querySelectorAll('script'), function (old) {
+      var sc = document.createElement('script');
+      Array.prototype.forEach.call(old.attributes, function (a) { sc.setAttribute(a.name, a.value); });
+      sc.text = old.textContent;
+      old.parentNode.replaceChild(sc, old);
+    });
+    return el;
+  }
+
+  function buildSectionBlock(block, render) {
+    var st = block.settings || {};
+    var el = document.createElement('div');
+    el.style.cssText = 'display:flex;flex-direction:column;gap:' + (st.gap != null ? st.gap : 12) + 'px';
+    var kids = (Array.isArray(block.columns) && block.columns[0]) || [];
+    kids.forEach(function (child) { var c = render(child); if (c) el.appendChild(c); });
+    return el;
+  }
+
+  // Box settings from the builder's Style and Advanced tabs, plus "show on"
+  // screen sizes. Designs saved before keep their look: every default is empty.
+  function applyBoxStyle(el, st) {
+    if (!el || !st) return el;
+    var css = '';
+    var pad = [st.paddingT, st.paddingR, st.paddingB, st.paddingL].map(function (v) { return Number(v) || 0; });
+    if (pad.some(function (v) { return v; })) css += 'padding:' + pad.join('px ') + 'px;';
+    if (st.bgColor) css += 'background:' + st.bgColor + ';';
+    if (Number(st.borderW) > 0) css += 'border:' + Number(st.borderW) + 'px ' + (st.borderStyle || 'solid') + ' ' + (st.borderColor || '#e4e4e4') + ';';
+    if ((st.bgColor || Number(st.borderW) > 0) && Number(st.radius) > 0) css += 'border-radius:' + Number(st.radius) + 'px;';
+    var sh = { soft: '0 2px 8px rgba(0,0,0,.08)', medium: '0 4px 16px rgba(0,0,0,.12)', strong: '0 8px 32px rgba(0,0,0,.18)' }[st.shadow];
+    if (sh) css += 'box-shadow:' + sh + ';';
+    if (Number(st.minH) > 0) css += 'min-height:' + Number(st.minH) + 'px;';
+    var w = Number(st.widthVal);
+    if (w > 0 && (st.widthUnit === 'px' || w < 100)) {
+      css += 'width:' + w + (st.widthUnit === 'px' ? 'px' : '%') + ';max-width:100%;';
+      if (st.alignSelf === 'center') css += 'margin-left:auto;margin-right:auto;';
+      else if (st.alignSelf === 'flex-end') css += 'margin-left:auto;';
+    }
+    if (Number(st.marginT)) css += 'margin-top:' + Number(st.marginT) + 'px;';
+    if (css) {
+      (css + 'box-sizing:border-box').split(';').forEach(function (decl) {
+        var i = decl.indexOf(':');
+        if (i > 0) el.style.setProperty(decl.slice(0, i).trim(), decl.slice(i + 1).trim());
+      });
+    }
+    if (st.hideDesktop) el.classList.add('ct-hide-d');
+    if (st.hideTablet) el.classList.add('ct-hide-t');
+    if (st.hideMobile) el.classList.add('ct-hide-m');
+    return el;
+  }
+
   function buildTestimonialBlock(reviews, st, t) {
+    if (st.style === 'dark' || st.style === 'gradient' || st.style === 'split') return buildTestimonialDesign(reviews, st);
     var r = reviews[0];
     if (!r) return null;
     var el = document.createElement('div');
@@ -739,6 +1144,7 @@
     var wrap = document.createElement('div');
     wrap.style.textAlign = st.align || 'left';
     var btn = document.createElement('button');
+    btn.className = ((btn.className || '') + ' tr-btn').trim();
     btn.textContent = st.text || (t.writeReview || 'Write a Review');
     var sizes = { small: '8px 18px', medium: '11px 26px', large: '14px 36px' };
     var fz    = { small: 12, medium: 14, large: 16 };
@@ -759,11 +1165,13 @@
     var wrap = document.createElement('div');
     wrap.style.cssText = 'display:flex;flex-direction:' + (st.direction || 'row') + ';gap:' + (st.gap || 12) + 'px;justify-content:' + (st.align || 'flex-start') + ';flex-wrap:wrap';
     var btn1 = document.createElement('button');
+    btn1.className = ((btn1.className || '') + ' tr-btn').trim();
     btn1.textContent = st.btn1Text || (t.writeReview || 'Write a Review');
     btn1.style.cssText = 'padding:10px 22px;border-radius:' + (st.btn1Radius || 8) + 'px;background:' + (st.btn1Bg || '#6B1A2C') + ';color:' + (st.btn1Color || '#fff') + ';border:none;font-weight:700;font-size:14px;cursor:pointer';
     btn1.addEventListener('click', openWrite);
 
     var btn2 = document.createElement('button');
+    btn2.className = ((btn2.className || '') + ' tr-btn').trim();
     btn2.textContent = st.btn2Text || 'See All Reviews';
     btn2.style.cssText = 'padding:10px 22px;border-radius:' + (st.btn2Radius || 8) + 'px;background:' + (st.btn2Bg || 'transparent') + ';color:' + (st.btn2Color || '#6B1A2C') + ';border:2px solid ' + (st.btn2Border || '#6B1A2C') + ';font-weight:700;font-size:14px;cursor:pointer';
 
@@ -778,7 +1186,12 @@
     var icons = { check: '✓', shield: '🛡', star: '★' };
     var icon  = icons[st.iconType || 'check'] || '✓';
     var text  = (st.text || (t.verified || 'Verified Reviews'));
-    if (st.style === 'inline') {
+    if (st.style === 'solid' || st.style === 'outline') {
+      var solid = st.style === 'solid';
+      el.style.cssText = 'display:inline-flex;align-items:center;gap:8px;padding:7px 16px;border-radius:' + (solid ? 24 : 10) + 'px;font-size:13.5px;font-weight:600;' +
+        (solid ? 'background:' + color + ';color:#fff' : 'border:1.5px solid ' + color + ';color:' + color);
+      el.innerHTML = '<span>' + icon + '</span><span>' + escapeHTML(total + ' ' + text) + '</span>';
+    } else if (st.style === 'inline') {
       el.style.cssText = 'display:inline-flex;align-items:center;gap:6px';
       el.innerHTML = '<span class="tr-extensions-product-review-assets-custom-template-span-20" style="color:' + color + ';font-weight:700">' + icon + '</span><span class="tr-extensions-product-review-assets-custom-template-span-21" style="font-size:14px;font-weight:700;color:' + color + '">' + total + ' ' + text + '</span>';
     } else if (st.style === 'card') {
@@ -803,6 +1216,7 @@
     var st = block.settings || {};
 
     var trigger = document.createElement('button');
+    trigger.className = ((trigger.className || '') + ' tr-btn').trim();
     trigger.type = 'button';
     trigger.className = 'ct-popup-trigger';
     var pad  = st.triggerSize === 'small' ? '8px 16px' : st.triggerSize === 'large' ? '14px 32px' : '11px 24px';
@@ -889,6 +1303,7 @@
   /* ── Card builder for block-based review list ── */
   function buildCTCard(r, s, t) {
     var card = document.createElement('div');
+    card.className = 'tr-card';
 
     if (s.layout === 'compact') {
       var cAccent = s.accentColor || '#6B1A2C';
@@ -917,7 +1332,7 @@
     var accent    = s.accentColor || '#6B1A2C';
     var starColor = s.starColor   || '#F59E0B';
 
-    var avatarHTML   = s.showAvatar ? '<div class="tr-extensions-product-review-assets-custom-template-div-30" style="width:36px;height:36px;border-radius:50%;background:' + accent + ';display:inline-flex;align-items:center;justify-content:center;color:#fff;font-weight:700;font-size:13px;flex-shrink:0">' + escapeHTML((r.customer||'A').trim().split(' ').map(function(w){return w[0]||'';}).join('').toUpperCase().slice(0,2)||'A') + '</div>' : '';
+    var avatarHTML   = s.showAvatar ? '<div class="tr-extensions-product-review-assets-custom-template-div-30 tr-avatar" style="width:36px;height:36px;border-radius:50%;background:' + accent + ';display:inline-flex;align-items:center;justify-content:center;color:#fff;font-weight:700;font-size:13px;flex-shrink:0">' + escapeHTML((r.customer||'A').trim().split(' ').map(function(w){return w[0]||'';}).join('').toUpperCase().slice(0,2)||'A') + '</div>' : '';
     var verifiedHTML = (s.showVerified && r.isVerified) ? '<span class="tr-extensions-product-review-assets-custom-template-span-31" style="display:inline-flex;align-items:center;gap:3px;font-size:11px;color:#107837;font-weight:600;padding:2px 6px;background:#dcfce7;border-radius:4px">&#10003; ' + (t.verified || 'Verified') + '</span>' : '';
     var dateHTML     = (s.showDate && r.createdAt) ? '<span class="tr-extensions-product-review-assets-custom-template-span-32" style="font-size:12px;color:#6b7280">' + escapeHTML(fmtDate(r.createdAt)) + '</span>' : '';
     var titleHTML    = r.title ? '<div class="tr-extensions-product-review-assets-custom-template-div-33" style="font-weight:700;font-size:14px;color:' + (s.textColor || '#1a1a1a') + ';margin-bottom:6px">' + escapeHTML(r.title) + '</div>' : '';
@@ -1081,7 +1496,7 @@
     for (var i = 1; i <= 5; i++) {
       h += '<span class="tr-extensions-product-review-assets-custom-template-span-47" style="color:' + (i <= rating ? color : '#8a8a8a') + ';font-size:' + size + 'px">&#9733;</span>';
     }
-    return h;
+    return '<span class="tr-stars">' + h + '</span>';
   }
 
   function escapeHTML(str) {

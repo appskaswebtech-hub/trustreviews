@@ -9,6 +9,7 @@
 // Uses each store's offline session (unauthenticated.admin), so the app must
 // be installed on both stores.
 import { randomInt } from "node:crypto";
+import { queueRatingSync } from "./productRatings.server";
 import db from "../db.server";
 import { unauthenticated } from "../shopify.server";
 
@@ -233,6 +234,8 @@ export async function syncStoreLink(link, { now = new Date(), hasAccess } = {}) 
     if (!(error instanceof StoreSyncError)) console.error("[store-sync]", link.sourceShop, "->", link.targetShop, error?.message);
   }
   await db.storeLink.update({ where: { id: link.id }, data: { lastSyncedAt: now, lastResult: result } });
+  // Copies added, changed or hidden: refresh the target store's product ratings.
+  if (!result.error) queueRatingSync(link.targetShop, null);
   return result;
 }
 

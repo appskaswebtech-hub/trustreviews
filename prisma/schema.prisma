@@ -637,6 +637,9 @@ model WidgetTemplate {
   shop      String
   name      String   @default("Untitled Template")
   blocks    Json
+  // Page builder Code panel: the design's own CSS and JavaScript (Advanced plan).
+  customCss String?  @db.Text
+  customJs  String?  @db.Text
   isDefault Boolean  @default(false)
   createdAt DateTime @default(now())
   updatedAt DateTime @updatedAt

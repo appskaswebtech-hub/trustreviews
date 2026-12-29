@@ -2272,4 +2272,6 @@
 
   var widgets = document.querySelectorAll('.trust-reviews-widget');
   for (var i = 0; i < widgets.length; i++) initWidget(widgets[i]);
+  // Page builder designs (custom-template.js) add widgets after load.
+  window.TrustReviewsInitWidget = initWidget;
 })();

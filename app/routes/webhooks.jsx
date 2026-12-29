@@ -1,4 +1,5 @@
 import crypto from "crypto";
+import { queueRatingSync } from "../utils/productRatings.server";
 import prisma from "../db.server";
 import { deleteUploadedFiles } from "../utils/uploads.server";
 
@@ -38,6 +39,7 @@ async function redactCustomer(shop, data) {
     await prisma.reviewRequest.deleteMany({ where: { shop, email: email.toLowerCase() } }).catch(() => {});
     const media = await reviewMedia({ storeId: store.id, email });
     const reviews = await prisma.review.deleteMany({ where: { storeId: store.id, email } });
+    if (reviews.count) queueRatingSync(shop, null);
     const questions = await prisma.question.deleteMany({ where: { storeId: store.id, email } });
     const files = await deleteUploadedFiles(media, fileStillUsed);
     console.log(`[customers/redact] ${shop}: deleted ${reviews.count} reviews, ${questions.count} questions, ${files} files`);

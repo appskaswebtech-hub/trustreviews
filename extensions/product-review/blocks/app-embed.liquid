@@ -66,6 +66,36 @@
 })();
 </script>
 
+{%- comment -%}
+  Older themes (e.g. Debut) have no JSON product template, so the reviews
+  block can't be added there. With "Show reviews on product pages" ticked,
+  the embed renders the same reviews section and puts it under the product,
+  but only when the page has no Trust Reviews reviews section of its own.
+  Off by default, so no store's layout changes by itself.
+{%- endcomment -%}
+{%- if block.settings.auto_product_reviews and block.settings.show_widgets and template.name == 'product' and product -%}
+<div id="shopify-block-tr-auto-reviews" class="tr-auto-reviews" hidden style="max-width:1200px;margin:40px auto;padding:0 20px;box-sizing:border-box">
+  {% render 'product-reviews', s: block.settings, load_assets: false %}
+  {% render 'widget-gate' %}
+</div>
+<script>
+(function () {
+  var box = document.getElementById('shopify-block-tr-auto-reviews');
+  if (!box) return;
+  var own = [].filter.call(
+    document.querySelectorAll('.review-section, .trust-reviews-widget, [data-tr-track="custom_template"]'),
+    function (el) { return !box.contains(el); });
+  if (own.length) { box.parentNode.removeChild(box); return; }
+  var form = document.querySelector('main form[action*="/cart/add"]') || document.querySelector('form[action*="/cart/add"]');
+  var section = form && (form.closest('.shopify-section') || form.closest('[data-section-type="product"]'));
+  var main = document.querySelector('main, #MainContent, [role="main"]');
+  if (section) section.insertAdjacentElement('afterend', box);
+  else if (main) main.appendChild(box);
+  box.hidden = false;
+})();
+</script>
+{%- endif -%}
+
 {% schema %}
 {
   "name": "Trust Reviews Engine",
@@ -77,7 +107,21 @@
       "label": "Show Trust Reviews widgets on my store",
       "default": true,
       "info": "Untick to hide every Trust Reviews widget without removing them from your theme."
-    }
+    },
+    { "type": "header", "content": "Older themes" },
+    { "type": "checkbox", "id": "auto_product_reviews", "label": "Show reviews on product pages", "default": false, "info": "For older themes such as Debut, where you can't add the reviews block to the product page. Skipped on pages that already have it." },
+    { "type": "checkbox", "id": "show_write_review", "label": "Show \"Write a Review\" button and form", "default": true },
+    { "type": "select", "id": "helpful_style", "label": "Review helpfulness voting", "options": [{ "value": "simple", "label": "Simple" }, { "value": "detailed", "label": "Detailed" }], "default": "simple" },
+    { "type": "color", "id": "accent_color", "label": "Accent Color (buttons & stars)", "default": "#1a1a1a" },
+    { "type": "color", "id": "btn_text_color", "label": "Button Text Color", "default": "#ffffff" },
+    { "type": "color", "id": "card_bg", "label": "Card Background", "default": "#ffffff" },
+    { "type": "color", "id": "card_border", "label": "Card Border Color", "default": "#000000" },
+    { "type": "color", "id": "card_text_color", "label": "Card Text Color", "default": "#333333" },
+    { "type": "color", "id": "section_bg", "label": "Section Background", "default": "#ffffff" },
+    { "type": "color", "id": "heading_color", "label": "Score & Heading Color", "default": "#1a1a1a" },
+    { "type": "color", "id": "muted_color", "label": "Muted Text Color", "default": "#6B6B6B" },
+    { "type": "color", "id": "form_bg", "label": "Write Review Form Background", "default": "#ffffff" },
+    { "type": "checkbox", "id": "enable_seo_schema", "label": "Enable SEO Rich Snippets (Google star ratings in search)", "default": true }
   ]
 }
 {% endschema %}

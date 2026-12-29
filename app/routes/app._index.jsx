@@ -24,6 +24,7 @@ import { useActionFeedback } from "../utils/useActionFeedback";
 import { PCheckbox, PSwitch, PSearchField, PTextField, PTextArea, PChip } from "../components/PolarisFields";
 import { APP_SETTINGS, isSettingOn } from "../utils/appSettings.server";
 import LocalDate from "../components/LocalDate";
+import { queueRatingSync, productIdsOf, backfillOnce } from "../utils/productRatings.server";
 //import { syncSubscriptionStatus, isDevStore } from "../billing.server";
 
 const REVIEW_STATUSES = new Set(["pending", "approved", "rejected"]);
@@ -135,6 +136,9 @@ async function productIdsMatching(admin, storeId, term) {
 
 export const loader = async ({ request }) => {
   const { admin, session } = await authenticate.admin(request);
+  // Product rating metafields (reviews.rating / reviews.rating_count) for
+  // products that had reviews before they were kept in sync.
+  backfillOnce(session.shop);
 
   const url = new URL(request.url);
 
@@ -307,9 +311,36 @@ export const action = async ({ request }) => {
     select: { id: true },
   });
 
+  // Products whose rating metafields this action may change. Read before
+  // the change, since a delete or a product move takes the link away.
+  const ratingProducts = [];
+  const touchRatings = async (where) => { if (store) ratingProducts.push(...(await productIdsOf(where))); };
+
   // Text for the success toast the page shows once the action finishes.
   let message = "Changes saved";
-  const bulkVerb = { approve: "approved", reject: "rejected", delete: "deleted" };
+  const bulkVerb = { approve: "approved", reject: "rejected", delete: "deleted", homeAdd: "tagged Home", homeRemove: "removed from Home" };
+  // Adds or removes the "Home" tag (Homepage Reviews widget) on every review
+  // matching `where`, keeping each review's other tags.
+  const setHomeTag = async (where, add) => {
+    const rows = await db.review.findMany({ where, select: { id: true, tags: true } });
+    const byTags = new Map();
+    const changed = [];
+    for (const r of rows) {
+      const list = String(r.tags || "").split(",").map((x) => x.trim()).filter(Boolean);
+      const has = list.includes("Home");
+      if (add === has) continue;
+      const next = add ? [...list, "Home"].join(",") : list.filter((x) => x !== "Home").join(",");
+      const key = next || "";
+      if (!byTags.has(key)) byTags.set(key, []);
+      byTags.get(key).push(r.id);
+      changed.push({ reviewId: r.id, before: r.tags || null, after: next || null });
+    }
+    for (const [tags, ids] of byTags) {
+      await db.review.updateMany({ where: { id: { in: ids }, storeId: store.id }, data: { tags: tags || null } });
+    }
+    await logReviewEvents(changed.map((c) => ({ reviewId: c.reviewId, action: "tagged", note: add ? "Bulk: added Home tag" : "Bulk: removed Home tag" })));
+    return changed.length;
+  };
 
   if (actionType === "dismissGetStarted") {
     message = "Setup guide hidden";
@@ -317,6 +348,7 @@ export const action = async ({ request }) => {
   }
   if (actionType === "approve" && store) {
     message = "Review approved";
+    await touchRatings({ id, storeId: store.id });
     const res = await db.review.updateMany({ where: { id, storeId: store.id }, data: { status: "approved", hideReason: null } });
     if (res.count) await logReviewEvent(id, "approved");
     // Fire "Review Approved" integration events (Klaviyo, Mailchimp, Shopify Flow)
@@ -332,6 +364,7 @@ export const action = async ({ request }) => {
   if (actionType === "reject" && store) {
     message = "Review rejected";
     const hideReason = formData.get("hideReason");
+    await touchRatings({ id, storeId: store.id });
     const res = await db.review.updateMany({
       where: { id, storeId: store.id },
       data: { status: "rejected", hideReason: hideReason ? String(hideReason) : null },
@@ -340,6 +373,7 @@ export const action = async ({ request }) => {
   }
   if (actionType === "delete" && store) {
     message = "Review deleted";
+    await touchRatings({ id, storeId: store.id });
     await db.review.deleteMany({ where: { id, storeId: store.id } });
   }
   if (actionType === "edit" && store) {
@@ -373,6 +407,7 @@ export const action = async ({ request }) => {
     const bulkAction = formData.get("bulkAction");
     message = `${ids.length} review${ids.length === 1 ? "" : "s"} ${bulkVerb[bulkAction] || "updated"}`;
     if (ids.length) {
+      if (["approve", "reject", "delete"].includes(bulkAction)) await touchRatings({ id: { in: ids }, storeId: store.id });
       if (bulkAction === "approve" || bulkAction === "reject") {
         const owned = await idsForWhere({ id: { in: ids }, storeId: store.id });
         await db.review.updateMany({
@@ -382,6 +417,9 @@ export const action = async ({ request }) => {
         await logReviewEvents(owned.map((reviewId) => ({ reviewId, action: bulkVerb[bulkAction], note: "Bulk action" })));
       } else if (bulkAction === "delete") {
         await db.review.deleteMany({ where: { id: { in: ids }, storeId: store.id } });
+      } else if (bulkAction === "homeAdd" || bulkAction === "homeRemove") {
+        const n = await setHomeTag({ id: { in: ids }, storeId: store.id }, bulkAction === "homeAdd");
+        message = `${n} review${n === 1 ? "" : "s"} ${bulkVerb[bulkAction]}`;
       }
     }
   }
@@ -395,6 +433,7 @@ export const action = async ({ request }) => {
     try { filterValues = JSON.parse(String(formData.get("filters") || "{}")); } catch { filterValues = {}; }
     const productIds = String(formData.get("productIds") || "").split(",").map(Number).filter((n) => Number.isInteger(n) && n > 0);
     const where = buildReviewWhere(store.id, { tab: filterTab, search: filterSearch, filters: filterValues, productIds });
+    if (["approve", "reject", "delete"].includes(bulkAction)) await touchRatings(where);
     if (bulkAction === "approve" || bulkAction === "reject") {
       const affected = await idsForWhere(where);
       const res = await db.review.updateMany({
@@ -405,6 +444,9 @@ export const action = async ({ request }) => {
       await logReviewEvents(affected.map((reviewId) => ({ reviewId, action: bulkVerb[bulkAction], note: "Bulk action (all pages)" })));
     } else if (bulkAction === "delete") {
       await db.review.deleteMany({ where });
+    } else if (bulkAction === "homeAdd" || bulkAction === "homeRemove") {
+      const n = await setHomeTag(where, bulkAction === "homeAdd");
+      message = `${n} review${n === 1 ? "" : "s"} ${bulkVerb[bulkAction]}`;
     }
   }
   // Assign one product to many reviews at once — same picker as the
@@ -414,6 +456,8 @@ export const action = async ({ request }) => {
     const shopifyProductId = normalizeProductId(formData.get("shopifyProductId"));
     if (!ids.length || !shopifyProductId) return { ok: false, message: "Select a product to assign." };
     const newProductId = await ensureProduct(store.id, shopifyProductId);
+    await touchRatings({ id: { in: ids }, storeId: store.id });
+    ratingProducts.push(newProductId);
     await db.review.updateMany({ where: { id: { in: ids }, storeId: store.id }, data: { productId: newProductId } });
     message = `Product assigned to ${ids.length} review${ids.length === 1 ? "" : "s"}`;
   }
@@ -431,6 +475,8 @@ export const action = async ({ request }) => {
     const shopifyProductId = normalizeProductId(formData.get("shopifyProductId"));
     if (!shopifyProductId) return { ok: false, message: "Select a product to assign." };
     const newProductId = await ensureProduct(store.id, shopifyProductId);
+    await touchRatings({ id, storeId: store.id });
+    ratingProducts.push(newProductId);
     const res = await db.review.updateMany({ where: { id, storeId: store.id }, data: { productId: newProductId } });
     if (res.count) await logReviewEvent(id, "product_assigned", { after: shopifyProductId });
     message = "Product assigned";
@@ -446,6 +492,7 @@ export const action = async ({ request }) => {
       // a product for later. Tag it "Home" so the Homepage Reviews widget
       // (which filters on this tag) picks it up.
       const productId = await ensureProduct(importStore.id, row.productid || row.productId);
+      if (productId) ratingProducts.push(productId);
       const createdAt = normalizeImportDate(row.date);
       await db.review.create({
         data: {
@@ -469,6 +516,8 @@ export const action = async ({ request }) => {
       });
     }
   }
+
+  if (ratingProducts.length) queueRatingSync(session.shop, [...new Set(ratingProducts)]);
 
   // Return instead of redirecting so the page can confirm what happened; the
   // loader re-runs on its own and the current tab / search / page are kept.
@@ -2116,6 +2165,8 @@ export default function ReviewsPage() {
                         <>
                           <s-button onClick={() => confirmBulk("approve")}>{t.approve}</s-button>
                           <s-button onClick={() => confirmBulk("reject")}>{t.reject}</s-button>
+                          <s-button icon="plus" onClick={() => handleBulkAction("homeAdd")}>Add Home tag</s-button>
+                          <s-button onClick={() => handleBulkAction("homeRemove")}>Remove Home tag</s-button>
                           {!selectAllPages && <s-button onClick={() => setBulkAssigning((v) => !v)}>Assign product</s-button>}
                           <s-button tone="critical" onClick={confirmBulkDelete}>Delete</s-button>
                           <s-button variant="tertiary" onClick={clearSelection}>Clear</s-button>
