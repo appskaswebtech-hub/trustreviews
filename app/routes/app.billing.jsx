@@ -287,6 +287,7 @@ export default function BillingPage() {
       period: "month",
       trial: "10-day free trial",
       features: ADVANCED_FEATURES,
+      featuresIntro: "Everything in Free, plus:",
       current: isAdvanced,
       badge: devStore ? "Free for development stores" : null,
       button: !devStore && !isAdvanced ? { label: "Upgrade to Advanced", onClick: handleSubscribe, primary: true } : null,
@@ -321,6 +322,7 @@ export default function BillingPage() {
               )}
               <s-divider />
               <Strong>Features</Strong>
+              {plan.featuresIntro && <Sub>{plan.featuresIntro}</Sub>}
               {plan.features.map((f) => (
                 <s-grid key={f} gridTemplateColumns="auto 1fr" gap="small-200" alignItems="start">
                   <s-icon type="check" tone="success" />
@@ -336,33 +338,24 @@ export default function BillingPage() {
   );
 }
 
+// Each point under 40 characters, 8 per plan.
 const FREE_FEATURES = [
-  "All core review widgets",
-  "Review Wall, Homepage Reviews (5 layouts)",
-  "Questions & Answers widget",
-  "CSV import/export, bulk moderation actions",
-  "15-language storefront",
-  "PageFly & GemPages support",
-  "SEO Schema & Tags",
+  "Product reviews & star rating widgets",
+  "Review Wall & 5 Homepage layouts",
+  "Customer questions & answers",
+  "Import & export reviews by CSV",
+  "Approve or hide reviews in bulk",
+  "Storefront in 15 languages",
+  "Google-ready review SEO schema",
+  "Works with PageFly & GemPages",
 ];
 const ADVANCED_FEATURES = [
-  "Everything in Free, plus:",
-  "Product groups — shared reviews across products",
-  "Google Reviews — Business Profile sync",
-  "Custom Template Builder — 20+ blocks",
-  "8 more Homepage Reviews layouts",
-  "Instagram-style Stories & Photo + Review Slider widgets",
-  "Review analytics, analytics export & AI insight reports",
-  "Design A/B tests",
-  "Review QR codes",
-  "Reviews API access",
-  "Custom CSS/JS code injection",
-  "Review-Reward Coupon thank-you discount",
-  "Photo/video-only reward coupons",
-  "Automatic review request emails (Klaviyo / Flow)",
-  "Multi-store review sync",
-  "All integrations — Klaviyo, Mailchimp, etc.",
-  "Priority customer support",
-  "Automatic feature updates",
-  "High-performance and scalable setup",
+  "Product groups that share reviews",
+  "Show your Google Business reviews",
+  "Drag-and-drop review page designer",
+  "8 more layouts, Stories & photo slider",
+  "Analytics, AI insights & A/B tests",
+  "Review emails, QR codes & coupons",
+  "Klaviyo, Mailchimp, API & store sync",
+  "Custom CSS/JS & priority support",
 ];
