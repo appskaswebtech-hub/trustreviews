@@ -77,7 +77,7 @@ async function getScopedShop(request) {
 // be claimed. The other showcase layouts have their own block (showcase-*.liquid)
 // with a fixed key, so an install click for them must not be grabbed by a
 // Reviews Showcase block added later. Blocks already assigned keep their widget.
-const AUTO_WIDGET_KEYS = new Set(["review_widget", "popup_reviews", "floating_reviews_tab", "happy_page"]);
+const AUTO_WIDGET_KEYS = new Set(["review_widget", "popup_reviews", "floating_reviews_tab", "happy_page", "quote_cards_slider"]);
 const AUTO_CLAIM_WINDOW_MS = 30 * 60 * 1000;
 
 async function resolveAutoWidgetKey(shop, blockId, designMode) {

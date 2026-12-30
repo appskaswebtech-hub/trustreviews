@@ -47,7 +47,7 @@ export function editorTargetFor(blockHandle) {
 
 // blockHandle = the theme app extension block's .liquid filename. Each widget has
 // its own block so "Add to theme" adds a block named after it; only
-// review_widget, popup_reviews and floating_reviews_tab still use the shared
+// review_widget, popup_reviews, floating_reviews_tab and quote_cards_slider use the shared
 // "Reviews Showcase" block (reviews-widget), because an extension can hold at
 // most 30 blocks. For those, the app records the "Add" click first so the new
 // block picks that widget (see api.review.jsx resolveAutoWidgetKey).
@@ -325,7 +325,7 @@ export const WIDGETS = [
     image: "/images/Customer%20Quotes%20Slider.svg",
     description: "A bold heading with a small line above it, then quote cards with stars, the customer's initial and a Verified Buyer tag, with arrows on both sides.",
     href: "/app/widgets/quote_cards_slider",
-    blockHandle: "showcase-quote-cards",
+    blockHandle: "reviews-widget",
     bg: "linear-gradient(135deg,#f2f0e6,#e2dccb)",
     badge: "NEW",
   },

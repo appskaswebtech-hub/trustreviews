@@ -19,7 +19,7 @@ export const KEY_DEFAULTS = {
   insta_stories:         { label: "Insta Stories",         defaultStyle: "insta_stories",   contentFilter: "all",   blockHandle: "showcase-insta-stories" },
   hero_quote_carousel:   { label: "Hero Quote Carousel",   defaultStyle: "trl_big_quote",      contentFilter: "all",   blockHandle: "showcase-hero-quote-carousel" },
   coverflow_carousel:    { label: "Coverflow Carousel",    defaultStyle: "trl_cards_3d",       contentFilter: "all",   blockHandle: "showcase-coverflow-carousel" },
-  quote_cards_slider:    { label: "Customer Quotes Slider", defaultStyle: "trl_quote_cards",   contentFilter: "all",   blockHandle: "showcase-quote-cards",
+  quote_cards_slider:    { label: "Customer Quotes Slider", defaultStyle: "trl_quote_cards",   contentFilter: "all",   blockHandle: "reviews-widget",
     look: { backgroundColor: "#F2F0E6", cardBackground: "#FFFFFF", textColor: "#0D1726", headingColor: "#020812", accentColor: "#000000", starColor: "#E0A100", borderColor: "#E4E1D6", mutedTextColor: "#5C5C5C", borderRadius: 2, columns: 3, paddingTop: 64, paddingBottom: 64 } },
   split_media_carousel:  { label: "Split Media Carousel",  defaultStyle: "split_media",     contentFilter: "all",   blockHandle: "showcase-split-media-carousel" },
   trust_medals:          { label: "Trust Badge",           defaultStyle: "trust_medals",    contentFilter: "all",   blockHandle: "trust-medals" },

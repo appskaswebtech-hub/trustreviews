@@ -57,9 +57,11 @@ test("widget is registered everywhere it needs to be", () => {
   expect(unsavedWidgetSettings("quote_cards_slider")).toMatchObject({ defaultStyle: "trl_quote_cards", backgroundColor: "#F2F0E6" });
   expect(unsavedWidgetSettings("cards_carousel")).not.toHaveProperty("backgroundColor");
   expect(WIDGET_BLOCKS.some((w) => w.key === "quote_cards_slider")).toBe(true);
-  expect(WIDGETS.some((w) => w.key === "quote_cards_slider" && w.blockHandle === "showcase-quote-cards")).toBe(true);
-  expect(read("blocks/showcase-quote-cards.liquid")).toContain("widget_key: 'quote_cards_slider'");
+  // Shown through the shared "Reviews Showcase" block: an extension may hold at most 30 blocks.
+  expect(WIDGETS.some((w) => w.key === "quote_cards_slider" && w.blockHandle === "reviews-widget")).toBe(true);
   expect(read("blocks/reviews-widget.liquid")).toContain('"value": "quote_cards_slider"');
+  expect(read("blocks/reviews-widget.liquid")).toContain('"id": "subheading"');
+  expect(fs.readdirSync("extensions/product-review/blocks").filter((f) => f.endsWith(".liquid")).length).toBeLessThanOrEqual(30);
   expect(BLOCK_DEFS.widget.props.map((p) => p.key)).toEqual(["widgetKey", "subheading", "heading"]);
   expect(fs.existsSync("public/images/Customer Quotes Slider.svg")).toBe(true);
 });
