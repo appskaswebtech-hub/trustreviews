@@ -511,9 +511,12 @@
     function renderClean(reviews,s,apiData){
       var layout=s.style.slice(4);
       var floating={popup:1,side_tab:1}[layout];
+      // quote_cards draws its own eyebrow + heading (text from the block / saved widget).
+      var ownHead=layout==='quote_cards';
+      var ownHeading=ownHead&&headingEl&&headingEl.style.display!=='none'?headingEl.textContent.trim():'';
       if(reviews.length) injectWidgetSchema(apiData.averageRating||0, apiData.total||reviews.length, reviews);
       applyVars(s);
-      if(floating && headingEl) headingEl.style.display='none';
+      if((floating||(ownHead&&reviews.length)) && headingEl) headingEl.style.display='none';
       if(!reviews.length){
         if(floating){ widget.style.display='none'; return; }
         container.innerHTML='<p style="color:#6b6b6b;font-size:.9rem">'+(s.t?s.t.noReviews:'No reviews yet.')+'</p>'; return;
@@ -529,11 +532,13 @@
       trLoadLayouts().then(function(TL){
         var drawn=TL.mount(out,{
           layout:layout, reviews:items, total:apiData.total||0, average:apiData.averageRating||0, distribution:apiData.distribution||null,
-          colors:{ star:s.starColor, text:s.textColor, muted:s.mutedTextColor, card:s.cardBackground, line:s.borderColor, hero:s.accentColor },
+          colors:{ star:s.starColor, text:s.textColor, muted:s.mutedTextColor, card:s.cardBackground, line:s.borderColor, hero:s.accentColor, heading:s.headingColor||s.textColor, accent:s.accentColor },
+          subheading:ownHead?(widget.dataset.subheading||''):'',
           radius:s.borderRadius, cols:s.columns, showName:true, showDate:s.showDate, showVerified:s.showVerified,
-          max:s.maxRev, minRating:s.minRating, perPage:s.perPage, delay:Math.round((s.popupDelay||0)/1000), side:s.floatingSide, heading:(s.customHeading&&s.heading)||t.customerReviews||'',
+          max:s.maxRev, minRating:s.minRating, perPage:s.perPage, delay:Math.round((s.popupDelay||0)/1000), side:s.floatingSide, heading:ownHead?ownHeading:((s.customHeading&&s.heading)||t.customerReviews||''),
           editor:!!(window.Shopify&&window.Shopify.designMode), id:bid, locale:storeLocale,
           t:{ prev:t.previous, next:t.next, close:t.close, verified:t.verified, region:t.customerReviews,
+              verifiedBuyer:(!t.verified||t.verified==='Verified')?'Verified Buyer':t.verified,
               count:'[n] '+(t.reviews||'reviews'), more:t.showMore }
         });
         if(!drawn){
@@ -2262,6 +2267,14 @@
       var backgroundColor=(blockBgColor&&blockBgColor!==D_BG_COLOR)?blockBgColor:(d.backgroundColor||'transparent');
       var cardBackground=(blockCardBg&&blockCardBg!==D_CARD_BG)?blockCardBg:(d.cardBackground||D_CARD_BG);
       if(headingEl){ var customH=(d.heading&&!isStockHeading(d.heading))?d.heading:null; if(isStockHeading(headingEl.textContent)) headingEl.textContent=customH||t.defaultHeading||D_HEADING; headingEl.style.display=d.showHeading===false?'none':''; }
+      // Small line above the heading (block / My Custom Design "subheading").
+      // The Customer Quotes Slider draws its own, inside the layout.
+      var subText=String(widget.dataset.subheading||'').trim();
+      if(headingEl&&subText&&d.showHeading!==false&&style!=='trl_quote_cards'&&!widget.querySelector('.trust-reviews__subheading')){
+        var subEl=document.createElement('p'); subEl.className='trust-reviews__subheading'; subEl.textContent=subText;
+        subEl.style.cssText='margin:0 0 8px;font-size:12px;font-weight:700;letter-spacing:.28em;text-transform:uppercase;text-align:'+getComputedStyle(headingEl).textAlign+';color:'+(d.headingColor&&d.headingColor!==D_HEADING_COLOR?d.headingColor:'inherit');
+        headingEl.parentNode.insertBefore(subEl,headingEl);
+      }
       var s={t:t,accentColor:accentColor,starColor:starColor,starGap:d.starGap!=null?d.starGap:2,textAlign:d.textAlign||'left',style:style,columns:columns,maxRev:maxRev,showVerified:showVerified,showAvatar:showAvatar,showDate:showDate,showHelpfulVoting:showHelpfulVoting,mutedTextColor:mutedTextColor,headingColor:headingColor,writeBtnColor:writeBtnColor,tabletColumns:d.tabletColumns||2,mobileColumns:d.mobileColumns||1,paddingTop:d.paddingTop!=null?d.paddingTop:40,paddingBottom:d.paddingBottom!=null?d.paddingBottom:40,cardPadding:d.cardPadding!=null?d.cardPadding:16,cardGap:d.cardGap!=null?d.cardGap:16,borderRadius:d.borderRadius!=null?d.borderRadius:10,showShadow:d.showShadow!==false,backgroundColor:backgroundColor,cardBackground:cardBackground,textColor:textColor,borderColor:borderColor,fontFamily:d.fontFamily||'inherit',headingSize:d.headingSize||32,reviewSize:d.reviewSize||16,metaSize:d.metaSize||13,autoplay:d.autoplay!==false,autoplaySpeed:d.autoplaySpeed||3000,slidesPerView:d.slidesPerView||1,showArrows:d.showArrows!==false,showDots:d.showDots!==false,popupEnabled:d.popupEnabled||false,popupDelay:d.popupDelay!=null?d.popupDelay:5000,minRating:d.minRating||1,perPage:d.perPage||5,floatingSide:d.floatingSide==='right'?'right':'left',summaryPosition:d.summaryPosition||'left',showWriteReviewBtn:d.showWriteReviewBtn||false,heading:d.heading||D_HEADING,showHeading:d.showHeading!==false};
       s.customHeading=!!(d.heading&&!isStockHeading(d.heading));
       if(s.style==='happy_page'){ loadingEl.style.display='none'; applyVars(s); container.innerHTML=''; container.appendChild(buildHappyPage(s)); return; }

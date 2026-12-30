@@ -139,6 +139,7 @@ const STYLE_OPTIONS = [
   { label: "Clean: One Review at a Time",  value: "trl_single" },
   { label: "Clean: 3D Cards Slider",       value: "trl_cards_3d" },
   { label: "Clean: Review Cards Slider",   value: "trl_slider" },
+  { label: "Clean: Customer Quotes Slider", value: "trl_quote_cards" },
   { label: "Clean: Big Quote Slider",      value: "trl_big_quote" },
   { label: "Clean: Review Highlights",     value: "trl_highlights" },
   { label: "Clean: Reviews Grid",          value: "trl_grid" },
@@ -307,6 +308,7 @@ const STYLE_FIELDS = {
   trl_single:       TRL_FIELDS,
   trl_cards_3d:     TRL_FIELDS,
   trl_slider:       [...TRL_FIELDS, "columns"],
+  trl_quote_cards:  [...TRL_FIELDS, "columns", "accent"],
   trl_big_quote:    [...TRL_FIELDS, "accent"],
   trl_highlights:   [...TRL_FIELDS, "columns"],
   trl_grid:         [...TRL_FIELDS, "columns"],
@@ -371,6 +373,7 @@ function factorySettings(key) {
     defaultStyle: d.defaultStyle, contentFilter: d.contentFilter,
     ...(d.columns ? { columns: d.columns } : {}),
     ...(d.maxReviews ? { maxReviews: d.maxReviews } : {}),
+    ...(d.look || {}),
     ...(key === "happy_page" ? HAPPY_PAGE_DEFAULTS : {}),
   };
 }

@@ -305,14 +305,18 @@ function PopupBlock({ block, renderColumn }) {
 }
 
 // One of the shop's app widgets, drawn with its saved design (sample reviews).
-function WidgetPreview({ widgetKey }) {
+// heading / subheading: text typed on the block (empty = the widget's saved heading).
+function WidgetPreview({ widgetKey, heading, subheading }) {
   const saved = useContext(WidgetsContext)[widgetKey];
   const meta = WIDGET_BLOCKS.find((w) => w.key === widgetKey);
   if (!saved) return <div style={{ padding: 24, border: "1px dashed #c9c9c9", borderRadius: 10, color: "#616161", fontSize: 13 }}>Choose a widget in the settings.</div>;
   return (
     <div style={{ position: "relative" }}>
       <div style={{ position: "absolute", top: 6, right: 6, zIndex: 2, fontSize: 11, background: "rgba(48,48,48,.85)", color: "#fff", borderRadius: 6, padding: "2px 7px", pointerEvents: "none" }}>{meta?.label || "Widget"} · sample reviews</div>
-      <ReviewWidgetPreview style={saved.style} settings={saved.settings} heading={saved.heading || "What our customers say"} />
+      {subheading && saved.style !== "trl_quote_cards" && (
+        <p style={{ margin: "0 0 -8px", padding: "12px 16px 0", fontSize: 12, fontWeight: 700, letterSpacing: ".28em", textTransform: "uppercase", background: saved.settings?.backgroundColor || "transparent" }}>{subheading}</p>
+      )}
+      <ReviewWidgetPreview style={saved.style} settings={saved.settings} heading={heading || saved.heading || "What our customers say"} subheading={subheading} />
     </div>
   );
 }
@@ -577,7 +581,7 @@ export default function BlockView({ block, renderColumn }) {
       inner = <Accordion st={st} />;
       break;
     case "widget":
-      inner = <WidgetPreview widgetKey={st.widgetKey} />;
+      inner = <WidgetPreview widgetKey={st.widgetKey} heading={String(st.heading || "").trim()} subheading={String(st.subheading || "").trim()} />;
       break;
     case "custom_html":
       // Shown here as the merchant typed it; scripts in it do not run in the editor.

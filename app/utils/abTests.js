@@ -7,7 +7,7 @@
 export const AB_WIDGET_KEYS = [
   "review_widget", "cards_carousel", "single_review", "testimonial_carousel", "videos_carousel",
   "reviews_grid", "happy_customers", "review_snippets", "summary_list", "classic_list",
-  "hero_quote_carousel", "coverflow_carousel",
+  "hero_quote_carousel", "coverflow_carousel", "quote_cards_slider",
 ];
 
 // Designs that can be design B (same labels as the widget page).
@@ -37,6 +37,7 @@ export const AB_STYLES = [
   { value: "trl_single", label: "Clean: One Review at a Time" },
   { value: "trl_cards_3d", label: "Clean: 3D Cards Slider" },
   { value: "trl_slider", label: "Clean: Review Cards Slider" },
+  { value: "trl_quote_cards", label: "Clean: Customer Quotes Slider" },
   { value: "trl_big_quote", label: "Clean: Big Quote Slider" },
   { value: "trl_highlights", label: "Clean: Review Highlights" },
   { value: "trl_grid", label: "Clean: Reviews Grid" },

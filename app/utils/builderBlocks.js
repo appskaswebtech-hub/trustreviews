@@ -26,6 +26,7 @@ export const WIDGET_BLOCKS = [
   { key: "videos_carousel", label: "Photo & Video Slider", icon: "▶" },
   { key: "hero_quote_carousel", label: "Big Quote Slider", icon: "“" },
   { key: "coverflow_carousel", label: "3D Cards Slider", icon: "◫" },
+  { key: "quote_cards_slider", label: "Customer Quotes Slider", icon: "❞" },
   { key: "split_media_carousel", label: "Photo + Review Slider", icon: "◧" },
   { key: "single_review", label: "One Review at a Time", icon: "▢" },
   { key: "summary_list", label: "Rating Summary + List", icon: "▤" },
@@ -353,9 +354,12 @@ export const BLOCK_DEFS = {
   },
   widget: {
     label: "App widget", icon: "◇", group: "Widgets", desc: "One of your Trust Reviews widgets",
-    defaults: { widgetKey: "cards_carousel" },
+    // heading / subheading empty = the text saved on the widget's page in the app.
+    defaults: { widgetKey: "cards_carousel", heading: "", subheading: "" },
     props: [
       { key: "widgetKey", label: "Widget", type: "select", options: WIDGET_BLOCKS.map((w) => ({ value: w.key, label: w.label })) },
+      { key: "subheading", label: "Small text above the heading (optional)", type: "text" },
+      { key: "heading", label: "Heading (empty = the widget's saved heading)", type: "text" },
     ],
   },
   trust_badge: {

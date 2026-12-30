@@ -626,3 +626,5 @@ a.trust-hp__product:hover span,a.trust-hp__product:focus-visible span{text-decor
 .trust-hp__more{display:block;margin:28px auto 0;padding:8px 12px;font:inherit;font-size:12px;font-weight:500;color:#fff;background:var(--tr-write-btn-color,#222);border:0;border-radius:var(--tr-radius,2px);cursor:pointer}
 .trust-hp__more:disabled{opacity:.7;cursor:progress}
 .trust-hp__more:focus-visible,.trust-hp__sort:focus-visible,.trust-hp__product:focus-visible{outline:2px solid var(--tr-text,#1a1a1a);outline-offset:2px}
+/* Customer Quotes Slider: room for the side arrows. */
+.trust-reviews-widget[data-style="trl_quote_cards"]{padding-left:clamp(20px,4vw,56px);padding-right:clamp(20px,4vw,56px)}

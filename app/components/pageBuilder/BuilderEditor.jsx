@@ -217,6 +217,9 @@ function useNarrow(limit = 1100) {
   return narrow;
 }
 
+// Settings a new app-widget block starts with (Customer Quotes Slider: its small line).
+const widgetStart = (widgetKey) => (widgetKey === "quote_cards_slider" ? { widgetKey, subheading: "Real customers" } : { widgetKey });
+
 export default function BuilderEditor({ template, onSave, onBack, previewData, widgets = {}, saveError, saving }) {
   const [blocks, setBlocksRaw] = useState(() => {
     const ex = template?.blocks;
@@ -439,7 +442,7 @@ export default function BuilderEditor({ template, onSave, onBack, previewData, w
     if (!at) return;
     const type = e.dataTransfer.getData("tr/new");
     const widgetKey = e.dataTransfer.getData("tr/widget");
-    if (widgetKey) { addBlock("widget", at, { widgetKey }); return; }
+    if (widgetKey) { addBlock("widget", at, widgetStart(widgetKey)); return; }
     const moveId = e.dataTransfer.getData("tr/move");
     const savedKey = e.dataTransfer.getData("tr/saved");
     if (type && BLOCK_DEFS[type]) addBlock(type, at);
@@ -478,7 +481,7 @@ export default function BuilderEditor({ template, onSave, onBack, previewData, w
                   <button key={w.key} type="button" className="tr-pb-tile" title={w.label} draggable
                     onDragStart={(e) => { e.dataTransfer.setData("tr/widget", w.key); e.dataTransfer.effectAllowed = "copy"; }}
                     onDragEnd={() => setDropAt(null)}
-                    onClick={() => addBlock("widget", undefined, { widgetKey: w.key })}>
+                    onClick={() => addBlock("widget", undefined, widgetStart(w.key))}>
                     <span className="tr-pb-tile-icon"><BlockIcon type="widget" /></span>
                     <span>{w.label}</span>
                   </button>

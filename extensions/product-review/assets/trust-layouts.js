@@ -10,7 +10,7 @@
   var CSS = [
     '.trl{color:var(--trl-text);font-family:inherit;max-width:100%;margin:0 auto}',
     '.trl *,.trl *::before,.trl *::after{box-sizing:border-box}',
-    '.trl p,.trl h3,.trl blockquote,.trl figure{margin:0;padding:0;border:0}',
+    '.trl p,.trl h2,.trl h3,.trl blockquote,.trl figure{margin:0;padding:0;border:0}',
     '.trl-stars{display:inline-block;position:relative;font:17px/1 Arial,sans-serif;letter-spacing:2px;white-space:nowrap;color:var(--trl-star-off)}',
     '.trl-stars::before{content:"\\2605\\2605\\2605\\2605\\2605"}',
     '.trl-stars::after{content:"\\2605\\2605\\2605\\2605\\2605";position:absolute;left:0;top:0;width:var(--fill);overflow:hidden;color:var(--trl-star)}',
@@ -72,10 +72,27 @@
     '.trl-drawer::backdrop{background:rgba(0,0,0,.45)}',
     '.trl-drawer .trl-list{margin-top:32px}',
     '.trl-note{padding:20px!important;border:1px dashed var(--trl-muted);font-size:14px}',
+    /* Quote cards slider: eyebrow + big heading, cards with avatar initial. */
+    '.trl .trl-qc-eyebrow{font-size:12px;line-height:1.4;font-weight:800;letter-spacing:.32em;text-transform:uppercase;color:var(--trl-heading);margin-bottom:14px}',
+    '.trl .trl-qc-heading{font-family:var(--font-heading-family,var(--font-heading--family,inherit));font-size:clamp(30px,4.6vw,54px);line-height:1;font-weight:900;text-transform:uppercase;letter-spacing:-.01em;color:var(--trl-heading);margin-bottom:40px;overflow-wrap:anywhere}',
+    '.trl-qc-row{position:relative}',
+    '.trl-qc .trl-slides{gap:24px}',
+    '.trl-qc .trl-slides .trl-qc-card{flex:0 0 calc((100% - 24px*(var(--trl-cols) - 1))/var(--trl-cols));scroll-snap-align:start}',
+    '.trl-qc-card{display:flex;flex-direction:column;background:var(--trl-card);border:1px solid var(--trl-line);border-radius:var(--trl-radius);padding:32px 28px 28px;text-align:left;min-height:260px}',
+    '.trl-qc-card .trl-stars{font-size:15px;letter-spacing:3px}',
+    '.trl .trl-qc-text{font-size:17px;line-height:1.6;margin:22px 0 28px;color:var(--trl-text);overflow-wrap:anywhere}',
+    '.trl-qc-foot{display:flex;align-items:center;gap:14px;margin-top:auto}',
+    '.trl-qc-avatar{flex:none;width:42px;height:42px;border-radius:50%;background:var(--trl-accent);color:var(--trl-card);display:flex;align-items:center;justify-content:center;font-weight:800;font-size:16px}',
+    '.trl-qc-name{display:block;font-family:var(--font-heading-family,var(--font-heading--family,inherit));font-weight:800;font-size:14px;letter-spacing:.04em;text-transform:uppercase;color:var(--trl-heading)}',
+    '.trl-qc-sub{display:block;font-size:13px;letter-spacing:.04em;color:var(--trl-muted);margin-top:3px}',
+    '.trl-qc .trl-arrow{position:absolute;top:50%;transform:translateY(-50%);z-index:1;width:46px;height:46px;border:1px solid var(--trl-line);background:var(--trl-card);color:var(--trl-text);box-shadow:0 2px 10px rgba(0,0,0,.08)}',
+    '.trl-qc .trl-arrow:hover{background:var(--trl-text);color:var(--trl-card)}',
+    '.trl-qc .trl-qc-prev{left:-23px}.trl-qc .trl-qc-next{right:-23px}',
     '@media (max-width:749px){',
     '.trl-grid,.trl-highlights{grid-template-columns:1fr}',
     '.trl-photos{grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}',
-    '.trl-slides .trl-card{flex-basis:86%}',
+    '.trl-slides .trl-card,.trl-qc .trl-slides .trl-qc-card{flex-basis:86%}',
+    '.trl-qc .trl-qc-prev{left:4px}.trl-qc .trl-qc-next{right:4px}',
     '.trl-split{grid-template-columns:1fr;gap:32px}',
     '.trl-single{gap:10px}',
     '.trl-hero{padding:48px 20px 32px}',
@@ -138,6 +155,18 @@
     if (o.showVerified && r.verified) add(m, el('span', 'trl-verified', o.t.verified));
     return m;
   }
+  // Quote cards slider: own eyebrow + heading (so the admin preview and the
+  // store look the same), quote cards with the reviewer's initial, side arrows.
+  function quoteCard(r, o) {
+    var name = String(r.name || '').trim();
+    var sub = o.showVerified && r.verified ? o.t.verifiedBuyer : (o.showDate && r.date ? formatDate(r.date, o.locale) : '');
+    var who = add(el('div'), o.showName && name && el('strong', 'trl-qc-name', name), sub && el('span', 'trl-qc-sub', sub));
+    var avatar = el('span', 'trl-qc-avatar', (name || '?').charAt(0).toUpperCase());
+    avatar.setAttribute('aria-hidden', 'true');
+    return add(el('article', 'trl-qc-card'), stars(r.rating), r.title && el('h3', 'trl-title', r.title),
+      el('p', 'trl-qc-text', '\u201C' + r.text + '\u201D'), add(el('div', 'trl-qc-foot'), avatar, who));
+  }
+
   function card(r, o) {
     return add(el('article', 'trl-card'), stars(r.rating), r.title && el('h3', 'trl-title', r.title), el('p', 'trl-text', r.text), meta(r, o));
   }
@@ -237,6 +266,28 @@
         button('trl-arrow', o.t.prev, '‹', function () { move(-1); }),
         button('trl-arrow', o.t.next, '›', function () { move(1); }));
       return add(wrap, track, nav);
+    },
+
+    quote_cards: function (reviews, o) {
+      var wrap = el('div', 'trl-qc');
+      if (o.subheading) add(wrap, el('p', 'trl-qc-eyebrow', o.subheading));
+      if (o.heading) add(wrap, el('h2', 'trl-qc-heading', o.heading));
+      var track = el('div', 'trl-slides');
+      track.tabIndex = 0;
+      track.setAttribute('role', 'region');
+      track.setAttribute('aria-label', o.heading || o.t.region);
+      reviews.forEach(function (r) { add(track, quoteCard(r, o)); });
+      function move(d) {
+        var step = track.firstChild.getBoundingClientRect().width + 24;
+        if (track.scrollBy) track.scrollBy({ left: d * step, behavior: reducedMotion() ? 'auto' : 'smooth' });
+        else track.scrollLeft += d * step;
+      }
+      var row = add(el('div', 'trl-qc-row'), track);
+      if (reviews.length > 1) {
+        add(row, button('trl-arrow trl-qc-prev', o.t.prev, '\u2039', function () { move(-1); }),
+          button('trl-arrow trl-qc-next', o.t.next, '\u203A', function () { move(1); }));
+      }
+      return add(wrap, row);
     },
 
     single: function (reviews, o) {
@@ -372,9 +423,9 @@
      was drawn (false: no reviews, or the pop-up was closed this visit).
      opts: layout, reviews (normalized: rating, title, text, name, date, photo,
      verified), total, average, distribution, colors {star, starOff, text, muted,
-     card, line, verified, hero}, radius, cols, showName, showDate, showVerified,
-     perPage, max, minRating, delay (seconds), side ('left'|'right'), heading, editor, id,
-     locale, t {prev, next, close, more, verified, count, region}. */
+     card, line, verified, hero, heading, accent}, radius, cols, showName, showDate, showVerified,
+     perPage, max, minRating, delay (seconds), side ('left'|'right'), heading, subheading, editor, id,
+     locale, t {prev, next, close, more, verified, verifiedBuyer, count, region}. */
   function mount(out, opts) {
     ensureCss(out.ownerDocument || document);
     var root = out._trlRoot;
@@ -393,6 +444,7 @@
       '--trl-text': c.text || '#111111', '--trl-muted': c.muted || '#5C5C5C',
       '--trl-card': c.card || '#FFFFFF', '--trl-line': c.line || '#DDDDDD',
       '--trl-verified': c.verified || '#0B6B3A', '--trl-hero': c.hero || '#22344A',
+      '--trl-heading': c.heading || c.text || '#111111', '--trl-accent': c.accent || c.text || '#111111',
       '--trl-radius': (opts.radius != null ? opts.radius : 12) + 'px',
       '--trl-cols': Math.max(1, Math.min(6, Number(opts.cols) || 3))
     };
@@ -400,13 +452,14 @@
     var t = opts.t || {};
     var o = {
       all: opts.reviews || [], total: Number(opts.total) || 0, average: Number(opts.average) || 0,
-      distribution: opts.distribution || null, heading: opts.heading || '', editor: !!opts.editor,
+      distribution: opts.distribution || null, heading: opts.heading || '', subheading: opts.subheading || '', editor: !!opts.editor,
       id: opts.id || '', locale: opts.locale || '',
       showName: opts.showName !== false, showDate: opts.showDate !== false, showVerified: opts.showVerified !== false,
       perPage: Number(opts.perPage) || 5, delay: Number(opts.delay) || 0,
       t: {
         prev: t.prev || 'Previous review', next: t.next || 'Next review', close: t.close || 'Close',
         more: t.more || 'Show more', verified: t.verified || 'Verified', count: t.count || '[n] reviews',
+        verifiedBuyer: t.verifiedBuyer || t.verified || 'Verified Buyer',
         region: t.region || 'Customer reviews', photoBy: t.photoBy || 'Customer photo'
       }
     };

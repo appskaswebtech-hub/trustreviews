@@ -966,8 +966,9 @@
     var bid = 'ct' + String(block.id || Math.random().toString(36).slice(2)).replace(/[^A-Za-z0-9_-]/g, '');
     var el = document.createElement('div');
     el.innerHTML =
-      '<div id="trust-reviews-widget-' + bid + '" class="trust-reviews-widget" data-block-id="' + bid + '" data-shop="' + escapeHTML(shop) + '" data-product-id="' + escapeHTML(productId) + '" data-locale="' + escapeHTML(storeLocale) + '" data-widget-key="' + key + '" data-tr-track="' + key + '" data-design-mode="' + (window.Shopify && window.Shopify.designMode ? 'true' : 'false') + '">' +
-        '<h2 class="trust-reviews__heading"></h2><div class="trust-reviews__loading">' + escapeHTML('Loading reviews...') + '</div><div class="trust-reviews__container"></div></div>' +
+      '<div id="trust-reviews-widget-' + bid + '" class="trust-reviews-widget" data-block-id="' + bid + '" data-shop="' + escapeHTML(shop) + '" data-product-id="' + escapeHTML(productId) + '" data-locale="' + escapeHTML(storeLocale) + '" data-widget-key="' + key + '" data-tr-track="' + key + '" data-subheading="' + escapeHTML(String(st.subheading || '').trim()) + '" data-design-mode="' + (window.Shopify && window.Shopify.designMode ? 'true' : 'false') + '">' +
+        // Heading typed in My Custom Design; empty = the widget's saved heading.
+        '<h2 class="trust-reviews__heading">' + escapeHTML(String(st.heading || '').trim()) + '</h2><div class="trust-reviews__loading">' + escapeHTML('Loading reviews...') + '</div><div class="trust-reviews__container"></div></div>' +
       '<button id="trust-reviews-popup-btn-' + bid + '" class="trust-reviews__popup-fab" aria-label="Read reviews" style="display:none">Reviews</button>' +
       '<div id="trust-reviews-popup-' + bid + '" class="trust-reviews__popup-overlay" role="dialog" aria-modal="true" style="display:none"><div class="trust-reviews__popup-modal"><button class="trust-reviews__popup-close" aria-label="Close">&times;</button><h3 class="trust-reviews__popup-title">Customer Reviews</h3><div class="trust-reviews__popup-body"></div></div></div>';
     var widget = el.firstChild;

@@ -26,10 +26,13 @@ function loadTrustLayouts() {
 
 // Preview of a Clean design. Pop-up and side tab are fixed-position on the
 // storefront; transform keeps them inside this box here.
-function CleanPreview({ style, s, heading, items }) {
+function CleanPreview({ style, s, heading, subheading, items }) {
   const ref = useRef(null);
   const layout = style.slice(4);
   const floating = layout === "popup" || layout === "side_tab";
+  // Customer Quotes Slider draws its own small line + heading (like on the store).
+  const ownHead = layout === "quote_cards";
+  const ownHeading = ownHead && s.showHeading !== false ? heading : "";
   // Photos Wall: plain colour tiles stand in for customer photos (admin preview only).
   const tile = (i) => {
     const c = [["#f6d365", "#fda085"], ["#a1c4fd", "#c2e9fb"], ["#d4fc79", "#96e6a1"], ["#fbc2eb", "#a6c1ee"], ["#ffecd2", "#fcb69f"], ["#cfd9df", "#e2ebf0"]][i % 6];
@@ -39,14 +42,15 @@ function CleanPreview({ style, s, heading, items }) {
     rating: r.rating, title: r.title, text: r.comment, name: r.customer, date: r.createdAt,
     photo: layout === "photos" ? tile(i) : "", verified: i % 3 !== 1,
   }));
-  const key = JSON.stringify([layout, s.starColor, s.textColor, s.mutedTextColor, s.cardBackground, s.borderColor, s.accentColor, s.borderRadius, s.columns, s.showDate, s.showVerified, reviews.length, heading, s.minRating, s.perPage, s.floatingSide]);
+  const key = JSON.stringify([layout, s.starColor, s.textColor, s.mutedTextColor, s.cardBackground, s.borderColor, s.accentColor, s.borderRadius, s.columns, s.showDate, s.showVerified, reviews.length, heading, s.minRating, s.perPage, s.floatingSide, s.headingColor, subheading]);
   useEffect(() => {
     let live = true;
     loadTrustLayouts().then((TL) => {
       if (!live || !ref.current) return;
       TL.mount(ref.current, {
-        layout, reviews, editor: true, id: "admin-preview", side: s.floatingSide, heading, minRating: s.minRating,
-        colors: { star: s.starColor, text: s.textColor, muted: s.mutedTextColor, card: s.cardBackground, line: s.borderColor, hero: s.accentColor },
+        layout, reviews, editor: true, id: "admin-preview", side: s.floatingSide, heading: ownHead ? ownHeading : heading, minRating: s.minRating,
+        subheading: ownHead ? (subheading ?? "Real customers") : "",
+        colors: { star: s.starColor, text: s.textColor, muted: s.mutedTextColor, card: s.cardBackground, line: s.borderColor, hero: s.accentColor, heading: s.headingColor || s.textColor, accent: s.accentColor },
         radius: s.borderRadius, cols: s.columns, showDate: s.showDate, showVerified: s.showVerified, perPage: s.perPage || 5,
       });
     }).catch(() => {});
@@ -54,11 +58,11 @@ function CleanPreview({ style, s, heading, items }) {
   }, [key]); // eslint-disable-line react-hooks/exhaustive-deps
   const wrapStyle = {
     background: s.backgroundColor === "transparent" ? "transparent" : s.backgroundColor,
-    padding: `${s.paddingTop}px 16px ${s.paddingBottom}px`,
+    padding: `${s.paddingTop}px ${ownHead ? 40 : 16}px ${s.paddingBottom}px`,
     fontFamily: s.fontFamily === "inherit" ? undefined : s.fontFamily,
     position: "relative", transform: "translateZ(0)", minHeight: floating ? 360 : undefined,
   };
-  const headingStyle = { fontSize: s.headingSize, fontWeight: 600, color: s.headingColor || s.textColor, margin: "0 0 24px", ...(s.showHeading === false || floating ? { display: "none" } : {}) };
+  const headingStyle = { fontSize: s.headingSize, fontWeight: 600, color: s.headingColor || s.textColor, margin: "0 0 24px", ...(s.showHeading === false || floating || ownHead ? { display: "none" } : {}) };
   return (
     <div style={wrapStyle}>
       <h2 style={headingStyle}>{heading}</h2>
@@ -484,13 +488,14 @@ function PvHappyPage({ s, items }) {
   );
 }
 
-export default function ReviewWidgetPreview({ style, settings, heading }) {
+// subheading: small line above the heading (My Custom Design); undefined = sample text.
+export default function ReviewWidgetPreview({ style, settings, heading, subheading }) {
   const s = settings;
   const items = MOCK_REVIEWS.slice(0, s.maxReviews || 4);
   const avg = items.reduce((sum, r) => sum + r.rating, 0) / items.length;
 
   if (typeof style === "string" && style.startsWith("trl_")) {
-    return <CleanPreview key={style} style={style} s={s} heading={heading} items={items} />;
+    return <CleanPreview key={style} style={style} s={s} heading={heading} subheading={subheading} items={items} />;
   }
 
   const wrapStyle = {

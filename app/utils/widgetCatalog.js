@@ -319,6 +319,17 @@ export const WIDGETS = [
     badge: "NEW",
   },
   {
+    key: "quote_cards_slider",
+    purpose: "show",
+    title: "Customer Quotes Slider",
+    image: "/images/Customer%20Quotes%20Slider.svg",
+    description: "A bold heading with a small line above it, then quote cards with stars, the customer's initial and a Verified Buyer tag, with arrows on both sides.",
+    href: "/app/widgets/quote_cards_slider",
+    blockHandle: "showcase-quote-cards",
+    bg: "linear-gradient(135deg,#f2f0e6,#e2dccb)",
+    badge: "NEW",
+  },
+  {
     key: "split_media_carousel",
     purpose: "show",
     title: "Photo + Review Slider",
