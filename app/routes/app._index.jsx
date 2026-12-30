@@ -6,6 +6,7 @@ import { notifyIntegrations } from "../utils/events.server";
 import InstallWidgetModal from "../components/InstallWidgetModal";
 import RecommendedApps from "../components/RecommendedApps";
 import ThemeStatusCard from "../components/ThemeStatusCard";
+import QuickSetupCard from "../components/QuickSetupCard";
 import DashboardOverview from "../components/DashboardOverview";
 import SetupGuide from "../components/SetupGuide";
 import { getOverviewMetrics, getSetupFacts, normalizeRange } from "../utils/dashboardMetrics.server";
@@ -2104,6 +2105,9 @@ export default function ReviewsPage() {
             onDismiss={dismissGuide}
           />
         )}
+
+        {/* Quick setup: stars, reviews and card ratings through the app embed */}
+        <QuickSetupCard />
 
         {/* Store setup: app embed + widget blocks (Built for Shopify 4.2.3) */}
         <ThemeStatusCard />

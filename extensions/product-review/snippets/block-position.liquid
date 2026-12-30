@@ -48,6 +48,14 @@
         // whole "Buy buttons" block, not just its <form>).
         var level = target;
         while (level.parentElement && !level.parentElement.contains(wrap)) level = level.parentElement;
+        // Grouped layouts (Horizon "Details" group): that level is the whole
+        // group, so going after it lands below everything. Then go right after
+        // the target's own wrapper inside the group instead.
+        var other = SPOT === 'under_title' ? TARGETS.under_buy_buttons : TARGETS.under_title;
+        if (level !== target && level.querySelector(other.join(','))) {
+          level = target;
+          while (level.parentElement && level.parentElement !== scope && level.parentElement.children.length === 1) level = level.parentElement;
+        }
         if (level.nextElementSibling !== wrap) level.insertAdjacentElement('afterend', wrap);
         return;
       }
