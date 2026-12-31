@@ -21,9 +21,27 @@ const fileSize = (bytes) => (
       : `${(bytes / (1024 * 1024)).toFixed(1)} MB`
 );
 
+const timeOf = (iso) => {
+  if (!iso) return "";
+  const d = new Date(iso);
+  if (Number.isNaN(d.getTime())) return "";
+  const sameDay = d.toDateString() === new Date().toDateString();
+  return sameDay
+    ? d.toLocaleTimeString([], { hour: "numeric", minute: "2-digit" })
+    : d.toLocaleDateString([], { month: "short", day: "numeric" }) + ", " + d.toLocaleTimeString([], { hour: "numeric", minute: "2-digit" });
+};
+
+const QUICK = [
+  "How do I add reviews to my store?",
+  "How do I import reviews?",
+  "Reviews are not showing on my store",
+];
+
 export default function SupportlyChat() {
   const history = useFetcher();
-  const send = useFetcher();
+  // Sending uses a plain fetch, not a fetcher: a fetcher POST makes React Router
+  // reload every loader on the page afterwards, which looked like a refresh.
+  const [sending, setSending] = useState(false);
 
   const [open, setOpen] = useState(false);
   const [draft, setDraft] = useState("");
@@ -125,11 +143,6 @@ export default function SupportlyChat() {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [history.data]);
 
-  useEffect(() => {
-    if (send.data) apply(send.data);
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [send.data]);
-
   function apply(data) {
     setError(data.ok ? null : data.error);
     if (!data.ok) return;
@@ -180,8 +193,6 @@ export default function SupportlyChat() {
     }
   };
 
-  const sending = send.state !== "idle";
-
   // Files go up one at a time through our own route — Supportly's /api/uploads
   // only allows its own origin, so the browser can't post there directly.
   const pickFiles = async (picked) => {
@@ -206,23 +217,33 @@ export default function SupportlyChat() {
     setUploading(false);
   };
 
-  const submit = (e) => {
-    e.preventDefault();
-    const body = draft.trim();
+  const submit = async (e, preset) => {
+    e?.preventDefault();
+    const body = (preset ?? draft).trim();
     if ((!body && files.length === 0) || sending || uploading) return;
 
     // Show it straight away; the server's reply replaces the whole list.
     setMessages((prev) => [
       ...prev,
-      { id: `local-${Date.now()}`, body, fromVisitor: true, pending: true, attachments: files },
+      { id: `local-${Date.now()}`, body, fromVisitor: true, pending: true, attachments: files, createdAt: new Date().toISOString() },
     ]);
+    const sent = files;
     setDraft("");
     setFiles([]);
     stopTyping();
-    send.submit(
-      { body, attachments: JSON.stringify(files) },
-      { method: "post", action: ENDPOINT },
-    );
+
+    const fd = new FormData();
+    fd.append("body", body);
+    fd.append("attachments", JSON.stringify(sent));
+    setSending(true);
+    try {
+      const res = await fetch(ENDPOINT, { method: "post", body: fd });
+      apply(await res.json());
+    } catch {
+      setError("Message not sent. Check your connection and try again.");
+    } finally {
+      setSending(false);
+    }
   };
 
   return (
@@ -238,26 +259,48 @@ button.tr-chat-btn svg {
     width: 30px !important;
     height: 30px !important;
 }
-        .tr-chat-panel { position: fixed; right: 18px; bottom: 88px; z-index: 401; width: 340px; max-width: calc(100vw - 36px);
-          height: 440px; max-height: calc(100vh - 160px); background: #fff; border: 1px solid #E4E7EC; border-radius: 14px;
-          box-shadow: 0 18px 44px rgba(16,24,40,.18); display: flex; flex-direction: column; overflow: hidden;
-          font-family: var(--app-font-family); }
-        .tr-chat-head { padding: 14px 16px; border-bottom: 1px solid #E4E7EC; display: flex; align-items: center;
-          justify-content: space-between; gap: 8px; }
-        .tr-chat-list { flex: 1; overflow-y: auto; padding: 14px 16px; display: flex; flex-direction: column; gap: 10px; }
-        .tr-chat-msg { max-width: 82%; padding: 9px 12px; border-radius: 12px; font-size: 13.5px; line-height: 1.45;
+        .tr-chat-panel { position: fixed; right: 18px; bottom: 88px; z-index: 401; width: 370px; max-width: calc(100vw - 36px);
+          height: 540px; max-height: calc(100vh - 120px); background: #fff; border-radius: 16px;
+          box-shadow: 0 24px 60px rgba(16,24,40,.22), 0 0 0 1px rgba(16,24,40,.06); display: flex; flex-direction: column; overflow: hidden;
+          font-family: var(--app-font-family); animation: tr-chat-in .18s ease-out; }
+        @keyframes tr-chat-in { from { opacity: 0; transform: translateY(8px); } to { opacity: 1; transform: none; } }
+        .tr-chat-head { padding: 16px 16px 18px; background: linear-gradient(135deg, #1a1a1a 0%, #3a3a3a 100%); color: #fff;
+          display: flex; align-items: center; gap: 12px; }
+        .tr-chat-avatar { width: 40px; height: 40px; border-radius: 12px; background: #fff; flex-shrink: 0; overflow: hidden;
+          display: flex; align-items: center; justify-content: center; box-shadow: 0 0 0 2px rgba(255,255,255,.18); }
+        .tr-chat-avatar img { width: 100%; height: 100%; object-fit: cover; }
+        .tr-chat-title { font-size: 15px; font-weight: 700; line-height: 1.3; }
+        .tr-chat-status { font-size: 12px; color: rgba(255,255,255,.78); display: flex; align-items: center; gap: 6px; margin-top: 2px; }
+        .tr-chat-dot { width: 8px; height: 8px; border-radius: 50%; background: #34C759; box-shadow: 0 0 0 2px rgba(52,199,89,.25); }
+        .tr-chat-close { margin-left: auto; border: none; background: rgba(255,255,255,.12); color: #fff; width: 30px; height: 30px;
+          border-radius: 8px; cursor: pointer; font-size: 18px; line-height: 1; display: flex; align-items: center; justify-content: center; }
+        .tr-chat-close:hover { background: rgba(255,255,255,.22); }
+        .tr-chat-list { flex: 1; overflow-y: auto; padding: 16px; display: flex; flex-direction: column; gap: 12px; background: #F7F7F8; }
+        .tr-chat-row { display: flex; flex-direction: column; max-width: 82%; }
+        .tr-chat-row-me { align-self: flex-end; align-items: flex-end; }
+        .tr-chat-row-them { align-self: flex-start; align-items: flex-start; }
+        .tr-chat-msg { padding: 9px 13px; border-radius: 14px; font-size: 13.5px; line-height: 1.45;
           white-space: pre-wrap; word-break: break-word; }
-        .tr-chat-msg-me { align-self: flex-end; background: ${BRAND.blue}; color: #fff; border-bottom-right-radius: 4px; }
-        .tr-chat-msg-them { align-self: flex-start; background: #F2F4F7; color: #101828; border-bottom-left-radius: 4px; }
-        .tr-chat-form { border-top: 1px solid #E4E7EC; padding: 10px; display: flex; gap: 8px; align-items: flex-end; }
-        .tr-chat-input { flex: 1; resize: none; border: 1px solid #D0D5DD; border-radius: 9px; padding: 9px 10px;
-          font: inherit; font-size: 13.5px; line-height: 1.4; max-height: 90px; font-family: inherit; }
-        .tr-chat-input:focus { outline: 2px solid ${BRAND.blueLight}; border-color: ${BRAND.blue}; }
-        .tr-chat-send { border: none; border-radius: 9px; padding: 0 14px; height: 38px; cursor: pointer;
-          background: ${BRAND.blue}; color: #fff; font: inherit; font-size: 13.5px; font-weight: 600; }
-        .tr-chat-send:disabled { opacity: .55; cursor: default; }
+        .tr-chat-msg-me { background: #303030; color: #fff; border-bottom-right-radius: 4px; }
+        .tr-chat-msg-them { background: #fff; color: #101828; border-bottom-left-radius: 4px; box-shadow: 0 1px 2px rgba(16,24,40,.08); }
+        .tr-chat-time { font-size: 11px; color: #8A8D91; margin-top: 4px; padding: 0 4px; }
+        .tr-chat-welcome { background: #fff; border-radius: 14px; padding: 16px; box-shadow: 0 1px 2px rgba(16,24,40,.08); }
+        .tr-chat-welcome h3 { margin: 0 0 4px; font-size: 15px; color: #101828; }
+        .tr-chat-welcome p { margin: 0; font-size: 13px; color: #5C5F62; line-height: 1.45; }
+        .tr-chat-quick { display: flex; flex-direction: column; gap: 8px; margin-top: 12px; }
+        .tr-chat-quick button { text-align: left; border: 1px solid #E3E3E3; background: #fff; border-radius: 10px; padding: 9px 12px;
+          font: inherit; font-size: 13px; color: #303030; cursor: pointer; }
+        .tr-chat-quick button:hover { background: #F1F1F1; border-color: #CCCCCC; }
+        .tr-chat-form { border-top: 1px solid #EBEBEB; padding: 10px 12px; display: flex; gap: 8px; align-items: flex-end; background: #fff; }
+        .tr-chat-input { flex: 1; resize: none; border: 1px solid #D0D5DD; border-radius: 20px; padding: 9px 14px;
+          font: inherit; font-size: 13.5px; line-height: 1.4; max-height: 90px; font-family: inherit; background: #F7F7F8; }
+        .tr-chat-input:focus { outline: none; border-color: #303030; background: #fff; box-shadow: 0 0 0 3px rgba(48,48,48,.10); }
+        .tr-chat-send { border: none; border-radius: 50%; width: 38px; height: 38px; flex-shrink: 0; cursor: pointer;
+          background: #303030; color: #fff; display: flex; align-items: center; justify-content: center; }
+        .tr-chat-send:hover:not(:disabled) { background: #1a1a1a; }
+        .tr-chat-send:disabled { opacity: .35; cursor: default; }
 
-        .tr-chat-attach { border: 1px solid #D0D5DD; background: #fff; border-radius: 9px; width: 38px; height: 38px;
+        .tr-chat-attach { border: none; background: transparent; border-radius: 50%; width: 38px; height: 38px;
           cursor: pointer; color: #475467; display: flex; align-items: center; justify-content: center; flex-shrink: 0; }
         .tr-chat-attach:disabled { opacity: .55; cursor: default; }
         .tr-chat-chips { display: flex; flex-wrap: wrap; gap: 6px; padding: 8px 10px 0; }
@@ -271,7 +314,7 @@ button.tr-chat-btn svg {
         .tr-chat-file { display: inline-flex; align-items: center; gap: 6px; font-size: 12.5px;
           color: inherit; text-decoration: underline; word-break: break-all; }
 
-        .tr-chat-typing { align-self: flex-start; background: #F2F4F7; border-radius: 12px;
+        .tr-chat-typing { align-self: flex-start; background: #fff; box-shadow: 0 1px 2px rgba(16,24,40,.08); border-radius: 12px;
           border-bottom-left-radius: 4px; padding: 11px 12px; display: flex; gap: 4px; }
         .tr-chat-typing span { width: 6px; height: 6px; border-radius: 50%; background: #98A2B3;
           animation: tr-chat-bounce 1.2s infinite ease-in-out; }
@@ -303,29 +346,34 @@ button.tr-chat-btn svg {
       {open && (
         <div className="tr-chat-panel" role="dialog" aria-label="Support chat">
           <div className="tr-chat-head">
+            <div className="tr-chat-avatar"><img src="/apple-touch-icon.png" alt="" /></div>
             <div>
-              <div style={{ fontSize: 14.5, fontWeight: 700, color: BRAND.navy }}>Support</div>
-              <div style={{ fontSize: 12, color: "#5C5F62" }}>We reply here — usually within a few hours.</div>
+              <div className="tr-chat-title">Trust Reviews Support</div>
+              <div className="tr-chat-status"><span className="tr-chat-dot" />We usually reply within a few hours</div>
             </div>
-            <button
-              onClick={() => setOpen(false)}
-              aria-label="Close support chat"
-              style={{ border: "none", background: "none", cursor: "pointer", color: "#5C5F62", fontSize: 18, lineHeight: 1 }}
-            >
-              ×
-            </button>
+            <button className="tr-chat-close" onClick={() => setOpen(false)} aria-label="Close support chat">×</button>
           </div>
 
           <div className="tr-chat-list" ref={listRef}>
-            {messages.length === 0 && !error && (
-              <div style={{ fontSize: 13, color: "#5C5F62", margin: "auto 0", textAlign: "center" }}>
-                {loadedOnce ? "Send us a message to start." : "Loading…"}
+            {messages.length === 0 && !error && !loadedOnce && (
+              <div style={{ fontSize: 13, color: "#5C5F62", margin: "auto 0", textAlign: "center" }}>Loading…</div>
+            )}
+
+            {messages.length === 0 && !error && loadedOnce && (
+              <div className="tr-chat-welcome">
+                <h3>Hi there 👋</h3>
+                <p>Ask us anything about Trust Reviews. A real person from our team will reply right here.</p>
+                <div className="tr-chat-quick">
+                  {QUICK.map((q) => (
+                    <button key={q} type="button" onClick={() => submit(null, q)}>{q}</button>
+                  ))}
+                </div>
               </div>
             )}
 
             {messages.map((m) => (
+              <div key={m.id} className={`tr-chat-row ${m.fromVisitor ? "tr-chat-row-me" : "tr-chat-row-them"}`}>
               <div
-                key={m.id}
                 className={`tr-chat-msg ${m.fromVisitor ? "tr-chat-msg-me" : "tr-chat-msg-them"}`}
                 style={m.pending ? { opacity: 0.65 } : undefined}
               >
@@ -342,6 +390,8 @@ button.tr-chat-btn svg {
                     ))}
                   </div>
                 )}
+              </div>
+              <div className="tr-chat-time">{m.pending ? "Sending…" : timeOf(m.createdAt)}</div>
               </div>
             ))}
 
@@ -408,9 +458,12 @@ button.tr-chat-btn svg {
             <button
               className="tr-chat-send"
               type="submit"
+              aria-label="Send"
               disabled={sending || uploading || (!draft.trim() && files.length === 0)}
             >
-              {sending ? "…" : "Send"}
+              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" aria-hidden="true">
+                <path d="M5 12h13M13 6l6 6-6 6" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" />
+              </svg>
             </button>
           </form>
         </div>
