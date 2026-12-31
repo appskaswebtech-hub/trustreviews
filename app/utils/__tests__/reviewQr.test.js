@@ -98,10 +98,14 @@ describe("collect-reviews action", () => {
     expect(await post({ intent: "other" })).toEqual({ ok: false, error: "Unknown action." });
     expect(graphql).not.toHaveBeenCalled();
   });
-  it("tells the page its shop and limit", async () => {
-    expect(await route.loader({ request: new Request("https://app.example.com/app/collect-reviews") })).toEqual({
-      isPro: true, shop: "demo.myshopify.com", maxProducts: MAX_QR_PRODUCTS,
-    });
+  it("tells the page its shop and limit, and the email and coupon settings", async () => {
+    const data = await route.loader({ request: new Request("https://app.example.com/app/collect-reviews") });
+    expect(data).toMatchObject({ isPro: true, shop: "demo.myshopify.com", maxProducts: MAX_QR_PRODUCTS });
+    // Collect reviews hub (December 2026): email requests and coupon, with safe defaults.
+    expect(data.setting).toEqual(expect.objectContaining({ enabled: expect.any(Boolean), delayDays: expect.any(Number), askForMedia: expect.any(Boolean) }));
+    expect(data.coupon).toEqual(expect.objectContaining({ enabled: expect.any(Boolean), code: expect.any(String) }));
+    expect(typeof data.orderAccess).toBe("boolean");
+    expect(Array.isArray(data.tools)).toBe(true);
   });
   it("is Advanced-only: Free stores get the paywall and can't make codes", async () => {
     access.value = false;

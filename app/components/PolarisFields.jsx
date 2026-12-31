@@ -49,11 +49,14 @@ export function PCheckbox({ label, details, accessibilityLabel, checked = false,
   );
 }
 
-export function PSwitch({ label, details, checked = false, disabled, onChange }) {
+export function PSwitch({ label, details, checked = false, disabled, onChange, hideLabel }) {
   const ref = useRef(null);
   useEvents(ref, { change: (e) => onChange?.(Boolean(e.currentTarget.checked)) });
   useProp(ref, "checked", Boolean(checked));
-  return <s-switch ref={ref} label={label} details={details} checked={flag(checked)} disabled={flag(disabled)} />;
+  return (
+    <s-switch ref={ref} label={label} details={details} checked={flag(checked)} disabled={flag(disabled)}
+      labelAccessibilityVisibility={hideLabel ? "exclusive" : undefined} />
+  );
 }
 
 export function PSearchField({ label, placeholder, value = "", onInput, onEnter }) {

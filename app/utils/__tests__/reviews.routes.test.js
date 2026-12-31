@@ -16,7 +16,8 @@ vi.mock("../events.server", () => ({ notifyIntegrations: vi.fn(async () => {}) }
 vi.mock("../appSettings.server", () => ({ APP_SETTINGS: { promos: {} }, isSettingOn: vi.fn(async () => false) }));
 
 const detail = await import("../../routes/app.reviews.$id");
-const dashboard = await import("../../routes/app._index");
+// The review list moved from the dashboard to the Reviews page (December 2026).
+const dashboard = await import("../../routes/app.reviews._index");
 const ai = await import("../ai.server");
 
 const post = (url, fields) => {
@@ -184,9 +185,9 @@ describe("dashboard actions log the moderation history", () => {
 });
 
 describe("dashboard loader", () => {
-  const load = (query = "") => dashboard.loader({ request: new Request(`https://app.example.com/app${query}`) });
+  const load = (query = "") => dashboard.loader({ request: new Request(`https://app.example.com/app/reviews${query}`) });
 
-  it("returns metrics, setup facts, filters and spam flags", async () => {
+  it("returns filters and spam flags", async () => {
     fakeDb.review._seed([
       ...fakeDb.review._rows(),
       { id: 7, storeId: 1, customer: "Bot", rating: 5, comment: "Visit www.cheap-stuff.xyz now", status: "pending" },
@@ -198,9 +199,6 @@ describe("dashboard loader", () => {
     expect(listed.map((r) => r.customer).sort()).toEqual(["Bob", "Bot"]);
     expect(listed.find((r) => r.customer === "Bot").possibleSpam).toBe(true);
     expect(listed.find((r) => r.customer === "Bob").possibleSpam).toBe(false);
-    expect(data.metrics.range).toBe(7);
-    expect(data.metrics.current.collected).toBe(3);
-    expect(data.setupFacts).toEqual({ hasReviews: true, hasReply: false, customized: false });
     expect(data.allCount).toBe(3); // tab counts are not filtered
   });
 

@@ -13,6 +13,7 @@ import InstallVideo from "./how-to-install-widgets/InstallVideo";
 import { WIDGETS as VIDEO_WIDGETS } from "./how-to-install-widgets/guideData";
 import { BRAND } from "../utils/brand";
 import { useActionFeedback } from "../utils/useActionFeedback";
+import { SettingsPage } from "../components/SettingsParts";
 
 const SOCIAL_WIDGET_KEYS = ["instagram_shopping", "instagram_feed", "instagram_stories"];
 
@@ -386,7 +387,9 @@ export default function WidgetsGalleryPage() {
   const hasMore = visible.length < shown.length;
 
   return (
-    <s-page heading={t.widgetsTitle}>
+    // The old Widgets page (with the widget pictures), shown as the first page
+    // inside Settings; the Settings layout owns the <s-page>.
+    <SettingsPage title={t.widgetsTitle || "Widgets"}>
       <s-stack gap="base">
         {/* Master switch */}
         <s-banner tone={widgetsOn ? "info" : "warning"} heading={widgetsOn ? "Widgets are showing on your storefront" : "Widgets are hidden on your storefront"}>
@@ -463,6 +466,6 @@ export default function WidgetsGalleryPage() {
           onClose={() => setGuideWidget(null)}
         />
       )}
-    </s-page>
+    </SettingsPage>
   );
 }

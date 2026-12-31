@@ -217,14 +217,18 @@ export default function App() {
               Home
             </Link>
 
-            <Link to="/app/analytics">
-              Analytics
+            {/* Sidebar of the admin redesign (December 2026). Every other page
+                sits under Settings, with its own left menu (components/SettingsLayout). */}
+            <Link to="/app/reviews">
+              Reviews
             </Link>
 
-            {/* Only four items in the sidebar. Every other page sits under
-                Settings, with its own left menu (components/SettingsLayout). */}
-            <Link to="/app/widgets">
-              Widgets
+            <Link to="/app/collect-reviews">
+              Collect reviews
+            </Link>
+
+            <Link to="/app/analytics">
+              Analytics
             </Link>
 
             <Link to="/app/settings">

@@ -14,12 +14,13 @@ const INTEGRATIONS = { to: "/app/integrations", label: "Integrations" };
 
 // Top-level pages (in the app nav): title only, no back arrow.
 const TOP_LEVEL = {
-  "/app": "Product Reviews",
+  "/app": "Home",
+  "/app/reviews": "Reviews",
   "/app/analytics": "Analytics",
+  "/app/widgets": "Widgets",
   "/app/collect-reviews": "Collect reviews",
   "/app/review-requests": "Review requests",
   "/app/store-sync": "Store sync",
-  "/app/widgets": "Widgets",
   "/app/review-groups": "Product Groups",
   "/app/review-coupon": "Review Coupon",
   "/app/integrations": "Integrations",
@@ -54,7 +55,7 @@ export function titleBarFor(pathname) {
     return { title: PROVIDER_META[provider]?.label || titleCase(provider), parent: INTEGRATIONS };
   }
   if (path === "/app/more-apps") return { title: "More apps", parent: HOME };
-  if (path.startsWith("/app/reviews/")) return { title: "Review details", parent: { to: "/app", label: "Product Reviews" } };
+  if (path.startsWith("/app/reviews/")) return { title: "Review details", parent: { to: "/app/reviews", label: "Reviews" } };
   return { title: titleCase(path.split("/").pop() || "Trust Reviews"), parent: HOME };
 }
 

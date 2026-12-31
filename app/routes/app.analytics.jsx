@@ -11,8 +11,13 @@ import { useLoaderData, useNavigate, useNavigation, useSearchParams } from "reac
 import { authenticate } from "../shopify.server";
 import db from "../db.server";
 import {
-  getAnalytics, getReviewedProducts, normalizeRange, parseAnalyticsFilters,
+  getAnalytics, getReviewedProducts, normalizeRange, parseAnalyticsFilters, getOverviewMetrics,
 } from "../utils/dashboardMetrics.server";
+import DashboardOverview from "../components/DashboardOverview";
+import RatingSummaryCard from "../components/RatingSummaryCard";
+import ImprovementReport from "../components/ImprovementReport";
+import PageHeader from "../components/PageHeader";
+import { getLatestReport } from "../utils/insights.server";
 import { ANALYTICS_RANGE_OPTIONS, ANALYTICS_FILTER_KEYS } from "../utils/metricRanges";
 import { FILTER_OPTIONS } from "../utils/reviewFilters";
 import { BRAND } from "../utils/brand";
@@ -31,9 +36,35 @@ import { CHART_METRICS, pointLabel } from "../components/TrendChart";
 import { notify } from "../utils/dialogs";
 import { CHART_SCALE, RANGE_LABELS, Trend, chartTitle } from "../components/DashboardOverview";
 
+// Ratings breakdown and the AI improvement report: shown on every plan (they
+// were on the old dashboard before the December 2026 redesign).
+async function reviewSummary(shop, storeId) {
+  const sevenDaysAgo = new Date(Date.now() - 7 * 24 * 60 * 60 * 1000);
+  const [ratingGroups, newThisWeek, insightReport, aiEnabled] = await Promise.all([
+    storeId ? db.review.groupBy({ by: ["rating"], where: { storeId, status: "approved" }, _count: { rating: true } }) : [],
+    storeId ? db.review.count({ where: { storeId, createdAt: { gte: sevenDaysAgo } } }) : 0,
+    getLatestReport(shop).catch(() => null),
+    isAiConfigured(shop),
+  ]);
+  const ratingBreakdown = { 5: 0, 4: 0, 3: 0, 2: 0, 1: 0 };
+  ratingGroups.forEach((g) => { ratingBreakdown[g.rating] = g._count.rating; });
+  const approvedCount = Object.values(ratingBreakdown).reduce((a, b) => a + b, 0);
+  return { ratingBreakdown, approvedCount, newThisWeek, insightReport, aiEnabled };
+}
+
 export async function loader({ request }) {
   const { admin, session } = await authenticate.admin(request);
-  if (!(await hasAdvancedAccess(session.shop))) return { isPro: false };
+  if (!(await hasAdvancedAccess(session.shop))) {
+    // Free plan: the overview chart, ratings breakdown and AI report stay
+    // free (they were on the old dashboard); the rest is behind the paywall.
+    const url = new URL(request.url);
+    const store = await db.store.findUnique({ where: { shop: session.shop }, select: { id: true } });
+    return {
+      isPro: false,
+      metrics: await getOverviewMetrics(store ? store.id : -1, { days: normalizeRange(url.searchParams.get("range")) }),
+      summary: await reviewSummary(session.shop, store?.id),
+    };
+  }
 
   const url = new URL(request.url);
   const days = normalizeRange(url.searchParams.get("range"), ANALYTICS_RANGE_OPTIONS);
@@ -61,6 +92,7 @@ export async function loader({ request }) {
 
   return {
     isPro: true,
+    summary: await reviewSummary(session.shop, store?.id),
     filters,
     aiEnabled: await isAiConfigured(session.shop),
     topics: topicReportView(topicReport, titles),
@@ -278,6 +310,7 @@ export default function AnalyticsPage() {
   if (!data.isPro) {
     return (
       <div style={{ minHeight: "100vh", background: "#F1F1F1", fontFamily: "var(--app-font-family)" }}>
+        <FreeOverview data={data} />
         <AdvancedPaywall
           title="Analytics — Advanced Plan"
           description="See how your reviews are doing over time and which products need attention."
@@ -295,6 +328,38 @@ export default function AnalyticsPage() {
   return <Analytics data={data} />;
 }
 
+function SummaryCards({ summary, isPro }) {
+  if (!summary) return null;
+  return (
+    <s-grid gridTemplateColumns="repeat(auto-fit, minmax(340px, 1fr))" gap="base">
+      <RatingSummaryCard approvedCount={summary.approvedCount} ratingBreakdown={summary.ratingBreakdown} newThisWeek={summary.newThisWeek} />
+      {summary.approvedCount + summary.newThisWeek > 0 && (
+        <ImprovementReport report={summary.insightReport} isPro={isPro} aiEnabled={summary.aiEnabled} />
+      )}
+    </s-grid>
+  );
+}
+
+// Free plan: what the old dashboard showed for free, above the paywall.
+function FreeOverview({ data }) {
+  const [searchParams, setSearchParams] = useSearchParams();
+  return (
+    <s-page heading="Analytics">
+      <s-stack gap="base">
+        <DashboardOverview
+          metrics={data.metrics}
+          onRangeChange={(range) => {
+            const next = new URLSearchParams(searchParams);
+            if (range === 30) next.delete("range"); else next.set("range", String(range));
+            setSearchParams(next, { replace: true, preventScrollReset: true });
+          }}
+        />
+        <SummaryCards summary={data.summary} isPro={false} />
+      </s-stack>
+    </s-page>
+  );
+}
+
 function Analytics({ data }) {
   const { analytics: a, filters, products } = data;
   const [searchParams, setSearchParams] = useSearchParams();
@@ -303,6 +368,10 @@ function Analytics({ data }) {
   const [metric, setMetric] = useState("count");
   const [showTable, setShowTable] = useState(false);
   const [exporting, setExporting] = useState(false);
+  const [showFilters, setShowFilters] = useState(false);
+  // Tab in the URL (?view=products) so the back button and links keep it.
+  const view = ["products", "widgets"].includes(searchParams.get("view")) ? searchParams.get("view") : "overview";
+  const setView = (id) => setParam("view", id, "overview");
   const rangeText = (RANGE_LABELS[a.range] || "").toLowerCase();
   const total = a.current.collected;
   const activeFilters = ANALYTICS_FILTER_KEYS.filter((k) => filters[k]).length;
@@ -388,26 +457,32 @@ function Analytics({ data }) {
     nextSteps.push({
       id: "reply", title: "Reply to your reviews",
       text: `${cur.replied} of ${cur.approved} published review${cur.approved === 1 ? "" : "s"} have a reply.`,
-      button: "See reviews without a reply", to: `/app?tab=approved&replied=no${dateFilter}#reviews-list`,
+      button: "See reviews without a reply", to: `/app/reviews?tab=approved&replied=no${dateFilter}`,
     });
   }
   if (low > 0) {
     nextSteps.push({
       id: "low", title: "Look at low ratings",
       text: `${low} review${low === 1 ? " has" : "s have"} 1 to 3 stars.`,
-      button: "See 1–3 star reviews", to: `/app?rating=low${dateFilter}#reviews-list`,
+      button: "See 1–3 star reviews", to: `/app/reviews?rating=low${dateFilter}`,
     });
   }
   if (a.statuses.pending > 0) {
     nextSteps.push({
       id: "pending", title: "Reviews are waiting",
       text: `${a.statuses.pending} review${a.statuses.pending === 1 ? " is" : "s are"} waiting for your OK.`,
-      button: "See waiting reviews", to: `/app?tab=pending${dateFilter}#reviews-list`,
+      button: "See waiting reviews", to: `/app/reviews?tab=pending${dateFilter}`,
     });
   }
 
+  const tabs = [
+    { id: "overview", label: "Overview" },
+    { id: "products", label: "Products" },
+    { id: "widgets", label: "Widgets" },
+  ];
+
   return (
-    <s-page heading="Analytics">
+    <s-page>
       <s-menu id="analytics-export" accessibilityLabel="Export CSV">
         <s-button onClick={() => download("daily")}>Figures over time</s-button>
         <s-button onClick={() => download("products")}>Products</s-button>
@@ -415,113 +490,136 @@ function Analytics({ data }) {
 
       <div style={{ opacity: loading ? 0.6 : 1, transition: "opacity .15s" }}>
         <s-stack gap="base">
-          <s-stack direction="inline" justifyContent="end" alignItems="center" gap="small-200">
-            <s-button commandFor="analytics-export" icon="chevron-down" disabled={exporting ? "" : undefined}>
-              {exporting ? "Exporting…" : "Export CSV"}
-            </s-button>
-          </s-stack>
-          <s-section accessibilityLabel="Filters">
-            <s-stack gap="base">
-              <s-grid gridTemplateColumns="1fr auto" gap="base" alignItems="center">
-                <Sub>How your reviews are doing, compared with the period before. Based on your own reviews only.</Sub>
-                {activeFilters > 0 ? <s-button variant="tertiary" onClick={clearFilters}>Clear filters</s-button> : <span />}
-              </s-grid>
-              <s-grid gridTemplateColumns="repeat(auto-fit, minmax(150px, 1fr))" gap="small-200">
-                <PolarisSelect
-                  label="Period"
-                  value={String(a.range)}
-                  options={ANALYTICS_RANGE_OPTIONS.map((v) => ({ value: String(v), label: RANGE_LABELS[v] }))}
-                  onChange={(v) => setParam("range", v, "30")}
-                />
-                {ANALYTICS_FILTER_KEYS.map((key) => (
-                  <PolarisSelect key={key} label={FILTER_LABELS[key]} value={filters[key] || ""} options={options[key]} onChange={(v) => setParam(key, v)} />
-                ))}
-              </s-grid>
-              {activeFilters > 0 && (
-                <Sub>{`${total} review${total === 1 ? "" : "s"} in the ${rangeText} match ${activeFilters} filter${activeFilters === 1 ? "" : "s"}`}</Sub>
-              )}
-            </s-stack>
-          </s-section>
+          <PageHeader title="Analytics">
+            <div style={{ minWidth: 150 }}>
+              <PolarisSelect
+                label="Period"
+                hideLabel
+                value={String(a.range)}
+                options={ANALYTICS_RANGE_OPTIONS.map((v) => ({ value: String(v), label: RANGE_LABELS[v] }))}
+                onChange={(v) => setParam("range", v, "30")}
+              />
+            </div>
+            <s-button onClick={() => setShowFilters((v) => !v)}>{activeFilters ? `Filters (${activeFilters})` : "Filters"}</s-button>
+            <s-button commandFor="analytics-export" disabled={exporting ? "" : undefined}>{exporting ? "Exporting…" : "Export"}</s-button>
+          </PageHeader>
 
-          <s-section accessibilityLabel="Overview">
-            <s-stack gap="base">
-              <s-grid gridTemplateColumns="repeat(auto-fit, minmax(190px, 1fr))" gap="small-200" alignItems="start">
-                {tiles.map((m) => (
-                  <s-clickable
-                    key={m.id} padding="small-100 base" borderRadius="base"
-                    background={metric === m.id ? "subdued" : "transparent"}
-                    accessibilityLabel={`Show ${CHART_METRICS[m.id].label} in the chart`}
-                    onClick={() => setMetric(m.id)}
-                  >
-                    <s-stack gap="small-400">
-                      <Sub>{CHART_METRICS[m.id].label}</Sub>
-                      <span style={{ fontSize: 24, lineHeight: 1.2, fontWeight: 650 }}>{m.value}</span>
-                      {m.note && <Sub>{m.note}</Sub>}
-                      {m.change}
-                    </s-stack>
-                  </s-clickable>
-                ))}
-              </s-grid>
+          <div className="tr-atabs" role="tablist" aria-label="Analytics sections">
+            {tabs.map((t) => (
+              <button key={t.id} type="button" role="tab" aria-selected={view === t.id}
+                className={view === t.id ? "is-on" : undefined} onClick={() => setView(t.id)}>
+                {t.label}
+              </button>
+            ))}
+          </div>
 
-              {hasChartData ? (
-                <>
-                  <DailyChart title={chartTitle(metric, a.bucketDays)} points={points} format={def.format} {...CHART_SCALE[metric]} />
-                  <s-stack {...row} justifyContent="end">
-                    <s-button variant="tertiary" onClick={() => setShowTable((v) => !v)}>{showTable ? "Hide table" : "Show as table"}</s-button>
-                  </s-stack>
-                  {showTable && (
-                    <div style={{ maxHeight: 280, overflow: "auto" }}>
-                      <s-table>
-                        <s-table-header-row>
-                          <s-table-header listSlot="primary">Date</s-table-header>
-                          <s-table-header>This period</s-table-header>
-                          <s-table-header>Previous period</s-table-header>
-                        </s-table-header-row>
-                        <s-table-body>
-                          {[...points].reverse().map((p) => (
-                            <s-table-row key={p.label}>
-                              <s-table-cell>{p.label}</s-table-cell>
-                              <s-table-cell>{read(p.value)}</s-table-cell>
-                              <s-table-cell>{read(p.previous)}</s-table-cell>
-                            </s-table-row>
-                          ))}
-                        </s-table-body>
-                      </s-table>
-                    </div>
-                  )}
-                </>
-              ) : (
-                <Sub>
-                  {activeFilters ? "No reviews match these filters in the " : "No reviews in the "}
-                  {rangeText}. Try a longer date range{activeFilters ? " or clear the filters" : ""}.
-                </Sub>
-              )}
-              {a.truncated && (
-                <s-banner tone="info">This store has a very large number of reviews; the figures use the most recent 50,000.</s-banner>
-              )}
-            </s-stack>
-          </s-section>
-
-          {nextSteps.length > 0 && (
-            <Card title="What to do next" note="Picked from the numbers on this page.">
-              {nextSteps.map((n, i) => (
-                <s-stack key={n.id} gap="base">
-                  {i > 0 && <s-divider />}
-                  <s-grid gridTemplateColumns="1fr auto" gap="base" alignItems="center">
-                    <s-stack><Strong>{n.title}</Strong><Sub>{n.text}</Sub></s-stack>
-                    <s-button onClick={() => navigate(n.to)}>{n.button}</s-button>
-                  </s-grid>
-                </s-stack>
-              ))}
-            </Card>
+          {(showFilters || activeFilters > 0) && (
+            <s-section accessibilityLabel="Filters">
+              <s-stack gap="base">
+                <s-grid gridTemplateColumns="1fr auto" gap="base" alignItems="center">
+                  <Sub>How your reviews are doing, compared with the period before. Based on your own reviews only.</Sub>
+                  {activeFilters > 0 ? <s-button variant="tertiary" onClick={clearFilters}>Clear filters</s-button> : <span />}
+                </s-grid>
+                <s-grid gridTemplateColumns="repeat(auto-fit, minmax(150px, 1fr))" gap="small-200">
+                  {ANALYTICS_FILTER_KEYS.map((key) => (
+                    <PolarisSelect key={key} label={FILTER_LABELS[key]} value={filters[key] || ""} options={options[key]} onChange={(v) => setParam(key, v)} />
+                  ))}
+                </s-grid>
+                {activeFilters > 0 && (
+                  <Sub>{`${total} review${total === 1 ? "" : "s"} in the ${rangeText} match ${activeFilters} filter${activeFilters === 1 ? "" : "s"}`}</Sub>
+                )}
+              </s-stack>
+            </s-section>
           )}
 
-          {total > 0 && (
+          {view === "overview" && (
             <>
+              <s-section accessibilityLabel="Numbers">
+                <s-grid gridTemplateColumns="repeat(auto-fit, minmax(170px, 1fr))" gap="small-200" alignItems="start">
+                  {tiles.map((m) => (
+                    <s-clickable
+                      key={m.id} padding="small-100 base" borderRadius="base"
+                      background={metric === m.id ? "subdued" : "transparent"}
+                      accessibilityLabel={`Show ${CHART_METRICS[m.id].label} in the chart`}
+                      onClick={() => setMetric(m.id)}
+                    >
+                      <s-stack gap="small-400">
+                        <Sub>{CHART_METRICS[m.id].label}</Sub>
+                        <span style={{ fontSize: 28, lineHeight: 1.2, fontWeight: 700 }}>{m.value}</span>
+                        {m.note && <Sub>{m.note}</Sub>}
+                        {m.change}
+                      </s-stack>
+                    </s-clickable>
+                  ))}
+                </s-grid>
+              </s-section>
+
+              {/* The graph stays the current one (DailyChart). */}
+              <s-section accessibilityLabel="Graph">
+                <s-stack gap="base">
+                  {hasChartData ? (
+                    <>
+                      <DailyChart title={chartTitle(metric, a.bucketDays)} points={points} format={def.format} {...CHART_SCALE[metric]} />
+                      <s-stack {...row} justifyContent="end">
+                        <s-button variant="tertiary" onClick={() => setShowTable((v) => !v)}>{showTable ? "Hide table" : "Show as table"}</s-button>
+                      </s-stack>
+                      {showTable && (
+                        <div style={{ maxHeight: 280, overflow: "auto" }}>
+                          <s-table>
+                            <s-table-header-row>
+                              <s-table-header listSlot="primary">Date</s-table-header>
+                              <s-table-header>This period</s-table-header>
+                              <s-table-header>Previous period</s-table-header>
+                            </s-table-header-row>
+                            <s-table-body>
+                              {[...points].reverse().map((p) => (
+                                <s-table-row key={p.label}>
+                                  <s-table-cell>{p.label}</s-table-cell>
+                                  <s-table-cell>{read(p.value)}</s-table-cell>
+                                  <s-table-cell>{read(p.previous)}</s-table-cell>
+                                </s-table-row>
+                              ))}
+                            </s-table-body>
+                          </s-table>
+                        </div>
+                      )}
+                    </>
+                  ) : (
+                    <Sub>
+                      {activeFilters ? "No reviews match these filters in the " : "No reviews in the "}
+                      {rangeText}. Try a longer date range{activeFilters ? " or clear the filters" : ""}.
+                    </Sub>
+                  )}
+                  {a.truncated && (
+                    <s-banner tone="info">This store has a very large number of reviews; the figures use the most recent 50,000.</s-banner>
+                  )}
+                </s-stack>
+              </s-section>
+
               <s-grid gridTemplateColumns="repeat(auto-fit, minmax(340px, 1fr))" gap="base">
                 <Card title="Ratings" note={`All ${total} review${total === 1 ? "" : "s"} in the ${rangeText}, whatever their status.`}>
                   <Bars total={total} items={[5, 4, 3, 2, 1].map((n) => ({ label: `${n} star${n === 1 ? "" : "s"}`, count: a.ratings[n] || 0 }))} />
                 </Card>
+                {data.summary && (
+                  <ImprovementReport report={data.summary.insightReport} isPro aiEnabled={data.summary.aiEnabled} />
+                )}
+              </s-grid>
+
+              {nextSteps.length > 0 && (
+                <Card title="What to do next" note="Picked from the numbers on this page.">
+                  {nextSteps.map((n, i) => (
+                    <s-stack key={n.id} gap="base">
+                      {i > 0 && <s-divider />}
+                      <s-grid gridTemplateColumns="1fr auto" gap="base" alignItems="center">
+                        <s-stack><Strong>{n.title}</Strong><Sub>{n.text}</Sub></s-stack>
+                        <s-button onClick={() => navigate(n.to)}>{n.button}</s-button>
+                      </s-grid>
+                    </s-stack>
+                  ))}
+                </Card>
+              )}
+
+              {total > 0 && (
                 <Card title="Status and source" note="Whether the reviews are showing, and where they came from.">
                   <Bars total={total} items={[
                     { label: "Published", count: a.statuses.approved },
@@ -534,49 +632,55 @@ function Analytics({ data }) {
                     { label: "Imported", count: a.sources.imported },
                   ]} />
                 </Card>
-              </s-grid>
-
-              {!filters.product && (
-                <Card
-                  title="Most reviewed products"
-                  note={`Top ${a.topProducts.length} by reviews in the ${rangeText}.${a.unassigned > 0 ? ` ${a.unassigned} review${a.unassigned === 1 ? " is" : "s are"} not linked to a product.` : ""}`}
-                >
-                  <ProductTable rows={a.topProducts} empty="No reviews are linked to products in this period." />
-                </Card>
-              )}
-
-              {!filters.product && (
-                <Card
-                  title="Lowest rated products"
-                  note={`Products averaging under 4 stars, with at least 3 reviews in the ${rangeText}. Lowest first; worth a look for quality or description issues.`}
-                >
-                  <ProductTable rows={a.lowestRated} empty="No product with 3 or more reviews averages under 4 stars in this period." />
-                </Card>
               )}
             </>
           )}
 
-          <Card
-            title="What customers talk about"
-            note="AI reads your reviews from the last 90 days and sorts what they say into topics, per product: red where customers complain, blue where they praise."
-          >
-            <TopicHeatmap report={data.topics} aiEnabled={data.aiEnabled} />
-          </Card>
+          {view === "products" && (
+            <>
+              {filters.product ? (
+                <s-section><Sub>A product filter is on. Clear it to compare all your products.</Sub></s-section>
+              ) : (
+                <>
+                  <Card
+                    title="Most reviewed products"
+                    note={`Top ${a.topProducts.length} by reviews in the ${rangeText}.${a.unassigned > 0 ? ` ${a.unassigned} review${a.unassigned === 1 ? " is" : "s are"} not linked to a product.` : ""}`}
+                  >
+                    <ProductTable rows={a.topProducts} empty="No reviews are linked to products in this period." />
+                  </Card>
+                  <Card
+                    title="Lowest rated products"
+                    note={`Products averaging under 4 stars, with at least 3 reviews in the ${rangeText}. Lowest first; worth a look for quality or description issues.`}
+                  >
+                    <ProductTable rows={a.lowestRated} empty="No product with 3 or more reviews averages under 4 stars in this period." />
+                  </Card>
+                </>
+              )}
+              <Card
+                title="What customers talk about"
+                note="AI reads your reviews from the last 90 days and sorts what they say into topics, per product: red where customers complain, blue where they praise."
+              >
+                <TopicHeatmap report={data.topics} aiEnabled={data.aiEnabled} />
+              </Card>
+            </>
+          )}
 
-          <Card
-            title="Widget performance"
-            note={`How often shoppers saw each review widget on your store in the ${rangeText}, and how often they clicked something in it. Counted anonymously, once per page view; not affected by the filters above.`}
-          >
-            <WidgetTable stats={data.widgetStats} rangeText={rangeText} />
-          </Card>
-
-          <Card title="Design tests (A/B)" note="Show half of your shoppers a different design for a widget, and keep the one that gets more clicks.">
-            <AbTests tests={data.abTests} />
-          </Card>
-
-          <Card title="Speed on your store" note={`What Trust Reviews adds to your store's page load in the ${rangeText}.`}>
-            <SpeedPanel speed={data.widgetSpeed} minSamples={data.speedMinSamples} />
-          </Card>
+          {view === "widgets" && (
+            <>
+              <Card
+                title="Widget performance"
+                note={`How often shoppers saw each review widget on your store in the ${rangeText}, and how often they clicked something in it. Counted anonymously, once per page view; not affected by the filters above.`}
+              >
+                <WidgetTable stats={data.widgetStats} rangeText={rangeText} />
+              </Card>
+              <Card title="Design tests (A/B)" note="Show half of your shoppers a different design for a widget, and keep the one that gets more clicks.">
+                <AbTests tests={data.abTests} />
+              </Card>
+              <Card title="Speed on your store" note={`What Trust Reviews adds to your store's page load in the ${rangeText}.`}>
+                <SpeedPanel speed={data.widgetSpeed} minSamples={data.speedMinSamples} />
+              </Card>
+            </>
+          )}
 
           <s-stack {...row} justifyContent="center" gap="small-300">
             <Sub>Need help setting up?</Sub>
@@ -584,6 +688,12 @@ function Analytics({ data }) {
           </s-stack>
         </s-stack>
       </div>
+      <style>{`
+        .tr-atabs{display:flex;gap:4px;flex-wrap:wrap}
+        .tr-atabs button{border:0;background:none;padding:7px 14px;border-radius:8px;font:inherit;font-size:14px;font-weight:600;color:#303030;cursor:pointer}
+        .tr-atabs button:hover{background:#e3e3e3}
+        .tr-atabs button.is-on{background:#fff;box-shadow:0 1px 0 rgba(26,26,26,.07),0 0 0 1px rgba(26,26,26,.06)}
+      `}</style>
     </s-page>
   );
 }

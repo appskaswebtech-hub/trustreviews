@@ -40,10 +40,14 @@ beforeEach(() => {
 });
 
 describe("analytics loader", () => {
-  it("is Advanced-only: a Free store gets no data and no Shopify calls", async () => {
+  it("is Advanced-only: a Free store gets only the free overview and no Shopify calls", async () => {
     access.value = false;
     const data = await load("?product=10");
-    expect(data).toEqual({ isPro: false });
+    expect(data.isPro).toBe(false);
+    expect(Object.keys(data).sort()).toEqual(["isPro", "metrics", "summary"]);
+    expect(data.metrics.range).toBe(30);
+    expect(data.summary.approvedCount).toBeGreaterThanOrEqual(0);
+    expect(data.analytics).toBeUndefined();
     expect(graphql).not.toHaveBeenCalled();
   });
 

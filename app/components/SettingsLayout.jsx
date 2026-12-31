@@ -1,15 +1,23 @@
 // app/components/SettingsLayout.jsx
-// The app sidebar shows only Home, Analytics, Widgets and Settings. Every
+// The app sidebar shows Home, Reviews, Collect reviews, Analytics and Settings. Every
 // other page lives under Settings, with this left menu beside it. The pages
 // keep their own URLs (/app/review-requests, /app/billing, ...), so nothing
 // that links to them changes: app.jsx wraps them in this layout by path.
 import { useLocation, useNavigate } from "react-router";
 
+// standalone: listed in the menu, but the page opens full width on its own
+// (not inside this layout), e.g. Collect reviews.
+// exact: only the page itself sits in this layout, not its sub-pages
+// (the widget pages under /app/widgets/... keep their own full-width page).
 export const SETTINGS_SECTIONS = [
+  {
+    title: "Store",
+    links: [{ to: "/app/widgets", label: "Widgets", exact: true }],
+  },
   {
     title: "Review collection",
     links: [
-      { to: "/app/collect-reviews", label: "Collect reviews" },
+      { to: "/app/collect-reviews", label: "Collect reviews", standalone: true },
       { to: "/app/review-requests", label: "Review requests" },
       { to: "/app/review-coupon", label: "Review coupon" },
     ],
@@ -45,7 +53,8 @@ export function settingsLinkFor(pathname) {
   const path = clean(pathname);
   for (const section of SETTINGS_SECTIONS) {
     for (const link of section.links) {
-      if (path === link.to || path.startsWith(`${link.to}/`)) return link.to;
+      if (link.standalone) continue;
+      if (path === link.to || (!link.exact && path.startsWith(`${link.to}/`))) return link.to;
     }
   }
   return null;
