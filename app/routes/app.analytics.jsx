@@ -294,7 +294,12 @@ function ProductTable({ rows, empty }) {
             <s-table-cell>
               <s-stack {...row} gap="small-400"><s-icon type="star-filled" tone="warning" size="small" /><s-text>{p.avgRating.toFixed(1)} / 5</s-text></s-stack>
             </s-table-cell>
-            <s-table-cell>{p.low > 0 ? <s-badge tone="critical">{p.low}</s-badge> : 0}</s-table-cell>
+            {/* Numeric column: keep the badge right-aligned under its header, like the numbers. */}
+            <s-table-cell>
+              <s-stack direction="inline" justifyContent="end">
+                {p.low > 0 ? <s-badge tone="critical">{p.low}</s-badge> : <s-text>0</s-text>}
+              </s-stack>
+            </s-table-cell>
             <s-table-cell><RatingTrend product={p} /></s-table-cell>
           </s-table-row>
         ))}

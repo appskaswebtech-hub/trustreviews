@@ -448,11 +448,7 @@ export default function WidgetsGalleryPage() {
           Showcase&quot; block: add it and pick the widget in its &quot;Show this widget&quot; setting. Each widget&apos;s
           appearance is saved independently.
         </s-text>
-
-        <s-stack direction="inline" alignItems="center" justifyContent="center" gap="small-300">
-          <s-text color="subdued">Need help setting up?</s-text>
-          <s-link href="/how-to-install-widgets" target="_blank">How to install widgets</s-link>
-        </s-stack>
+        {/* The "How to install widgets" help link comes from the Settings layout. */}
       </s-stack>
 
       {guideWidget && (
